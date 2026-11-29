@@ -1,5 +1,7 @@
 export * from './account';
 export * from './changes';
+export * from './coupon';
+export * from './coupon-service';
 export * from './errors';
 export * from './lifecycle';
 export * from './notices';

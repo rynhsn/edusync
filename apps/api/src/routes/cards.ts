@@ -46,6 +46,7 @@ import { errorSchema, HttpError } from '../http-error';
 import { requireModule, requirePermission, type TenantContext } from '../identity/guards';
 import { ensureIdentityCodes } from '../identity-code';
 import { ensureParticipantNumbers } from '../participant-number';
+import { principalSignature, resolvePrincipal } from '../principal-lib';
 import { loadReportSettings } from '../report-card-lib';
 import { audit, conflictAs409, guarded, idParams, ok, schoolHeader } from './helpers';
 import { composeAddress, readIdentity } from './school-identity';
@@ -218,7 +219,11 @@ const examCardItem = z.object({
   address: z
     .string()
     .describe('Alamat sekolah (dari identitas sekolah, atau pengaturan rapor bila identitas kosong)'),
-  principalName: z.string().describe('Nama kepala sekolah dari pengaturan rapor; kosong bila belum diisi'),
+  principalName: z
+    .string()
+    .describe(
+      'Nama kepala sekolah (penandatangan bertanda kepala sekolah, cadangan pengaturan rapor); kosong bila belum diisi',
+    ),
   cityDate: z
     .string()
     .describe('"Kota, tanggal cetak" untuk blok tanda tangan, mis. "Pandeglang, 3 Juni 2025"'),
@@ -229,6 +234,14 @@ const examCardItem = z.object({
   photoUrl: z.string().nullable(),
   ...dataItemBase,
 });
+
+const signatureField = z
+  .string()
+  .nullable()
+  .describe(
+    'Data URL tanda tangan kepala sekolah (penandatangan aktif bertanda kepala sekolah) untuk elemen `signature`; ' +
+      'disajikan sekali per respons, null bila tidak ada.',
+  );
 
 const photoPath = (studentId: string, fileId: string | null) =>
   fileId ? `/v1/students/${studentId}/photo` : null;
@@ -731,6 +744,7 @@ export async function cardRoutes(instance: FastifyInstance) {
           200: z.object({
             schoolName: z.string(),
             truncated: z.boolean(),
+            principalSignature: signatureField,
             items: z.array(studentCardItem),
           }),
           400: errorSchema,
@@ -844,6 +858,7 @@ export async function cardRoutes(instance: FastifyInstance) {
         return {
           schoolName,
           truncated,
+          principalSignature: await principalSignature(tx, (request.ctx as TenantContext).schoolId),
           items: page.map((r) => ({
             studentId: r.id,
             name: r.name,
@@ -897,6 +912,7 @@ export async function cardRoutes(instance: FastifyInstance) {
           200: z.object({
             schoolName: z.string(),
             truncated: z.boolean(),
+            principalSignature: signatureField,
             items: z.array(examCardItem),
           }),
           400: errorSchema,
@@ -919,6 +935,7 @@ export async function cardRoutes(instance: FastifyInstance) {
           .where(eq(school.id, ctx.schoolId));
         const zone = ZONE_LABEL[sch?.tz ?? ''] ?? 'WIB';
         const settings = await loadReportSettings(tx);
+        const principal = await resolvePrincipal(tx, ctx.schoolId);
         const address = composeAddress(identity) ?? settings.address ?? '';
         const city = identity.city ?? settings.city ?? '';
         const cityDate = [city, formatLongDateId(todayInSchool())].filter(Boolean).join(', ');
@@ -1051,7 +1068,7 @@ export async function cardRoutes(instance: FastifyInstance) {
               typeName,
               room: '',
               address,
-              principalName: settings.principalName ?? '',
+              principalName: principal?.name ?? '',
               cityDate,
               date,
               time,
@@ -1082,7 +1099,12 @@ export async function cardRoutes(instance: FastifyInstance) {
           const byStudent = new Map(rows.map((r) => [r.studentId, r.name]));
           for (const it of items) it.room = byStudent.get(it.studentId) ?? '';
         }
-        return { schoolName, truncated, items };
+        return {
+          schoolName,
+          truncated,
+          principalSignature: await principalSignature(tx, ctx.schoolId),
+          items,
+        };
       });
     },
   );

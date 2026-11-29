@@ -21,6 +21,7 @@ import {
   user,
 } from '@edusync/db';
 import { enqueue, QUEUES } from '@edusync/jobs';
+import { couponLine, evaluateCoupon, recordRedemption, releaseCoupon } from './coupon-service';
 import { queueLifecycleNotice } from './notices';
 import type { PaymentProvider } from './provider';
 
@@ -136,7 +137,13 @@ export async function createRenewalInvoice(
   db: Db,
   provider: PaymentProvider,
   subscriptionId: string,
-  opts: { skipLocked?: boolean; payer?: { name: string; email: string } } = {},
+  opts: {
+    skipLocked?: boolean;
+    payer?: { id?: string; name: string; email: string };
+    /** Kupon (hanya bersama `payer.id`): menggantikan tagihan terbuka tanpa kupon dengan yang berdiskon. */
+    couponCode?: string | undefined;
+    webUrl?: string | undefined;
+  } = {},
 ) {
   const settings = await loadBillingSettings(db);
   const result = await db.transaction(async (tx) => {
@@ -148,7 +155,13 @@ export async function createRenewalInvoice(
     if (!sub) return null;
 
     const [open] = await tx.select().from(invoice).where(openRenewal(sub.foundationId));
-    if (open) return { existing: open };
+    if (open) {
+      if (!opts.couponCode || !opts.payer?.id) return { existing: open };
+      // Kode kupon diberikan: tagihan terbuka diganti yang berdiskon (harga di penyedia pembayaran tak bisa diubah).
+      // Bila kode ternyata tak berlaku, galat membatalkan seluruh transaksi dan tagihan lama tetap utuh.
+      await tx.update(invoice).set({ status: 'void' }).where(eq(invoice.id, open.id));
+      await releaseCoupon(tx, open.id);
+    }
 
     const schools = await tx.select().from(school).where(eq(school.foundationId, sub.foundationId));
     const ents = await tx
@@ -188,22 +201,54 @@ export async function createRenewalInvoice(
     const owner = opts.payer ?? first;
     if (!owner) return null;
 
+    const applied =
+      opts.couponCode && opts.payer?.id
+        ? await evaluateCoupon(
+            tx,
+            {
+              code: opts.couponCode,
+              scope: 'renewal',
+              tiers: units.map((u) => u.tier),
+              subtotal: quote.total,
+              userId: opts.payer.id,
+              foundationId: sub.foundationId,
+            },
+            true,
+          )
+        : null;
+    const amount = applied ? applied.total : quote.total;
+
     const orderId = `ren-${randomUUID()}`;
     const [inv] = await tx
       .insert(invoice)
       .values({
         foundationId: sub.foundationId,
-        amount: quote.total,
+        amount,
         provider: provider.name,
         providerRef: orderId,
-        lines: quote.lines,
+        lines: applied ? [...quote.lines, couponLine(applied.code, applied.discount)] : quote.lines,
         dueAt: sub.currentPeriodEnd,
       })
       .returning();
-    return { inv: inv!, owner, orderId, amount: quote.total, periodEnd: sub.currentPeriodEnd };
+    if (applied) {
+      await recordRedemption(tx, {
+        couponId: applied.couponId,
+        userId: opts.payer?.id as string,
+        foundationId: sub.foundationId,
+        invoiceId: inv!.id,
+        amount: applied.discount,
+      });
+    }
+    // Tagihan 0 (kupon 100%): perpanjang langsung lewat jalur perpanjangan yang sama.
+    if (amount === 0) {
+      await applyRenewal(tx, inv!, new Date(), opts.webUrl ? { webUrl: opts.webUrl } : {});
+      return { free: true as const, inv: { ...inv!, status: 'paid' as const, paidAt: new Date() } };
+    }
+    return { inv: inv!, owner, orderId, amount, periodEnd: sub.currentPeriodEnd };
   });
   if (!result) return null;
   if ('existing' in result) return { invoice: result.existing, created: false };
+  if ('free' in result) return { invoice: result.inv, created: true };
 
   // Penyedia dipanggil di luar transaksi; bila gagal, invoice dibatalkan dan dicoba lagi pada putaran berikutnya.
   try {
@@ -235,7 +280,10 @@ Bayar di: ${paymentUrl}
     return { invoice: { ...result.inv, paymentUrl }, created: true };
   } catch (error) {
     console.error('[billing] gagal membuat tagihan perpanjangan', error);
-    await db.update(invoice).set({ status: 'void' }).where(eq(invoice.id, result.inv.id));
+    await db.transaction(async (tx) => {
+      await tx.update(invoice).set({ status: 'void' }).where(eq(invoice.id, result.inv.id));
+      await releaseCoupon(tx, result.inv.id);
+    });
     return null;
   }
 }

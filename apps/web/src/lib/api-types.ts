@@ -1096,7 +1096,7 @@ export interface paths {
         put?: never;
         /**
          * Daftarkan yayasan dan unit, lalu buat invoice
-         * @description Harga dihitung ulang di server dari katalog; harga dari klien tidak dipakai. Subdomain dipesan 24 jam. Pendaftaran tertunda milik pengguna yang sama digantikan oleh yang baru. Setelah pembayaran terkonfirmasi, yayasan dan unit dibuat otomatis. Tiap unit wajib membawa NPSN 8 angka. Galat: invalid_npsn (format), npsn_duplicate (NPSN sama dua kali dalam satu pendaftaran), npsn_taken (sudah dipakai sekolah atau pendaftaran lain yang menunggu pembayaran), slug_taken, invalid_selection.
+         * @description Harga dihitung ulang di server dari katalog; harga dari klien tidak dipakai. Subdomain dipesan 24 jam. Pendaftaran tertunda milik pengguna yang sama digantikan oleh yang baru. Setelah pembayaran terkonfirmasi, yayasan dan unit dibuat otomatis. Tiap unit wajib membawa NPSN 8 angka. Galat: invalid_npsn (format), npsn_duplicate (NPSN sama dua kali dalam satu pendaftaran), npsn_taken (sudah dipakai sekolah atau pendaftaran lain yang menunggu pembayaran), slug_taken, invalid_selection, invalid_coupon (kode kupon salah, habis, kedaluwarsa, atau tak berlaku; pesannya sama untuk semua sebab). Kupon dihitung ulang di server dan dicatat sebagai baris negatif pada tagihan.
          */
         post: {
             parameters: {
@@ -1121,6 +1121,8 @@ export interface paths {
                             modules: string[];
                             tier: string;
                         }[];
+                        /** @description Kode kupon (opsional, tidak peduli huruf besar/kecil). Galat: invalid_coupon. */
+                        couponCode?: string;
                     };
                 };
             };
@@ -1139,7 +1141,10 @@ export interface paths {
                             amount: number;
                             /** @enum {string} */
                             currency: "IDR";
-                            paymentUrl: string;
+                            /** @description Null bila tagihan 0 (kupon 100%): pendaftaran langsung aktif, tanpa pembayaran. */
+                            paymentUrl: string | null;
+                            /** @description True bila tagihan 0 sehingga sekolah sudah aktif */
+                            activated: boolean;
                             /** Format: date-time */
                             expiresAt: string;
                         };
@@ -1189,6 +1194,106 @@ export interface paths {
                 };
                 /** @description Default Response */
                 502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coupons/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cek kode kupon langganan
+         * @description Pengguna masuk. Hanya pratinjau: pendaftaran/perpanjangan menghitung ulang dan menebus kupon di server. Tanpa `subtotal`, diskon dan total null. Semua sebab gagal (tak ada, nonaktif, kedaluwarsa, habis, tak berlaku untuk jenis/tingkat ini) dijawab sama: 400 `invalid_coupon`. Dibatasi 10 percobaan per menit.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        /** @enum {string} */
+                        scope: "registration" | "renewal";
+                        subtotal?: number;
+                        /** @default [] */
+                        tiers?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            description: string;
+                            /** @enum {string} */
+                            kind: "percent" | "fixed";
+                            value: number;
+                            discount: number | null;
+                            total: number | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3133,6 +3238,587 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar kupon langganan
+         * @description Staf platform. Termasuk kupon nonaktif dan kedaluwarsa, terbaru lebih dulu.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            description: string;
+                            /** @enum {string} */
+                            kind: "percent" | "fixed";
+                            /** @description Persen (1-100) atau Rupiah, sesuai `kind` */
+                            value: number;
+                            /** @description Batas diskon Rupiah; null = tanpa batas */
+                            maxDiscount: number | null;
+                            /** @enum {string} */
+                            appliesTo: "registration" | "renewal" | "both";
+                            /** @description Batasi ke tingkat murid ini; kosong = semua */
+                            tiers: string[];
+                            /** Format: date-time */
+                            startsAt: string | null;
+                            /** Format: date-time */
+                            endsAt: string | null;
+                            /** @description Kuota seluruh penebusan; null = tanpa batas */
+                            quotaTotal: number | null;
+                            /** @description Batas per pemilik/yayasan; null = tanpa batas */
+                            quotaPerHolder: number | null;
+                            /** @description Penebusan aktif (yang dikembalikan karena tagihan batal tidak dihitung) */
+                            usedCount: number;
+                            active: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Buat kupon langganan
+         * @description Staf platform (admin). Kode unik tanpa peduli huruf besar/kecil dan tidak bisa diubah setelah dibuat. Diskon dihitung dari total tagihan (sebelum kupon) dan dibulatkan ke bawah ke Rupiah bulat; tagihan akhir tidak pernah negatif. Diskon 100% membuat pendaftaran/perpanjangan langsung aktif tanpa pembayaran. Galat: invalid_coupon_rule (400), coupon_code_taken (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @default  */
+                        description?: string;
+                        /** @enum {string} */
+                        kind: "percent" | "fixed";
+                        value: number;
+                        /** @default null */
+                        maxDiscount?: number | null;
+                        /**
+                         * @default both
+                         * @enum {string}
+                         */
+                        appliesTo?: "registration" | "renewal" | "both";
+                        /** @default [] */
+                        tiers?: string[];
+                        /**
+                         * Format: date-time
+                         * @default null
+                         */
+                        startsAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @default null
+                         */
+                        endsAt?: string | null;
+                        /** @default null */
+                        quotaTotal?: number | null;
+                        /** @default null */
+                        quotaPerHolder?: number | null;
+                        /** @default true */
+                        active?: boolean;
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            description: string;
+                            /** @enum {string} */
+                            kind: "percent" | "fixed";
+                            /** @description Persen (1-100) atau Rupiah, sesuai `kind` */
+                            value: number;
+                            /** @description Batas diskon Rupiah; null = tanpa batas */
+                            maxDiscount: number | null;
+                            /** @enum {string} */
+                            appliesTo: "registration" | "renewal" | "both";
+                            /** @description Batasi ke tingkat murid ini; kosong = semua */
+                            tiers: string[];
+                            /** Format: date-time */
+                            startsAt: string | null;
+                            /** Format: date-time */
+                            endsAt: string | null;
+                            /** @description Kuota seluruh penebusan; null = tanpa batas */
+                            quotaTotal: number | null;
+                            /** @description Batas per pemilik/yayasan; null = tanpa batas */
+                            quotaPerHolder: number | null;
+                            /** @description Penebusan aktif (yang dikembalikan karena tagihan batal tidak dihitung) */
+                            usedCount: number;
+                            active: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/coupons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ubah kupon langganan
+         * @description Staf platform (admin). Seluruh aturan diganti (kode tetap). Tagihan yang sudah memakai kupon tidak berubah. Kuota tidak boleh di bawah pemakaian saat ini. Nonaktifkan kupon (`active: false`) untuk menghentikan pemakaian tanpa menghapus riwayatnya.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @default  */
+                        description?: string;
+                        /** @enum {string} */
+                        kind: "percent" | "fixed";
+                        value: number;
+                        /** @default null */
+                        maxDiscount?: number | null;
+                        /**
+                         * @default both
+                         * @enum {string}
+                         */
+                        appliesTo?: "registration" | "renewal" | "both";
+                        /** @default [] */
+                        tiers?: string[];
+                        /**
+                         * Format: date-time
+                         * @default null
+                         */
+                        startsAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @default null
+                         */
+                        endsAt?: string | null;
+                        /** @default null */
+                        quotaTotal?: number | null;
+                        /** @default null */
+                        quotaPerHolder?: number | null;
+                        /** @default true */
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            description: string;
+                            /** @enum {string} */
+                            kind: "percent" | "fixed";
+                            /** @description Persen (1-100) atau Rupiah, sesuai `kind` */
+                            value: number;
+                            /** @description Batas diskon Rupiah; null = tanpa batas */
+                            maxDiscount: number | null;
+                            /** @enum {string} */
+                            appliesTo: "registration" | "renewal" | "both";
+                            /** @description Batasi ke tingkat murid ini; kosong = semua */
+                            tiers: string[];
+                            /** Format: date-time */
+                            startsAt: string | null;
+                            /** Format: date-time */
+                            endsAt: string | null;
+                            /** @description Kuota seluruh penebusan; null = tanpa batas */
+                            quotaTotal: number | null;
+                            /** @description Batas per pemilik/yayasan; null = tanpa batas */
+                            quotaPerHolder: number | null;
+                            /** @description Penebusan aktif (yang dikembalikan karena tagihan batal tidak dihitung) */
+                            usedCount: number;
+                            active: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Hapus kupon langganan
+         * @description Staf platform (admin). Hanya kupon yang belum pernah ditebus; selain itu 409 `coupon_in_use` dan gunakan nonaktifkan agar riwayat penebusan tetap ada.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/coupons/{id}/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar penebusan sebuah kupon
+         * @description Staf platform. Terbaru lebih dulu, maksimal 500 baris. `released` = tagihan batal, kuota kembali.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            userName: string;
+                            userEmail: string;
+                            foundationName: string | null;
+                            /** Format: uuid */
+                            invoiceId: string;
+                            /** @enum {string} */
+                            invoiceStatus: "open" | "paid" | "expired" | "void";
+                            /** @description Potongan Rupiah */
+                            amount: number;
+                            /** @enum {string} */
+                            status: "active" | "released";
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9621,7 +10307,7 @@ export interface paths {
         put?: never;
         /**
          * Perpanjang langganan yayasan sekarang
-         * @description Pemilik yayasan. Mengembalikan tagihan perpanjangan yang sudah terbuka, atau membuatnya bila belum ada. Penurunan paket terjadwal ikut diperhitungkan. Galat: subscription_inactive, payment_unavailable.
+         * @description Pemilik yayasan. Mengembalikan tagihan perpanjangan yang sudah terbuka, atau membuatnya bila belum ada. Penurunan paket terjadwal ikut diperhitungkan. `couponCode` (opsional) menggantikan tagihan terbuka yang belum berkupon dengan tagihan berdiskon; tagihan 0 langsung memperpanjang (`paid: true`). Galat: subscription_inactive, payment_unavailable, invalid_coupon.
          */
         post: {
             parameters: {
@@ -9632,7 +10318,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        couponCode?: string;
+                    };
+                };
+            };
             responses: {
                 /** @description Default Response */
                 200: {
@@ -9644,7 +10336,23 @@ export interface paths {
                             /** Format: uuid */
                             invoiceId: string;
                             amount: number;
-                            paymentUrl: string;
+                            /** @description Null bila tagihan 0 (kupon 100%): sudah diperpanjang */
+                            paymentUrl: string | null;
+                            paid: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
                         };
                     };
                 };
@@ -25590,6 +26298,20 @@ export interface paths {
                                         fit: "cover";
                                     } | {
                                         /** @enum {string} */
+                                        type: "signature";
+                                        id?: string;
+                                        x: number;
+                                        y: number;
+                                        w: number;
+                                        h: number;
+                                        rotation?: number;
+                                        /**
+                                         * @default contain
+                                         * @enum {string}
+                                         */
+                                        fit: "contain" | "cover";
+                                    } | {
+                                        /** @enum {string} */
                                         type: "qr";
                                         id?: string;
                                         x: number;
@@ -25771,6 +26493,20 @@ export interface paths {
                                          * @enum {string}
                                          */
                                         fit: "cover";
+                                    } | {
+                                        /** @enum {string} */
+                                        type: "signature";
+                                        id?: string;
+                                        x: number;
+                                        y: number;
+                                        w: number;
+                                        h: number;
+                                        rotation?: number;
+                                        /**
+                                         * @default contain
+                                         * @enum {string}
+                                         */
+                                        fit: "contain" | "cover";
                                     } | {
                                         /** @enum {string} */
                                         type: "qr";
@@ -26032,6 +26768,20 @@ export interface paths {
                                     fit: "cover";
                                 } | {
                                     /** @enum {string} */
+                                    type: "signature";
+                                    id?: string;
+                                    x: number;
+                                    y: number;
+                                    w: number;
+                                    h: number;
+                                    rotation?: number;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit: "contain" | "cover";
+                                } | {
+                                    /** @enum {string} */
                                     type: "qr";
                                     id?: string;
                                     x: number;
@@ -26271,6 +27021,20 @@ export interface paths {
                                 fit?: "cover";
                             } | {
                                 /** @enum {string} */
+                                type: "signature";
+                                id?: string;
+                                x: number;
+                                y: number;
+                                w: number;
+                                h: number;
+                                rotation?: number;
+                                /**
+                                 * @default contain
+                                 * @enum {string}
+                                 */
+                                fit?: "contain" | "cover";
+                            } | {
+                                /** @enum {string} */
                                 type: "qr";
                                 id?: string;
                                 x: number;
@@ -26474,6 +27238,20 @@ export interface paths {
                                      * @enum {string}
                                      */
                                     fit: "cover";
+                                } | {
+                                    /** @enum {string} */
+                                    type: "signature";
+                                    id?: string;
+                                    x: number;
+                                    y: number;
+                                    w: number;
+                                    h: number;
+                                    rotation?: number;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit: "contain" | "cover";
                                 } | {
                                     /** @enum {string} */
                                     type: "qr";
@@ -26767,6 +27545,20 @@ export interface paths {
                                     fit: "cover";
                                 } | {
                                     /** @enum {string} */
+                                    type: "signature";
+                                    id?: string;
+                                    x: number;
+                                    y: number;
+                                    w: number;
+                                    h: number;
+                                    rotation?: number;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit: "contain" | "cover";
+                                } | {
+                                    /** @enum {string} */
                                     type: "qr";
                                     id?: string;
                                     x: number;
@@ -27021,6 +27813,20 @@ export interface paths {
                                 fit?: "cover";
                             } | {
                                 /** @enum {string} */
+                                type: "signature";
+                                id?: string;
+                                x: number;
+                                y: number;
+                                w: number;
+                                h: number;
+                                rotation?: number;
+                                /**
+                                 * @default contain
+                                 * @enum {string}
+                                 */
+                                fit?: "contain" | "cover";
+                            } | {
+                                /** @enum {string} */
                                 type: "qr";
                                 id?: string;
                                 x: number;
@@ -27222,6 +28028,20 @@ export interface paths {
                                      * @enum {string}
                                      */
                                     fit: "cover";
+                                } | {
+                                    /** @enum {string} */
+                                    type: "signature";
+                                    id?: string;
+                                    x: number;
+                                    y: number;
+                                    w: number;
+                                    h: number;
+                                    rotation?: number;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit: "contain" | "cover";
                                 } | {
                                     /** @enum {string} */
                                     type: "qr";
@@ -27605,6 +28425,20 @@ export interface paths {
                                     fit: "cover";
                                 } | {
                                     /** @enum {string} */
+                                    type: "signature";
+                                    id?: string;
+                                    x: number;
+                                    y: number;
+                                    w: number;
+                                    h: number;
+                                    rotation?: number;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit: "contain" | "cover";
+                                } | {
+                                    /** @enum {string} */
                                     type: "qr";
                                     id?: string;
                                     x: number;
@@ -27895,6 +28729,20 @@ export interface paths {
                                      * @enum {string}
                                      */
                                     fit: "cover";
+                                } | {
+                                    /** @enum {string} */
+                                    type: "signature";
+                                    id?: string;
+                                    x: number;
+                                    y: number;
+                                    w: number;
+                                    h: number;
+                                    rotation?: number;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit: "contain" | "cover";
                                 } | {
                                     /** @enum {string} */
                                     type: "qr";
@@ -28437,6 +29285,8 @@ export interface paths {
                         "application/json": {
                             schoolName: string;
                             truncated: boolean;
+                            /** @description Data URL tanda tangan kepala sekolah (penandatangan aktif bertanda kepala sekolah) untuk elemen `signature`; disajikan sekali per respons, null bila tidak ada. */
+                            principalSignature: string | null;
                             items: {
                                 /** Format: uuid */
                                 studentId: string;
@@ -28564,6 +29414,8 @@ export interface paths {
                         "application/json": {
                             schoolName: string;
                             truncated: boolean;
+                            /** @description Data URL tanda tangan kepala sekolah (penandatangan aktif bertanda kepala sekolah) untuk elemen `signature`; disajikan sekali per respons, null bila tidak ada. */
+                            principalSignature: string | null;
                             items: {
                                 /** Format: uuid */
                                 studentId: string;
@@ -28579,7 +29431,7 @@ export interface paths {
                                 room: string;
                                 /** @description Alamat sekolah (dari identitas sekolah, atau pengaturan rapor bila identitas kosong) */
                                 address: string;
-                                /** @description Nama kepala sekolah dari pengaturan rapor; kosong bila belum diisi */
+                                /** @description Nama kepala sekolah (penandatangan bertanda kepala sekolah, cadangan pengaturan rapor); kosong bila belum diisi */
                                 principalName: string;
                                 /** @description "Kota, tanggal cetak" untuk blok tanda tangan, mis. "Pandeglang, 3 Juni 2025" */
                                 cityDate: string;

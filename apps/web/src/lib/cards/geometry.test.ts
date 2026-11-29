@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alignBoxes,
   type Box,
   clampBox,
   fitScale,
   fontPx,
+  guideTargets,
+  idsInRect,
   mmToPt,
   moveBox,
+  moveGroup,
   nudgeBox,
   PT_PER_MM,
   pxToMm,
+  rectFromPoints,
   resizeBox,
   snap,
+  snapMoveToGuides,
+  snapResizeToGuides,
+  unionBox,
 } from './geometry';
 
 const canvas = { w: 86, h: 54 };
@@ -118,5 +126,104 @@ describe('nudgeBox', () => {
       h: 5,
     });
     expect(nudgeBox({ x: 0, y: 0, w: 5, h: 5 }, -1, -1, 5, canvas)).toEqual({ x: 0, y: 0, w: 5, h: 5 });
+  });
+});
+
+describe('pilih banyak dan geser kelompok', () => {
+  const a: Box = { x: 10, y: 10, w: 20, h: 10 };
+  const b: Box = { x: 50, y: 30, w: 10, h: 10 };
+
+  it('kotak pilihan bisa diseret ke segala arah', () => {
+    expect(rectFromPoints(30, 20, 10, 5)).toEqual({ x: 10, y: 5, w: 20, h: 15 });
+  });
+
+  it('memilih yang bersinggungan saja, termasuk garis tipis', () => {
+    const line: Box = { x: 70, y: 5, w: 0, h: 40 };
+    const items = [
+      { id: 'a', box: a },
+      { id: 'b', box: b },
+      { id: 'l', box: line },
+    ];
+    expect(idsInRect(items, { x: 0, y: 0, w: 55, h: 35 })).toEqual(['a', 'b']);
+    expect(idsInRect(items, { x: 65, y: 10, w: 10, h: 5 })).toEqual(['l']);
+    expect(idsInRect(items, { x: 0, y: 45, w: 5, h: 5 })).toEqual([]);
+    expect(idsInRect(items, { x: 40, y: 12, w: 0, h: 0 })).toEqual([]);
+  });
+
+  it('kotak pembatas', () => {
+    expect(unionBox([a, b])).toEqual({ x: 10, y: 10, w: 50, h: 30 });
+    expect(unionBox([])).toBeNull();
+  });
+
+  it('menggeser kelompok mempertahankan jarak antar elemen', () => {
+    const [ma, mb] = moveGroup([a, b], 5, 3, canvas, 0);
+    expect(ma).toMatchObject({ x: 15, y: 13 });
+    expect(mb).toMatchObject({ x: 55, y: 33 });
+  });
+
+  it('kelompok dijepit sebagai satu kesatuan', () => {
+    // kelompok selebar 50 mm: tepi kanannya berhenti di 86, jadi geser maksimal 26 untuk a (10 -> 36)
+    const [ma, mb] = moveGroup([a, b], 100, 0, canvas, 0);
+    expect(ma.x).toBe(36);
+    expect(mb.x).toBe(76);
+    const [la, lb] = moveGroup([a, b], -100, -100, canvas, 0);
+    expect([la.x, la.y, lb.x, lb.y]).toEqual([0, 0, 40, 20]);
+  });
+
+  it('kelompok menempel ke grid lewat kotak pembatasnya', () => {
+    const [ma, mb] = moveGroup([a, b], 0.3, 0.2, canvas, 0.5);
+    expect(ma).toMatchObject({ x: 10.5, y: 10 });
+    expect(mb).toMatchObject({ x: 50.5, y: 30 });
+  });
+
+  it('meratakan terhadap kotak pembatas', () => {
+    expect(alignBoxes([a, b], 'left').map((x) => x.x)).toEqual([10, 10]);
+    expect(alignBoxes([a, b], 'right').map((x) => x.x)).toEqual([40, 50]);
+    expect(alignBoxes([a, b], 'center').map((x) => x.x)).toEqual([25, 30]);
+    expect(alignBoxes([a, b], 'top').map((x) => x.y)).toEqual([10, 10]);
+    expect(alignBoxes([a, b], 'bottom').map((x) => x.y)).toEqual([30, 30]);
+    expect(alignBoxes([a, b], 'middle').map((x) => x.y)).toEqual([20, 20]);
+    expect(alignBoxes([a, b], 'left')[0]).toMatchObject({ w: 20, h: 10 });
+  });
+});
+
+describe('panduan penyejajaran', () => {
+  const canvas = { w: 100, h: 60 };
+  const other = { x: 40, y: 20, w: 20, h: 10 };
+  const t = guideTargets([other], canvas);
+
+  it('sasaran: tepi dan tengah kanvas dan elemen lain', () => {
+    expect(t.xs).toEqual(expect.arrayContaining([0, 50, 100, 40, 50, 60]));
+    expect(t.ys).toEqual(expect.arrayContaining([0, 30, 60, 20, 25, 30]));
+  });
+
+  it('geser: menempel ke tengah kanvas dalam ambang dan memberi garis', () => {
+    const r = snapMoveToGuides({ x: 40.4, y: 5, w: 20, h: 5 }, t, canvas);
+    expect(r.box.x).toBe(40);
+    expect(r.guides).toContainEqual({ axis: 'x', pos: 40 });
+    expect(r.guides).toContainEqual({ axis: 'x', pos: 50 }); // tengah kotak = tengah kanvas
+  });
+
+  it('geser: di luar ambang tidak berubah dan tanpa garis', () => {
+    const box = { x: 10, y: 40, w: 8, h: 4 };
+    const r = snapMoveToGuides(box, t, canvas);
+    expect(r.box).toEqual(box);
+    expect(r.guides).toEqual([]);
+  });
+
+  it('geser: hasil tetap di dalam kanvas', () => {
+    const r = snapMoveToGuides({ x: 0.3, y: 0, w: 1, h: 1 }, guideTargets([], canvas), canvas);
+    expect(r.box.x).toBeGreaterThanOrEqual(0);
+  });
+
+  it('ubah ukuran: hanya tepi yang digeser menempel, tepi lain tetap', () => {
+    const r = snapResizeToGuides({ x: 10, y: 5, w: 49.5, h: 10 }, 'e', t, canvas);
+    expect(r.box).toEqual({ x: 10, y: 5, w: 50, h: 10 });
+    expect(r.guides).toContainEqual({ axis: 'x', pos: 60 });
+  });
+
+  it('ubah ukuran: koreksi yang membuat terlalu kecil diabaikan', () => {
+    const b = { x: 39.5, y: 5, w: 1, h: 10 };
+    expect(snapResizeToGuides(b, 'w', t, canvas, { w: 1, h: 1 }).box).toEqual(b);
   });
 });

@@ -400,6 +400,78 @@ export const entitlement = pgTable(
   (t) => [primaryKey({ columns: [t.schoolId, t.moduleKey] })],
 );
 
+/**
+ * Kupon langganan platform. Hanya ditulis/dibaca peran platform. `code` selalu huruf besar (unik tanpa peduli
+ * huruf besar/kecil). `usedCount` dinaikkan atomik di bawah kunci baris saat penebusan; CHECK menjaga kuota.
+ */
+export const coupon = pgTable(
+  'coupon',
+  {
+    id: id(),
+    code: text('code').notNull().unique(),
+    description: text('description').notNull().default(''),
+    kind: text('kind', { enum: ['percent', 'fixed'] }).notNull(),
+    /** percent: 1..100; fixed: Rupiah. */
+    value: integer('value').notNull(),
+    /** Batas diskon (Rupiah), terutama untuk persen; null = tanpa batas. */
+    maxDiscount: integer('max_discount'),
+    appliesTo: text('applies_to', { enum: ['registration', 'renewal', 'both'] })
+      .notNull()
+      .default('both'),
+    /** Batasi ke tingkat murid (kunci katalog) tertentu; kosong = semua. */
+    tiers: jsonb('tiers').$type<string[]>().notNull().default([]),
+    startsAt: timestamp('starts_at', { withTimezone: true }),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    quotaTotal: integer('quota_total'),
+    quotaPerHolder: integer('quota_per_holder'),
+    usedCount: integer('used_count').notNull().default(0),
+    active: boolean('active').notNull().default(true),
+    createdBy: text('created_by'),
+    createdAt: createdAt(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('coupon_code_ck', sql`${t.code} = upper(${t.code}) and ${t.code} ~ '^[A-Z0-9_-]{3,40}$'`),
+    check(
+      'coupon_value_ck',
+      sql`(${t.kind} = 'percent' and ${t.value} between 1 and 100) or (${t.kind} = 'fixed' and ${t.value} > 0)`,
+    ),
+    check('coupon_max_discount_ck', sql`${t.maxDiscount} is null or ${t.maxDiscount} > 0`),
+    check('coupon_quota_ck', sql`${t.quotaTotal} is null or ${t.usedCount} <= ${t.quotaTotal}`),
+    check('coupon_quota_per_holder_ck', sql`${t.quotaPerHolder} is null or ${t.quotaPerHolder} > 0`),
+    check('coupon_used_ck', sql`${t.usedCount} >= 0`),
+  ],
+);
+
+/** Penebusan kupon: satu per tagihan. `released` = tagihan batal/kedaluwarsa, kuota sudah dikembalikan. */
+export const couponRedemption = pgTable(
+  'coupon_redemption',
+  {
+    id: id(),
+    couponId: uuid('coupon_id')
+      .notNull()
+      .references(() => coupon.id),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    foundationId: uuid('foundation_id').references(() => foundation.id),
+    invoiceId: uuid('invoice_id')
+      .notNull()
+      .unique()
+      .references(() => invoice.id),
+    amount: integer('amount').notNull(),
+    status: text('status', { enum: ['active', 'released'] })
+      .notNull()
+      .default('active'),
+    createdAt: createdAt(),
+    releasedAt: timestamp('released_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('coupon_redemption_coupon_idx').on(t.couponId),
+    check('coupon_redemption_amount_ck', sql`${t.amount} > 0`),
+  ],
+);
+
 /* ---------- Staf platform (operator Edusync, bukan anggota sekolah mana pun) ---------- */
 
 export const platformStaff = pgTable('platform_staff', {

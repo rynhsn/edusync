@@ -71,6 +71,13 @@ export function RegisterForm() {
   const [pending, setPending] = useState(false);
   // NPSN yang ditolak server (409 npsn_taken); galat inline hilang begitu isiannya diubah.
   const [npsnTaken, setNpsnTaken] = useState<string[]>([]);
+  // Kupon: hasil pratinjau dari server (hanya untuk pengguna yang sudah masuk); server tetap menghitung ulang saat kirim.
+  const [couponCode, setCouponCode] = useState('');
+  const [couponInfo, setCouponInfo] = useState<{ code: string; subtotal: number; discount: number } | null>(
+    null,
+  );
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponChecking, setCouponChecking] = useState(false);
 
   const catalog = useQuery({
     queryKey: ['catalog'],
@@ -123,6 +130,34 @@ export function RegisterForm() {
       throw e;
     }
   }, [items, units, period, yearlyMonths]);
+
+  // Pratinjau hanya berlaku bila jumlahnya masih sama dengan yang dihitung server; selain itu perlu dicek ulang.
+  const coupon = couponInfo && quote && couponInfo.subtotal === quote.total ? couponInfo : null;
+  const payable = quote ? quote.total - (coupon?.discount ?? 0) : null;
+
+  async function checkCoupon() {
+    if (!quote || !couponCode.trim()) return;
+    setCouponChecking(true);
+    setCouponError(null);
+    setCouponInfo(null);
+    try {
+      const res = unwrap(
+        await api.POST('/v1/coupons/validate', {
+          body: {
+            code: couponCode.trim(),
+            scope: 'registration',
+            subtotal: quote.total,
+            tiers: [...new Set(units.map((u) => u.tier))],
+          },
+        }),
+      );
+      setCouponInfo({ code: res.code, subtotal: quote.total, discount: res.discount ?? 0 });
+    } catch (e) {
+      setCouponError(te(errorKey(e)));
+    } finally {
+      setCouponChecking(false);
+    }
+  }
 
   const lineLabel = (line: QuoteLine) => {
     const [prefix, key] = line.key.includes(': ')
@@ -220,6 +255,7 @@ export function RegisterForm() {
               modules: u.modules,
               tier: u.tier,
             })),
+            ...(couponCode.trim() ? { couponCode: couponCode.trim() } : {}),
           },
         }),
       );
@@ -229,7 +265,8 @@ export function RegisterForm() {
       } catch {
         // Tanpa penyimpanan sesi, halaman status tetap bisa dibuka lewat tautan dari penyedia pembayaran.
       }
-      window.location.assign(created.paymentUrl);
+      // Tagihan 0 (kupon 100%): sekolah sudah aktif, langsung ke halaman status tanpa pembayaran.
+      window.location.assign(created.paymentUrl ?? `/register/status/${created.registrationId}`);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'npsn_taken') {
         // Server tidak menyebut unit mana; tandai semua NPSN yang dikirim, dan pesan tampil di bawah isiannya.
@@ -610,12 +647,54 @@ export function RegisterForm() {
               ))}
             </ul>
 
+            <div className="grid gap-2 border-t pt-4">
+              <Label htmlFor="coupon">{t('couponLabel')}</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="coupon"
+                  autoComplete="off"
+                  maxLength={40}
+                  value={couponCode}
+                  onChange={(e) => {
+                    setCouponCode(e.target.value.toUpperCase());
+                    setCouponInfo(null);
+                    setCouponError(null);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!signedIn || !quote || !couponCode.trim() || couponChecking}
+                  onClick={checkCoupon}
+                >
+                  {couponChecking ? t('couponChecking') : t('couponApply')}
+                </Button>
+              </div>
+              {!signedIn && <p className="text-muted-foreground text-xs">{t('couponSignInHint')}</p>}
+              {couponError && (
+                <p role="alert" className="text-destructive text-xs">
+                  {couponError}
+                </p>
+              )}
+              {coupon && (
+                <p role="status" className="text-primary text-xs font-medium">
+                  {t('couponApplied', { code: coupon.code })}
+                </p>
+              )}
+            </div>
+            {coupon && (
+              <div className="flex justify-between gap-3 text-sm">
+                <span className="text-muted-foreground">{t('couponDiscount')}</span>
+                <span className="tabular-nums">−{money.format(coupon.discount)}</span>
+              </div>
+            )}
             <div className="flex items-baseline justify-between border-t pt-4">
               <span className="font-medium">{t('total')}</span>
               <span className="font-heading text-2xl font-semibold tabular-nums">
-                {quote ? money.format(quote.total) : '–'}
+                {payable == null ? '–' : money.format(payable)}
               </span>
             </div>
+            {payable === 0 && <p className="text-muted-foreground text-xs">{t('couponFreeNote')}</p>}
 
             {!pending && missing.length > 0 && (
               <div
@@ -631,7 +710,7 @@ export function RegisterForm() {
               </div>
             )}
             <Button type="submit" size="lg" className="h-10" disabled={!canSubmit}>
-              {pending ? t('submitting') : t('submit')}
+              {pending ? t('submitting') : payable === 0 ? t('submitFree') : t('submit')}
             </Button>
             <p className="text-muted-foreground text-xs">{t('priceNote')}</p>
           </CardContent>

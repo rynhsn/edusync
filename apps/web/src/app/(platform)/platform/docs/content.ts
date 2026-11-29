@@ -1,4 +1,5 @@
 import type { DocArticle } from '@/lib/docs-types';
+import { PLATFORM_COUPON_DOCS } from './content-coupons';
 import { PLATFORM_SUPPORT_DOCS } from './content-support';
 import { WORKFLOW_DOCS } from './content-workflows';
 
@@ -6,6 +7,7 @@ import { WORKFLOW_DOCS } from './content-workflows';
 export const PLATFORM_DOCS: DocArticle[] = [
   ...WORKFLOW_DOCS,
   ...PLATFORM_SUPPORT_DOCS,
+  ...PLATFORM_COUPON_DOCS,
   {
     slug: 'first-setup',
     icon: 'rocket',

@@ -19,6 +19,27 @@ import {
 } from './card-layout';
 
 describe('card-layout', () => {
+  it('elemen signature: fit bawaan contain, ukuran wajib, tanpa gambar di templat; templat lama tetap sah', () => {
+    const ok = cardElementSchema.safeParse({ type: 'signature', x: 4, y: 4, w: 30, h: 15 });
+    expect(ok.success).toBe(true);
+    expect(ok.success && ok.data).toMatchObject({ type: 'signature', fit: 'contain' });
+    expect(cardElementSchema.safeParse({ type: 'signature', x: 4, y: 4, w: 0, h: 15 }).success).toBe(false);
+    expect(
+      cardElementSchema.safeParse({ type: 'signature', x: 4, y: 4, w: 30, h: 15, fit: 'stretch' }).success,
+    ).toBe(false);
+    const layout = {
+      widthMm: 86,
+      heightMm: 54,
+      elements: [{ type: 'signature', x: 60, y: 40, w: 30, h: 15 }],
+    };
+    expect(cardLayoutSchema.safeParse(layout).success).toBe(false); // melewati batas kartu
+    for (const kind of ['student', 'exam'] as const) {
+      const el = cardElementSchema.parse({ type: 'signature', x: 4, y: 4, w: 30, h: 15 });
+      expect(invalidFieldsForKind(kind, [el])).toEqual([]);
+    }
+    expect(cardLayoutSchema.safeParse(defaultStudentCardLayout()).success).toBe(true);
+  });
+
   it('tata letak bawaan lolos skema dan cocok dengan kolom jenisnya', () => {
     const s = cardLayoutSchema.safeParse(defaultStudentCardLayout());
     const e = cardLayoutSchema.safeParse(defaultExamCardLayout());

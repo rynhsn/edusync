@@ -198,6 +198,16 @@ export const photoElementSchema = z.object({
   fit: z.literal('cover').default('cover'),
 });
 
+/**
+ * Tanda tangan kepala sekolah (gambar dari penandatangan aktif bertanda kepala sekolah). Gambarnya tidak disimpan di
+ * templat: disajikan sekali per permintaan data kartu. Tanpa tanda tangan, elemen tidak menggambar apa pun.
+ */
+export const signatureElementSchema = z.object({
+  type: z.literal('signature'),
+  ...box,
+  fit: z.enum(['contain', 'cover']).default('contain'),
+});
+
 export const qrElementSchema = z.object({
   type: z.literal('qr'),
   ...box,
@@ -281,6 +291,7 @@ export const cardElementSchema = z.discriminatedUnion('type', [
   fieldElementSchema,
   imageElementSchema,
   photoElementSchema,
+  signatureElementSchema,
   qrElementSchema,
   barcodeElementSchema,
   rectElementSchema,
@@ -337,6 +348,8 @@ export function invalidFieldsForKind(kind: CardKind, elements: readonly CardElem
 export type CardData = Partial<Record<CardField, string | readonly string[] | null | undefined>> & {
   /** Jadwal ujian kelas siswa untuk elemen tabel jadwal (kartu ujian). */
   schedule?: readonly ExamScheduleLine[] | null;
+  /** Data URL tanda tangan kepala sekolah untuk elemen `signature`; kosong = tidak digambar. */
+  signature?: string | null;
 };
 
 /** Satu baris jadwal ujian pada kartu. */

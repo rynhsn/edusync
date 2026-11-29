@@ -21,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { IconTile, StatCard, StatGrid, ToneBadge } from '@/components/ui-kit';
 import { api, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
-import { goPay, useAccount } from './account-context';
+import { afterRenewal, useAccount } from './account-context';
 import { PeriodBar, periodStats, SubscriptionBadge } from './account-ui';
 import { OwnerOnboarding, SchoolsQuickOpen } from './onboarding';
 
@@ -38,9 +38,10 @@ export function OverviewView() {
       unwrap(
         await api.POST('/v1/account/foundations/{foundationId}/renewal', {
           params: { path: { foundationId: f.id } },
+          body: {},
         }),
       ),
-    onSuccess: (r) => goPay(r.paymentUrl),
+    onSuccess: afterRenewal,
   });
 
   return (

@@ -18,7 +18,7 @@ import {
   type ScheduleColumn,
   scheduleRowHeightMm,
 } from '@edusync/contracts';
-import { type Box, clampBox, snap } from './geometry';
+import { type Box, clampBox, moveGroup, snap } from './geometry';
 
 export type ElementType = CardElement['type'];
 
@@ -27,6 +27,7 @@ export const ELEMENT_TYPES: readonly ElementType[] = [
   'field',
   'image',
   'photo',
+  'signature',
   'qr',
   'barcode',
   'rect',
@@ -127,6 +128,8 @@ export function createElement(
       return { type, id, ...place(20, 20), fileId: opts.fileId ?? '', fit: 'contain' };
     case 'photo':
       return { type, id, ...place(20, 26), shape: 'rect', fit: 'cover' };
+    case 'signature':
+      return { type, id, ...place(30, 15), fit: 'contain' };
     case 'qr':
       return { type, id, ...place(20, 20), field: codeFieldsFor(kind)[0] ?? 'qrCode', color: '#000000' };
     case 'barcode':
@@ -351,6 +354,58 @@ export function duplicateElement(
   return { elements: list, newId: copyId };
 }
 
+export const removeElements = (elements: readonly CardElement[], ids: readonly string[]): CardElement[] =>
+  elements.filter((el) => !el.id || !ids.includes(el.id));
+
+/** Ubah urutan lapisan untuk banyak elemen sekaligus; urutan relatif antar elemen terpilih tetap. */
+export function moveManyInOrder(
+  elements: readonly CardElement[],
+  ids: readonly string[],
+  move: OrderMove,
+): CardElement[] {
+  const sel = (el: CardElement) => !!el.id && ids.includes(el.id);
+  if (move === 'front') return [...elements.filter((e) => !sel(e)), ...elements.filter(sel)];
+  if (move === 'back') return [...elements.filter(sel), ...elements.filter((e) => !sel(e))];
+  const list = [...elements];
+  // Tukar tiap elemen terpilih dengan tetangganya yang tidak terpilih; mulai dari sisi tujuan agar tidak saling menimpa.
+  if (move === 'forward') {
+    for (let i = list.length - 2; i >= 0; i--) {
+      const a = list[i];
+      const b = list[i + 1];
+      if (a && b && sel(a) && !sel(b)) [list[i], list[i + 1]] = [b, a];
+    }
+  } else {
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1];
+      const b = list[i];
+      if (a && b && sel(b) && !sel(a)) [list[i - 1], list[i]] = [b, a];
+    }
+  }
+  return list;
+}
+
+/** Gandakan banyak elemen sebagai satu kelompok (digeser 2 mm, jarak antar salinan tetap); null bila melebihi batas. */
+export function duplicateElements(
+  elements: readonly CardElement[],
+  ids: readonly string[],
+  canvas: { w: number; h: number },
+): { elements: CardElement[]; newIds: string[] } | null {
+  const src = elements.filter((el) => el.id && ids.includes(el.id));
+  if (src.length === 0 || elements.length + src.length > MAX_CARD_ELEMENTS) return null;
+  const moved = moveGroup(src.map(boxOf), 2, 2, canvas, 0);
+  const copies = new Map<string, CardElement>();
+  src.forEach((el, n) => {
+    copies.set(el.id as string, { ...el, ...moved[n], id: newElementId() } as CardElement);
+  });
+  const list: CardElement[] = [];
+  for (const el of elements) {
+    list.push(el);
+    const copy = el.id ? copies.get(el.id) : undefined;
+    if (copy) list.push(copy);
+  }
+  return { elements: list, newIds: [...copies.values()].map((c) => c.id as string) };
+}
+
 /** Masukkan elemen ke dalam kanvas (digeser, atau diperkecil bila lebih besar). Garis tetap lurus. */
 export function clampElement(el: CardElement, canvas: { w: number; h: number }): CardElement {
   const box = clampBox(boxOf(el), canvas);
@@ -391,6 +446,11 @@ export function validateLayout(layout: unknown): LayoutIssue[] {
   });
 }
 
+/** Gambar contoh tanda tangan (SVG) untuk pratinjau editor; tidak pernah dicetak. */
+export const SAMPLE_SIGNATURE = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60"><path d="M8 40 C20 5 30 5 28 30 S40 50 52 22 S66 18 62 36 S84 44 96 20 L112 14" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/></svg>',
+)}`;
+
 /** Data contoh yang mengisi pratinjau editor. */
 export function sampleCardData(kind: CardKind): CardData {
   const base: CardData = {
@@ -405,6 +465,7 @@ export function sampleCardData(kind: CardKind): CardData {
     qrCode: 'ES1.7K3M9Q2XH4VBN8T5WRDA',
     schoolName: 'SMP Contoh Nusantara',
     address: 'Jl. Merdeka No. 10, Bandung',
+    signature: SAMPLE_SIGNATURE,
   };
   if (kind === 'student') return base;
   return {

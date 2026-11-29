@@ -13,6 +13,7 @@ import {
   school,
   seedSchoolRoles,
   semester,
+  signerCredential,
   sql,
   student,
   subject,
@@ -253,6 +254,7 @@ afterAll(async () => {
   const tables = [
     'audit_log',
     'card_template',
+    'signer_credential',
     'exam',
     'exam_type',
     'attendance_card',
@@ -598,5 +600,59 @@ describe('data cetak', () => {
       (await call('GET', `/v1/cards/exam-participants?examId=${examId}`, adminB, undefined, schoolB))
         .statusCode,
     ).toBe(404);
+  });
+
+  it('tanda tangan kepala sekolah: sekali per respons, hanya milik sekolah sendiri dan hanya bila ada', async () => {
+    const studentsUrl = `/v1/cards/students?classId=${classId}`;
+    const examUrl = `/v1/cards/exam-participants?examId=${examId}`;
+    // Belum ada penandatangan kepala sekolah: null.
+    expect((await call('GET', studentsUrl, teacherA)).json().principalSignature).toBeNull();
+    expect((await call('GET', examUrl, adminA)).json().principalSignature).toBeNull();
+
+    const dataUrl = `data:image/png;base64,${PNG}`;
+    const [m] = await app.platformDb.select().from(member).where(eq(member.schoolId, schoolA)).limit(1);
+    const [signer] = await app.platformDb
+      .insert(signerCredential)
+      .values({
+        schoolId: schoolA,
+        memberId: m!.id,
+        name: 'Kepsek A',
+        title: 'Kepala Sekolah',
+        signatureData: dataUrl,
+        isPrincipal: false,
+      })
+      .returning();
+    // Bukan kepala sekolah: tidak dikirim.
+    expect((await call('GET', studentsUrl, teacherA)).json().principalSignature).toBeNull();
+
+    await app.platformDb
+      .update(signerCredential)
+      .set({ isPrincipal: true })
+      .where(eq(signerCredential.id, signer!.id));
+    const stu = (await call('GET', studentsUrl, teacherA)).json();
+    expect(stu.principalSignature).toBe(dataUrl);
+    // Sekali per respons, tidak diulang di tiap baris.
+    expect(stu.items.length).toBeGreaterThan(0);
+    expect(JSON.stringify(stu.items)).not.toContain('base64');
+    const exm = (await call('GET', examUrl, adminA)).json();
+    expect(exm.principalSignature).toBe(dataUrl);
+    expect(JSON.stringify(exm.items)).not.toContain('base64');
+
+    // Sekolah lain tidak pernah menerimanya.
+    const other = await call(
+      'GET',
+      `/v1/cards/students?studentIds=${studentIds.Citra!}`,
+      adminB,
+      undefined,
+      schoolB,
+    );
+    expect(other.json().principalSignature ?? null).toBeNull();
+
+    // Nonaktif: tidak dikirim.
+    await app.platformDb
+      .update(signerCredential)
+      .set({ active: false })
+      .where(eq(signerCredential.id, signer!.id));
+    expect((await call('GET', studentsUrl, teacherA)).json().principalSignature).toBeNull();
   });
 });

@@ -156,6 +156,7 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
           title: template.name,
           layout: template.layout,
           backgroundPath: template.backgroundPath,
+          signature: data.data?.principalSignature ?? null,
           cards,
           mode: oversized ? 'single' : mode,
           sheet,
@@ -356,7 +357,11 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
             <CardPreview
               layout={template.layout}
               backgroundUrl={template.backgroundPath}
-              data={(first as unknown as CardData | undefined) ?? sampleCardData(kind)}
+              data={
+                first
+                  ? ({ ...first, signature: data.data.principalSignature } as unknown as CardData)
+                  : sampleCardData(kind)
+              }
               width={Math.min(300, template.layout.widthMm * 3.2)}
               fieldLabel={fieldLabel}
               className="rounded-md shadow ring-1 ring-black/15"

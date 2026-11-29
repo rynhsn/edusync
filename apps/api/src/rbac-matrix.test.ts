@@ -265,7 +265,7 @@ describe('katalog route', () => {
       .filter((e) => e.kind === 'user')
       .filter(
         (e) =>
-          !/^\/v1\/(account|me$|registrations|invitations\/by-token\/|platform\/staff\/invitations\/by-token\/)/.test(
+          !/^\/v1\/(account|me$|registrations|coupons\/validate$|invitations\/by-token\/|platform\/staff\/invitations\/by-token\/)/.test(
             e.url,
           ),
       )

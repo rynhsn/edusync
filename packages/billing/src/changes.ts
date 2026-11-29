@@ -603,6 +603,7 @@ export async function requestRenewal(
   provider: PaymentProvider,
   account: { id: string; name: string; email: string },
   foundationId: string,
+  opts: { couponCode?: string | undefined; webUrl?: string | undefined } = {},
 ) {
   const [owner] = await db
     .select({ userId: foundationOwner.userId })
@@ -613,7 +614,12 @@ export async function requestRenewal(
   if (!sub || sub.status === 'canceled' || sub.status === 'pending_payment') {
     throw new DomainError(409, 'subscription_inactive', 'Langganan tidak dapat diperpanjang.');
   }
-  const result = await createRenewalInvoice(db, provider, sub.id, { payer: account });
+  const result = await createRenewalInvoice(db, provider, sub.id, {
+    payer: account,
+    couponCode: opts.couponCode,
+    webUrl: opts.webUrl,
+  });
+  if (result?.invoice.status === 'paid') return result.invoice;
   if (!result?.invoice.paymentUrl) {
     throw new DomainError(
       502,

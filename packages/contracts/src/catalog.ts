@@ -287,6 +287,12 @@ export const registrationInput = z.object({
     )
     .min(1)
     .max(10),
+  couponCode: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .describe('Kode kupon (opsional, tidak peduli huruf besar/kecil). Galat: invalid_coupon.'),
 });
 
 export type RegistrationInput = z.infer<typeof registrationInput>;

@@ -15,6 +15,7 @@ import {
   Package,
   Send,
   ShieldCheck,
+  Ticket,
   UserCog,
   Users,
 } from 'lucide-react';
@@ -57,6 +58,7 @@ export const PLATFORM_NAV_GROUPS = [
       { href: '/platform/pending', key: 'pending', icon: ClipboardList },
       { href: '/platform/support', key: 'support', icon: MessagesSquare },
       { href: '/platform/payments', key: 'payments', icon: CreditCard },
+      { href: '/platform/coupons', key: 'coupons', icon: Ticket },
       { href: '/platform/email', key: 'email', icon: Mail },
     ],
   },

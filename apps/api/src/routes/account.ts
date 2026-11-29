@@ -11,6 +11,7 @@ import { educationProfileKeySchema, slugSchema } from '@edusync/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import type { Env } from '../env';
 import { errorSchema } from '../http-error';
 import { requireUser } from '../identity/guards';
 
@@ -92,7 +93,7 @@ const unitQuoteSchema = z.object({
   modules: z.array(z.string()),
 });
 
-export async function accountRoutes(instance: FastifyInstance) {
+export async function accountRoutes(instance: FastifyInstance, options: { env: Env }) {
   const app = instance.withTypeProvider<ZodTypeProvider>();
   const who = (request: { authUser?: unknown }) =>
     request.authUser as { id: string; name: string; email: string };
@@ -298,10 +299,22 @@ export async function accountRoutes(instance: FastifyInstance) {
         summary: 'Perpanjang langganan yayasan sekarang',
         description:
           'Pemilik yayasan. Mengembalikan tagihan perpanjangan yang sudah terbuka, atau membuatnya bila belum ada. ' +
-          'Penurunan paket terjadwal ikut diperhitungkan. Galat: subscription_inactive, payment_unavailable.',
+          'Penurunan paket terjadwal ikut diperhitungkan. `couponCode` (opsional) menggantikan tagihan terbuka yang ' +
+          'belum berkupon dengan tagihan berdiskon; tagihan 0 langsung memperpanjang (`paid: true`). ' +
+          'Galat: subscription_inactive, payment_unavailable, invalid_coupon.',
         params: z.object({ foundationId: z.uuid() }),
+        body: z.object({ couponCode: z.string().trim().max(40).optional() }).optional(),
         response: {
-          200: z.object({ invoiceId: z.uuid(), amount: z.number().int(), paymentUrl: z.string() }),
+          200: z.object({
+            invoiceId: z.uuid(),
+            amount: z.number().int(),
+            paymentUrl: z
+              .string()
+              .nullable()
+              .describe('Null bila tagihan 0 (kupon 100%): sudah diperpanjang'),
+            paid: z.boolean(),
+          }),
+          400: errorSchema,
           401: errorSchema,
           404: errorSchema,
           409: errorSchema,
@@ -315,8 +328,14 @@ export async function accountRoutes(instance: FastifyInstance) {
         await request.server.payments.get(),
         who(request),
         request.params.foundationId,
+        { couponCode: request.body?.couponCode || undefined, webUrl: options.env.WEB_URL },
       );
-      return { invoiceId: inv.id, amount: inv.amount, paymentUrl: inv.paymentUrl as string };
+      return {
+        invoiceId: inv.id,
+        amount: inv.amount,
+        paymentUrl: inv.paymentUrl,
+        paid: inv.status === 'paid',
+      };
     },
   );
 

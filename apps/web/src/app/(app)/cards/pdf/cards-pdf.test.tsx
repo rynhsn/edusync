@@ -168,6 +168,24 @@ describe('PDF kartu', () => {
     expect(g.fontSize).toBeLessThan(9);
   });
 
+  it('elemen signature: dengan dan tanpa gambar, halaman tetap benar', async () => {
+    const png =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    const layout = defaultExamCardLayout();
+    layout.elements.push({ type: 'signature', x: 60, y: 46, w: 30, h: 12, fit: 'contain' });
+    for (const signature of [png, null]) {
+      const buf = await render(`kartu-ttd-${signature ? 'ada' : 'kosong'}`, {
+        title: 'Kartu ujian',
+        layout,
+        assets: { background: null, images: {} },
+        cards: cards('exam', 3).map((c) => ({ ...c, data: { ...c.data, signature } })),
+        mode: 'single',
+        sheet: DEFAULT_SHEET,
+      });
+      expect(pageCount(buf)).toBe(3);
+    }
+  });
+
   it('tanpa kartu menghasilkan dokumen tanpa halaman', async () => {
     const buf = await render('kosong', {
       title: 'Kosong',

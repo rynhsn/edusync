@@ -11,13 +11,16 @@ import {
   codeText,
   createElement,
   duplicateElement,
+  duplicateElements,
   elementText,
   elementTypesFor,
   ensureIds,
   hiddenScheduleColumns,
   moveInOrder,
+  moveManyInOrder,
   moveScheduleColumn,
   removeElement,
+  removeElements,
   resizeCanvas,
   sampleCardData,
   scheduleGeometry,
@@ -31,7 +34,7 @@ const FILE_ID = '2b2f5c1e-8a3b-4c64-9f0e-3d1d6d7f7a11';
 
 describe('createElement', () => {
   it('membuat elemen sah untuk semua jenis, di dalam kanvas', () => {
-    for (const type of ['text', 'field', 'photo', 'qr', 'barcode', 'rect', 'line'] as const) {
+    for (const type of ['text', 'field', 'photo', 'signature', 'qr', 'barcode', 'rect', 'line'] as const) {
       const el = createElement(type, 'student', canvas);
       expect(el.type).toBe(type);
       expect(el.id).toBeTruthy();
@@ -279,5 +282,44 @@ describe('QR identitas siswa', () => {
     const rfid = { ...createElement('barcode', 'student', canvas), field: 'rfidCode' } as CardElement;
     expect(codeText(nis, data)).toBe('');
     expect(codeText(rfid, data)).toBe('');
+  });
+});
+
+describe('aksi banyak elemen', () => {
+  const mk = (ids: string[]) =>
+    ids.map(
+      (id, n) => ({ ...createElement('rect', 'student', canvas), id, x: 10 + n * 10, y: 10 }) as CardElement,
+    );
+  const order = (l: CardElement[]) => l.map((e) => e.id).join('');
+
+  it('hapus banyak', () => {
+    expect(order(removeElements(mk(['a', 'b', 'c', 'd']), ['b', 'd']))).toBe('ac');
+  });
+
+  it('urutan lapisan banyak mempertahankan urutan relatif', () => {
+    const l = mk(['a', 'b', 'c', 'd', 'e']);
+    expect(order(moveManyInOrder(l, ['b', 'd'], 'front'))).toBe('acebd');
+    expect(order(moveManyInOrder(l, ['b', 'd'], 'back'))).toBe('bdace');
+    expect(order(moveManyInOrder(l, ['b', 'd'], 'forward'))).toBe('acbed');
+    expect(order(moveManyInOrder(l, ['b', 'd'], 'backward'))).toBe('badce');
+    // elemen terpilih yang sudah di ujung tidak menimpa yang lain
+    expect(order(moveManyInOrder(l, ['d', 'e'], 'forward'))).toBe('abcde');
+    expect(order(moveManyInOrder(l, ['a', 'b'], 'backward'))).toBe('abcde');
+  });
+
+  it('gandakan banyak: id baru, jarak antar salinan tetap, di atas asli', () => {
+    const r = duplicateElements(mk(['a', 'b', 'c']), ['a', 'c'], canvas);
+    expect(r?.elements).toHaveLength(5);
+    expect(r?.newIds).toHaveLength(2);
+    const [ca, cc] = r?.newIds.map((id) => r.elements.find((e) => e.id === id)) ?? [];
+    expect((cc?.x ?? 0) - (ca?.x ?? 0)).toBe(20);
+    expect(ca?.x).toBe(12);
+    expect(r?.elements[1]?.id).toBe(r?.newIds[0]);
+  });
+
+  it('gandakan banyak ditolak bila melebihi batas atau tak ada yang dipilih', () => {
+    const many = ensureIds(Array.from({ length: 60 }, () => createElement('rect', 'student', canvas)));
+    expect(duplicateElements(many, [many[0]?.id as string], canvas)).toBeNull();
+    expect(duplicateElements(mk(['a']), [], canvas)).toBeNull();
   });
 });

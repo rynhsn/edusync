@@ -27,7 +27,7 @@ export interface EditorDoc {
 export function useCardEditor(initial: EditorDoc) {
   const [history, setHistory] = useState<History<EditorDoc>>(() => createHistory(initial));
   const [baseline, setBaseline] = useState<string>(() => JSON.stringify(initial));
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
 
   // Keadaan terbaru untuk penangan peristiwa jendela (seret) yang dibuat sekali.
   const docRef = useRef(history.present);
@@ -72,14 +72,29 @@ export function useCardEditor(initial: EditorDoc) {
   }, []);
 
   const dirty = useMemo(() => JSON.stringify(doc) !== baseline, [doc, baseline]);
-  const selected = doc.layout.elements.find((el) => el.id === selectedId) ?? null;
+  // Pilihan yang elemennya sudah hilang (dihapus, undo) otomatis gugur.
+  const selectedIds = useMemo(
+    () => pickedIds.filter((id) => doc.layout.elements.some((el) => el.id === id)),
+    [pickedIds, doc.layout.elements],
+  );
+  /** Hanya ada bila tepat satu elemen terpilih (panel properti, pegangan ukuran). */
+  const selected =
+    selectedIds.length === 1 ? (doc.layout.elements.find((el) => el.id === selectedIds[0]) ?? null) : null;
+  const select = useCallback((id: string | null) => setPickedIds(id ? [id] : []), []);
+  const toggle = useCallback(
+    (id: string) => setPickedIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
+    [],
+  );
 
   return {
     doc,
     docRef,
-    selectedId: selected ? selectedId : null,
+    selectedId: selected?.id ?? null,
     selected,
-    select: setSelectedId,
+    selectedIds,
+    select,
+    toggle,
+    setSelection: setPickedIds,
     change,
     transient,
     commit,

@@ -7,6 +7,42 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.8.1] - 2026-11-29
+
+### Ditambahkan
+
+- **Kupon langganan platform**: admin platform membuat kupon diskon (persen dengan batas maksimal, atau nominal tetap) di menu
+  baru Kupon konsol platform: berlaku untuk pendaftaran baru, perpanjangan, atau keduanya; periode, kuota total, kuota per
+  pemilik/lembaga, dan batas tingkat murid; aktif/nonaktif; daftar penebusan; setiap perubahan tercatat di audit. Sekolah
+  memasukkan "Kode kupon" saat mendaftar (pratinjau lewat `POST /v1/coupons/validate`, dibatasi 10 percobaan/menit, semua sebab
+  gagal berpesan sama) dan saat Perpanjang sekarang (`POST /v1/account/foundations/{id}/renewal` menerima `couponCode`).
+  Diskon dihitung ulang di server (pembulatan ke bawah ke Rupiah bulat, tidak pernah negatif) dan tampil sebagai baris negatif
+  tagihan; kuota ditebus atomik saat tagihan dibuat dan dikembalikan bila tagihan batal/kedaluwarsa. Kupon 100% membuat tagihan
+  Rp 0: pendaftaran langsung aktif / langganan langsung diperpanjang tanpa pembayaran. Perubahan kontrak:
+  `POST /v1/registrations` kini mengembalikan `paymentUrl` nullable dan `activated`; renewal mengembalikan `paymentUrl`
+  nullable dan `paid`. Migrasi 0127 aditif (tabel `coupon`, `coupon_redemption`, khusus peran platform).
+- **Tanda tangan kepala sekolah di kartu**: elemen baru "Tanda tangan kepsek" untuk kartu siswa dan kartu peserta ujian (dapat
+  ditaruh dan diubah ukurannya di editor, pilihan muat/penuh). Gambarnya diambil dari tanda tangan penandatangan aktif yang
+  ditandai kepala sekolah (menu Surat, Penandatangan) dan dicetak di PDF; pratinjau editor memakai gambar contoh. Tanpa
+  tanda tangan tidak ada yang tercetak (tanpa galat). API data kartu (`GET /v1/cards/students`, `GET /v1/cards/exam-participants`)
+  menambah field `principalSignature` SEKALI per respons (bukan per baris), hanya untuk sekolah sendiri. Templat lama tetap
+  sah; tanpa migrasi database.
+- **Panduan penyejajaran di editor kartu**: saat menyeret atau mengubah ukuran elemen (satu atau kelompok), garis tipis muncul
+  bila tepi/tengah elemen sejajar dengan tepi/tengah elemen lain atau kanvas, dan elemen menempel dalam jarak 1 mm. Sakelar
+  "Tempel ke elemen lain" (aktif bawaan, diingat di peramban); tahan Alt untuk menonaktifkan sementara.
+- **Pilih banyak elemen di editor templat kartu**: Shift/Ctrl+klik pada elemen (atau pada daftar lapisan) menambah/mengurangi pilihan,
+  seret kotak pilihan di area kosong kanvas memilih semua elemen yang bersinggungan (Shift/Ctrl menambah ke pilihan yang ada),
+  Ctrl+A memilih semua, Esc atau klik kosong membatalkan. Menyeret salah satu elemen terpilih menggeser semuanya sebagai satu
+  kelompok (tetap menempel ke grid dan dijepit agar kelompok tidak keluar kanvas); tombol panah juga menggeser semuanya.
+  Delete, gandakan, dan ke depan/belakang berlaku untuk semua terpilih. Panel properti menampilkan "N elemen dipilih" dengan aksi
+  massal dan perataan (kiri, tengah, kanan, atas, tengah, bawah). Pegangan ukuran hanya muncul saat tepat satu elemen terpilih.
+  Satu geseran atau aksi massal = satu langkah urungkan. Hanya perubahan tampilan editor; format templat dan API tidak berubah.
+
+### Diperbaiki
+
+- **Nama kepala sekolah di kartu ujian kosong**: data kartu hanya membaca nama dari Pengaturan Rapor. Kini mengikuti sumber
+  terpusat seperti rapor dan SKL: penandatangan aktif bertanda kepala sekolah, dengan cadangan Pengaturan Rapor.
+
 ## [0.8.0] - 2026-11-21
 
 ### Ditambahkan

@@ -4,30 +4,62 @@ import { useMutation } from '@tanstack/react-query';
 import { CalendarClock, ChevronRight, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { PageBody, PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { ToneBadge, UserAvatar } from '@/components/ui-kit';
 import { api, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
-import { goPay, useAccount } from './account-context';
+import { afterRenewal, useAccount } from './account-context';
 import { PeriodBar, SubscriptionBadge } from './account-ui';
 
 export function SubscriptionView() {
   const t = useTranslations('account');
   const te = useTranslations();
-  const { foundation: f, date, moduleLabel, tierLabel } = useAccount();
+  const { foundation: f, date, money, moduleLabel, tierLabel } = useAccount();
   const sub = f.subscription;
+  const [couponCode, setCouponCode] = useState('');
+  const [couponOk, setCouponOk] = useState<string | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
+  // Pratinjau saja: jumlah tagihan perpanjangan dihitung server, jadi hanya ringkasan kupon yang ditampilkan.
+  const checkCoupon = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST('/v1/coupons/validate', {
+          body: {
+            code: couponCode.trim(),
+            scope: 'renewal',
+            tiers: [...new Set(f.schools.map((s) => s.tier))],
+          },
+        }),
+      ),
+    onMutate: () => {
+      setCouponOk(null);
+      setCouponError(null);
+    },
+    onSuccess: (r) =>
+      setCouponOk(
+        r.kind === 'percent'
+          ? t('couponPercent', { code: r.code, value: r.value })
+          : t('couponFixed', { code: r.code, amount: money(r.value) }),
+      ),
+    onError: (e) => setCouponError(te(errorKey(e))),
+  });
 
   const renew = useMutation({
     mutationFn: async () =>
       unwrap(
         await api.POST('/v1/account/foundations/{foundationId}/renewal', {
           params: { path: { foundationId: f.id } },
+          body: couponCode.trim() ? { couponCode: couponCode.trim() } : {},
         }),
       ),
-    onSuccess: (r) => goPay(r.paymentUrl),
+    onSuccess: afterRenewal,
   });
 
   return (
@@ -77,6 +109,40 @@ export function SubscriptionView() {
                 </div>
               </dl>
               <PeriodBar sub={sub} />
+              <div className="grid max-w-sm gap-2">
+                <Label htmlFor="renew-coupon">{t('couponLabel')}</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="renew-coupon"
+                    autoComplete="off"
+                    maxLength={40}
+                    value={couponCode}
+                    onChange={(e) => {
+                      setCouponCode(e.target.value.toUpperCase());
+                      setCouponOk(null);
+                      setCouponError(null);
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!couponCode.trim() || checkCoupon.isPending}
+                    onClick={() => checkCoupon.mutate()}
+                  >
+                    {t('couponApply')}
+                  </Button>
+                </div>
+                {couponOk && (
+                  <p role="status" className="text-primary text-xs font-medium">
+                    {couponOk}
+                  </p>
+                )}
+                {couponError && (
+                  <p role="alert" className="text-destructive text-xs">
+                    {couponError}
+                  </p>
+                )}
+              </div>
               <div>
                 <Button onClick={() => renew.mutate()} disabled={renew.isPending}>
                   <CalendarClock className="size-4" aria-hidden />{' '}

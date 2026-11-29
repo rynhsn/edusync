@@ -5,6 +5,7 @@ import {
   handlePaymentEvent,
   InvalidWebhookError,
   latestRegistration,
+  previewCoupon,
   signDevEvent,
   slugStatus,
 } from '@edusync/billing';
@@ -206,7 +207,9 @@ export async function billingRoutes(instance: FastifyInstance, options: { env: E
           'Pendaftaran tertunda milik pengguna yang sama digantikan oleh yang baru. Setelah pembayaran terkonfirmasi, ' +
           'yayasan dan unit dibuat otomatis. Tiap unit wajib membawa NPSN 8 angka. Galat: invalid_npsn (format), ' +
           'npsn_duplicate (NPSN sama dua kali dalam satu pendaftaran), npsn_taken (sudah dipakai sekolah atau ' +
-          'pendaftaran lain yang menunggu pembayaran), slug_taken, invalid_selection.',
+          'pendaftaran lain yang menunggu pembayaran), slug_taken, invalid_selection, invalid_coupon (kode kupon salah, ' +
+          'habis, kedaluwarsa, atau tak berlaku; pesannya sama untuk semua sebab). Kupon dihitung ulang di server dan ' +
+          'dicatat sebagai baris negatif pada tagihan.',
         body: registrationInput,
         response: {
           201: z.object({
@@ -214,7 +217,11 @@ export async function billingRoutes(instance: FastifyInstance, options: { env: E
             invoiceId: z.uuid(),
             amount: z.number().int(),
             currency: z.literal('IDR'),
-            paymentUrl: z.string(),
+            paymentUrl: z
+              .string()
+              .nullable()
+              .describe('Null bila tagihan 0 (kupon 100%): pendaftaran langsung aktif, tanpa pembayaran.'),
+            activated: z.boolean().describe('True bila tagihan 0 sehingga sekolah sudah aktif'),
             expiresAt: z.iso.datetime(),
           }),
           400: errorSchema,
@@ -238,8 +245,54 @@ export async function billingRoutes(instance: FastifyInstance, options: { env: E
         amount: result.amount,
         currency: 'IDR' as const,
         paymentUrl: result.paymentUrl,
+        activated: result.activated,
         expiresAt: result.expiresAt.toISOString(),
       });
+    },
+  );
+
+  app.post(
+    '/v1/coupons/validate',
+    {
+      onRequest: [requireUser],
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        tags: ['Billing'],
+        summary: 'Cek kode kupon langganan',
+        description:
+          'Pengguna masuk. Hanya pratinjau: pendaftaran/perpanjangan menghitung ulang dan menebus kupon di server. ' +
+          'Tanpa `subtotal`, diskon dan total null. Semua sebab gagal (tak ada, nonaktif, kedaluwarsa, habis, tak ' +
+          'berlaku untuk jenis/tingkat ini) dijawab sama: 400 `invalid_coupon`. Dibatasi 10 percobaan per menit.',
+        body: z.object({
+          code: z.string().trim().min(1).max(40),
+          scope: z.enum(['registration', 'renewal']),
+          subtotal: z.number().int().min(0).max(10_000_000_000).optional(),
+          tiers: z.array(z.string().max(40)).max(10).default([]),
+        }),
+        response: {
+          200: z.object({
+            code: z.string(),
+            description: z.string(),
+            kind: z.enum(['percent', 'fixed']),
+            value: z.number().int(),
+            discount: z.number().int().nullable(),
+            total: z.number().int().nullable(),
+          }),
+          400: errorSchema,
+          401: errorSchema,
+          429: errorSchema,
+        },
+      },
+    },
+    async (request) => {
+      const { couponId: _id, ...res } = await previewCoupon(app.platformDb, {
+        code: request.body.code,
+        scope: request.body.scope,
+        tiers: request.body.tiers,
+        ...(request.body.subtotal == null ? {} : { subtotal: request.body.subtotal }),
+        userId: request.userId as string,
+      });
+      return res;
     },
   );
 

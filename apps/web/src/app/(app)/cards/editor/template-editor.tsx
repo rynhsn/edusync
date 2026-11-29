@@ -12,6 +12,7 @@ import {
   Redo2,
   Save,
   ScanBarcode,
+  Signature,
   Square,
   Table2,
   Type,
@@ -40,30 +41,32 @@ import { ApiError, api, schoolHeader, unwrap } from '@/lib/api';
 import {
   CANVAS_PRESETS,
   createElement,
-  duplicateElement,
+  duplicateElements,
   elementTypesFor,
   ensureIds,
   type LayoutIssue,
-  moveInOrder,
+  moveManyInOrder,
   normalizeCodeBindings,
   type OrderMove,
-  removeElement,
+  removeElements,
   resizeCanvas,
   sampleCardData,
   validateLayout,
 } from '@/lib/cards/elements';
-import { fitScale, nudgeBox } from '@/lib/cards/geometry';
+import { type AlignMode, alignBoxes, fitScale, moveGroup } from '@/lib/cards/geometry';
 import { errorKey } from '@/lib/errors';
 import { toBase64 } from '@/lib/file-base64';
 import { CheckField } from '../check-field';
 import { schoolFileUrl } from '../element-preview';
 import { useFieldLabel } from '../use-field-label';
 import { EditorCanvas } from './canvas';
+import { MultiPanel } from './multi-panel';
 import { NumberField } from './number-field';
 import { PropertiesPanel } from './properties-panel';
 import { type EditorDoc, useCardEditor } from './use-card-editor';
 import { useUnsavedGuard } from './use-unsaved-guard';
 
+const SNAP_OBJECTS_KEY = 'edusync.cards.snapObjects';
 const MAX_IMAGE_BYTES = 1_500_000;
 const IMAGE_MIMES = ['image/png', 'image/jpeg'] as const;
 
@@ -72,6 +75,7 @@ const ADD_TOOLS = [
   { type: 'field', icon: Variable },
   { type: 'image', icon: ImagePlus },
   { type: 'photo', icon: User },
+  { type: 'signature', icon: Signature },
   { type: 'qr', icon: QrCode },
   { type: 'barcode', icon: ScanBarcode },
   { type: 'rect', icon: Square },
@@ -180,6 +184,19 @@ function Workspace({
 
   const [scale, setScale] = useState(5);
   const [snap, setSnap] = useState(true);
+  const [snapObjects, setSnapObjects] = useState(true);
+  // Pilihan "tempel ke elemen lain" diingat per peramban; penyimpanan bisa tidak tersedia.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(SNAP_OBJECTS_KEY) === '0') setSnapObjects(false);
+    } catch {}
+  }, []);
+  const changeSnapObjects = (v: boolean) => {
+    setSnapObjects(v);
+    try {
+      localStorage.setItem(SNAP_OBJECTS_KEY, v ? '1' : '0');
+    } catch {}
+  };
   const [sample, setSample] = useState(true);
   const [issues, setIssues] = useState<LayoutIssue[]>([]);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -212,29 +229,49 @@ function Workspace({
     editor.select(el.id ?? null);
   };
 
+  const ids = editor.selectedIds;
+
   const deleteSelected = useCallback(() => {
-    const id = editor.selectedId;
-    if (!id) return;
-    editor.changeLayout((l) => ({ ...l, elements: removeElement(l.elements, id) }));
+    if (ids.length === 0) return;
+    editor.changeLayout((l) => ({ ...l, elements: removeElements(l.elements, ids) }));
     editor.select(null);
-  }, [editor]);
+  }, [editor, ids]);
 
   const order = (move: OrderMove) => {
-    const id = editor.selectedId;
-    if (id) editor.changeLayout((l) => ({ ...l, elements: moveInOrder(l.elements, id, move) }));
+    if (ids.length > 0)
+      editor.changeLayout((l) => ({ ...l, elements: moveManyInOrder(l.elements, ids, move) }));
   };
 
   const duplicate = useCallback(() => {
-    const id = editor.selectedId;
-    if (!id) return;
-    const result = duplicateElement(doc.layout.elements, id, canvasSize);
+    if (ids.length === 0) return;
+    const result = duplicateElements(doc.layout.elements, ids, canvasSize);
     if (!result) {
       toast.error(t('editor.tooMany'));
       return;
     }
     editor.changeLayout((l) => ({ ...l, elements: result.elements }));
-    editor.select(result.newId);
-  }, [editor, doc.layout.elements, canvasSize, t]);
+    editor.setSelection(result.newIds);
+  }, [editor, ids, doc.layout.elements, canvasSize, t]);
+
+  /** Terapkan kotak baru (x, y) ke elemen terpilih sebagai satu langkah undo. */
+  const placeSelected = useCallback(
+    (place: (sel: CardElement[]) => { x: number; y: number }[], key: string | null) =>
+      editor.changeLayout((l) => {
+        const sel = l.elements.filter((el) => el.id && ids.includes(el.id));
+        const boxes = place(sel);
+        const byId = new Map(sel.map((el, n) => [el.id, boxes[n]]));
+        return {
+          ...l,
+          elements: l.elements.map((el) => {
+            const box = byId.get(el.id);
+            return box ? ({ ...el, x: box.x, y: box.y } as CardElement) : el;
+          }),
+        };
+      }, key),
+    [editor, ids],
+  );
+
+  const align = (mode: AlignMode) => placeSelected((sel) => alignBoxes(sel, mode), null);
 
   /* ---------- Papan ketik ---------- */
 
@@ -260,8 +297,12 @@ function Workspace({
         duplicate();
         return;
       }
-      const sel = editor.selected;
-      if (!sel?.id) return;
+      if (mod && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        editor.setSelection(doc.layout.elements.flatMap((el) => (el.id ? [el.id] : [])));
+        return;
+      }
+      if (ids.length === 0) return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         deleteSelected();
@@ -272,14 +313,12 @@ function Workspace({
         const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
         const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
         const step = e.shiftKey ? 5 : snap ? 0.5 : 0.1;
-        const id = sel.id;
-        const box = nudgeBox(sel, dx, dy, step, canvasSize);
-        editor.changeElement(id, box, `${id}:nudge`);
+        placeSelected((sel) => moveGroup(sel, dx * step, dy * step, canvasSize, 0), `nudge:${ids.join(',')}`);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [editor, duplicate, deleteSelected, snap, canvasSize]);
+  }, [editor, ids, doc.layout.elements, duplicate, deleteSelected, placeSelected, snap, canvasSize]);
 
   /* ---------- Unggah gambar ---------- */
 
@@ -538,10 +577,13 @@ function Workspace({
                   <li key={el.id}>
                     <button
                       type="button"
-                      onClick={() => editor.select(el.id ?? null)}
-                      aria-pressed={el.id === editor.selectedId}
+                      onClick={(e) =>
+                        el.id &&
+                        (e.shiftKey || e.ctrlKey || e.metaKey ? editor.toggle(el.id) : editor.select(el.id))
+                      }
+                      aria-pressed={!!el.id && ids.includes(el.id)}
                       className={`hover:bg-muted flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs ${
-                        el.id === editor.selectedId ? 'bg-muted font-medium' : ''
+                        el.id && ids.includes(el.id) ? 'bg-muted font-medium' : ''
                       }`}
                     >
                       <span className="text-muted-foreground w-12 shrink-0 truncate">{tType(el.type)}</span>
@@ -602,6 +644,9 @@ function Workspace({
             <CheckField checked={snap} onChange={setSnap}>
               {t('editor.snap')}
             </CheckField>
+            <CheckField checked={snapObjects} onChange={changeSnapObjects}>
+              {t('editor.snapObjects')}
+            </CheckField>
             <CheckField checked={sample} onChange={setSample}>
               {t('editor.sampleData')}
             </CheckField>
@@ -614,6 +659,7 @@ function Workspace({
               editor={editor}
               scale={scale}
               snap={snap}
+              snapObjects={snapObjects}
               sample={sample}
               data={sampleData}
               backgroundUrl={backgroundUrl}
@@ -639,6 +685,14 @@ function Workspace({
               onDuplicate={duplicate}
               onDelete={deleteSelected}
               onPickImage={() => pickFile('image-replace')}
+            />
+          ) : ids.length > 1 ? (
+            <MultiPanel
+              count={ids.length}
+              onAlign={align}
+              onOrder={order}
+              onDuplicate={duplicate}
+              onDelete={deleteSelected}
             />
           ) : (
             <p className="text-muted-foreground text-sm">{t('editor.selectHint')}</p>

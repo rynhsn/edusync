@@ -36,3 +36,21 @@ export async function principalSigner(tx: Tx, schoolId: string): Promise<Princip
     );
   return s ? { name: s.name, nip: s.nip, source: 'signer' } : null;
 }
+
+/**
+ * Data URL tanda tangan penandatangan aktif bertanda kepala sekolah; null bila tidak ada atau belum diunggah.
+ * Tenant: `tx` dibatasi RLS, `school_id` disaring eksplisit. Jangan dicatat ke log.
+ */
+export async function principalSignature(tx: Tx, schoolId: string): Promise<string | null> {
+  const [s] = await tx
+    .select({ data: signerCredential.signatureData })
+    .from(signerCredential)
+    .where(
+      and(
+        eq(signerCredential.schoolId, schoolId),
+        eq(signerCredential.isPrincipal, true),
+        eq(signerCredential.active, true),
+      ),
+    );
+  return s?.data ?? null;
+}

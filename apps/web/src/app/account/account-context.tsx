@@ -76,6 +76,12 @@ export function AccountProvider({
 }
 
 /** Simpan tujuan kembali setelah bayar (dipakai halaman bayar penyedia dev), lalu buka tautan bayar. */
+/** Hasil permintaan perpanjangan: bayar di penyedia, atau (tagihan 0 oleh kupon) muat ulang karena sudah diperpanjang. */
+export function afterRenewal(r: { paymentUrl: string | null }) {
+  if (r.paymentUrl) goPay(r.paymentUrl);
+  else window.location.reload();
+}
+
 export function goPay(paymentUrl: string, returnTo = '/account/billing') {
   try {
     sessionStorage.setItem('edusync.payReturn', returnTo);

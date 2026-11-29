@@ -12,6 +12,7 @@ import {
   assignRoles,
   auditLog,
   changeOrder,
+  couponRedemption,
   type Db,
   desc,
   entitlement,
@@ -39,6 +40,7 @@ import {
 } from '@edusync/db';
 import { enqueue, QUEUES } from '@edusync/jobs';
 import { activateNewUnit, applyUpgradeOrder } from './changes';
+import { couponLine, evaluateCoupon, recordRedemption, releaseCoupon } from './coupon-service';
 import { DomainError } from './errors';
 import { addMonths, applyRenewal } from './lifecycle';
 import type { PaymentEvent, PaymentProvider } from './provider';
@@ -77,10 +79,12 @@ async function releaseRegistration(tx: Tx, registrationId: string) {
     .update(registration)
     .set({ status: 'expired' })
     .where(and(eq(registration.id, registrationId), eq(registration.status, 'pending_payment')));
-  await tx
+  const voided = await tx
     .update(invoice)
     .set({ status: 'void' })
-    .where(and(eq(invoice.registrationId, registrationId), eq(invoice.status, 'open')));
+    .where(and(eq(invoice.registrationId, registrationId), eq(invoice.status, 'open')))
+    .returning({ id: invoice.id });
+  for (const v of voided) await releaseCoupon(tx, v.id);
   await tx.delete(slugReservation).where(eq(slugReservation.registrationId, registrationId));
   await tx
     .update(changeOrder)
@@ -97,7 +101,9 @@ export interface CreateRegistrationResult {
   registrationId: string;
   invoiceId: string;
   amount: number;
-  paymentUrl: string;
+  /** Null bila tagihan 0 (kupon 100%): pendaftaran langsung aktif tanpa pembayaran. */
+  paymentUrl: string | null;
+  activated: boolean;
   expiresAt: Date;
 }
 
@@ -213,6 +219,21 @@ export async function createRegistration(
     for (const p of previous) await releaseRegistration(tx, p.id);
     await tx.delete(slugReservation).where(lt(slugReservation.expiresAt, new Date()));
 
+    // Setelah pendaftaran lama dilepas (kuota kupon kembali), kupon dikunci dan dihitung ulang di server.
+    const applied = input.couponCode
+      ? await evaluateCoupon(
+          tx,
+          {
+            code: input.couponCode,
+            scope: 'registration',
+            tiers: input.units.map((u) => u.tier),
+            subtotal: quote.total,
+            userId: account.id,
+          },
+          true,
+        )
+      : null;
+
     for (const slug of slugs) {
       if ((await slugStatus(tx, slug)) === 'taken') {
         throw new DomainError(409, 'slug_taken', `Subdomain "${slug}" sudah dipakai.`);
@@ -243,21 +264,44 @@ export async function createRegistration(
       .insert(invoice)
       .values({
         registrationId: reg!.id,
-        amount: quote.total,
+        amount: applied ? applied.total : quote.total,
         provider: provider.name,
         providerRef: orderId,
-        lines: quote.lines,
+        lines: applied ? [...quote.lines, couponLine(applied.code, applied.discount)] : quote.lines,
         dueAt: expiresAt,
       })
       .returning();
-    return { registrationId: reg!.id, invoiceId: inv!.id };
+    if (applied) {
+      await recordRedemption(tx, {
+        couponId: applied.couponId,
+        userId: account.id,
+        invoiceId: inv!.id,
+        amount: applied.discount,
+      });
+    }
+    // Tagihan 0: tidak ada yang perlu dibayar, aktifkan langsung lewat jalur aktivasi yang sama.
+    if (inv!.amount === 0) {
+      await activateRegistration(tx, reg!, inv!);
+      return { registrationId: reg!.id, invoiceId: inv!.id, amount: 0, free: true };
+    }
+    return { registrationId: reg!.id, invoiceId: inv!.id, amount: inv!.amount, free: false };
   });
+  if (created.free) {
+    return {
+      registrationId: created.registrationId,
+      invoiceId: created.invoiceId,
+      amount: 0,
+      paymentUrl: null,
+      activated: true,
+      expiresAt,
+    };
+  }
 
   let paymentUrl: string;
   try {
     ({ paymentUrl } = await provider.createCharge({
       orderId,
-      amount: quote.total,
+      amount: created.amount,
       customer: { name: account.name, email: account.email },
       description: `Langganan Edusync ${input.foundationName}`,
       returnPath: `/register/status/${created.registrationId}`,
@@ -273,7 +317,14 @@ export async function createRegistration(
   }
   await db.update(invoice).set({ paymentUrl }).where(eq(invoice.id, created.invoiceId));
 
-  return { ...created, amount: quote.total, paymentUrl, expiresAt };
+  return {
+    registrationId: created.registrationId,
+    invoiceId: created.invoiceId,
+    amount: created.amount,
+    paymentUrl,
+    activated: false,
+    expiresAt,
+  };
 }
 
 export async function getRegistration(db: Db, registrationId: string, userId: string) {
@@ -381,6 +432,11 @@ export async function activateRegistration(
     .update(invoice)
     .set({ status: 'paid', paidAt: now, foundationId: f!.id })
     .where(eq(invoice.id, inv.id));
+  // Penebusan kupon (bila ada) kini punya yayasan, untuk batas per pemegang pada perpanjangan.
+  await tx
+    .update(couponRedemption)
+    .set({ foundationId: f!.id })
+    .where(eq(couponRedemption.invoiceId, inv.id));
   await tx
     .update(registration)
     .set({ status: 'paid', foundationId: f!.id })
@@ -429,6 +485,7 @@ export async function handlePaymentEvent(
     if (event.status === 'failed') {
       if (inv.status === 'open') {
         await tx.update(invoice).set({ status: 'expired' }).where(eq(invoice.id, inv.id));
+        await releaseCoupon(tx, inv.id);
         if (inv.registrationId) await releaseRegistration(tx, inv.registrationId);
         await tx
           .update(changeOrder)

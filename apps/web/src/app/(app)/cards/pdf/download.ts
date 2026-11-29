@@ -15,6 +15,8 @@ export interface CardSource {
 }
 
 export interface PrintJob {
+  /** Data URL tanda tangan kepala sekolah (satu untuk semua kartu), atau null. */
+  signature?: string | null;
   schoolId: string;
   kind: CardKind;
   title: string;
@@ -79,7 +81,10 @@ export async function renderCardsPdf(job: PrintJob, onProgress?: (p: PrintProgre
       }),
     ),
   };
-  const cards: PdfCard[] = sources.map((c, i) => ({ data: c.data, photo: photos[i] ?? null }));
+  const cards: PdfCard[] = sources.map((c, i) => ({
+    data: job.signature ? { ...c.data, signature: job.signature } : c.data,
+    photo: photos[i] ?? null,
+  }));
 
   onProgress?.({ phase: 'render', done: 0, total: cards.length });
   const [{ pdf }, { CardsDocument }] = await Promise.all([

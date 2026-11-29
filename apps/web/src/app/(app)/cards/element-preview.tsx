@@ -109,6 +109,17 @@ export function ElementPreview({ el, data, scale, sample, fieldLabel, photoUrl }
           )}
         </div>
       );
+    case 'signature':
+      return data.signature ? (
+        // biome-ignore lint/performance/noImgElement: data URL tanda tangan, bukan aset statis
+        <img
+          src={data.signature}
+          alt=""
+          draggable={false}
+          className="size-full"
+          style={{ objectFit: el.fit }}
+        />
+      ) : null;
     case 'schedule': {
       const { fontSize, cells } = scheduleGeometry(el, data);
       const bw = Math.max(1, el.borderWidth * scale);

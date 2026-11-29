@@ -201,6 +201,13 @@ function ElementView({
         </View>
       );
     }
+    case 'signature':
+      // Tanda tangan yang sama untuk semua kartu; tanpa tanda tangan tidak menggambar apa pun.
+      return data.signature ? (
+        <View style={box}>
+          <Image src={data.signature} style={{ width: '100%', height: '100%', objectFit: el.fit }} />
+        </View>
+      ) : null;
     case 'photo': {
       const radius = el.shape === 'circle' ? pt(Math.min(el.w, el.h) / 2) : 0;
       return (

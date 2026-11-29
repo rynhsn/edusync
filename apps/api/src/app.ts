@@ -84,6 +84,7 @@ import { pklPublicRoutes } from './routes/pkl-public';
 import { platformRoutes } from './routes/platform';
 import { platformBillingSettingsRoutes } from './routes/platform-billing-settings';
 import { platformCatalogRoutes } from './routes/platform-catalog';
+import { platformCouponRoutes } from './routes/platform-coupons';
 import { platformMessagingRoutes } from './routes/platform-messaging';
 import { platformPaymentRoutes } from './routes/platform-payments';
 import { platformReferenceRoutes } from './routes/platform-reference';
@@ -290,6 +291,7 @@ export async function buildApp(env: Env, deps: { dns?: DomainDns } = {}) {
   await app.register(billingRoutes, { env });
   await app.register(platformRoutes);
   await app.register(platformCatalogRoutes);
+  await app.register(platformCouponRoutes);
   await app.register(platformBillingSettingsRoutes);
   await app.register(platformReferenceRoutes);
   await app.register(platformPaymentRoutes, { env });
@@ -298,7 +300,7 @@ export async function buildApp(env: Env, deps: { dns?: DomainDns } = {}) {
   await app.register(platformStaffRoutes, { env });
   await app.register(platformSupportRoutes, { env });
   await app.register(supportRoutes, { env });
-  await app.register(accountRoutes);
+  await app.register(accountRoutes, { env });
   await app.register(memberRoutes);
   await app.register(roleRoutes);
   await app.register(academicStructureRoutes);

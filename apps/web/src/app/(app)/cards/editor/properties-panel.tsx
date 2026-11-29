@@ -275,7 +275,7 @@ export function PropertiesPanel({
         </>
       )}
 
-      {el.type === 'image' && (
+      {(el.type === 'image' || el.type === 'signature') && (
         <>
           <Row label={t('fit')} htmlFor={id('fit')}>
             <SelectField
@@ -287,9 +287,12 @@ export function PropertiesPanel({
               <option value="cover">{t('fit_cover')}</option>
             </SelectField>
           </Row>
-          <Button variant="outline" size="sm" disabled={uploading} onClick={onPickImage}>
-            <ImageUp className="size-4" /> {uploading ? t('uploading') : t('replaceImage')}
-          </Button>
+          {el.type === 'image' && (
+            <Button variant="outline" size="sm" disabled={uploading} onClick={onPickImage}>
+              <ImageUp className="size-4" /> {uploading ? t('uploading') : t('replaceImage')}
+            </Button>
+          )}
+          {el.type === 'signature' && <p className="text-muted-foreground text-xs">{t('signatureHint')}</p>}
         </>
       )}
 
