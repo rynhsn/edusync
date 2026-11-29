@@ -11,6 +11,7 @@ import {
   formatLongDateId,
   formatParticipantNo,
   invalidFieldsForKind,
+  levelSortKey,
 } from '@edusync/contracts';
 import {
   academicYear,
@@ -890,7 +891,9 @@ export async function cardRoutes(instance: FastifyInstance) {
         summary: 'Data cetak kartu peserta ujian',
         description:
           'Izin: `exam:read`; modul `exams`. Dua cara: `examId` (semua kelas ujian itu; jenis dan semester ikut ujian) ' +
-          'atau `semesterId` + `classId` (opsional `examTypeId` untuk membatasi jenis ujian). ' +
+          'atau `semesterId` + `classId` (opsional `examTypeId` untuk membatasi jenis ujian), ' +
+          'atau `semesterId` + `examTypeId` tanpa `classId` = semua kelas tahun ajaran semester itu, urut tingkat menurut ' +
+          '`levelOrder` jenis ujian (bawaan naik) lalu nama kelas, murid per kelas urut nama. ' +
           '**Nomor peserta** = nomor permanen per murid per semester dan jenis ujian (tabel `exam_participant_number`), ' +
           'ditetapkan otomatis dan idempoten pada pemuatan pertama menurut format jenis ujian (bawaan `{jenis}-{yy}-{urut:3}`, ' +
           'mis. `ASTS-26-007`; lihat `PUT /v1/exams/participant-numbers/format`) dan tidak berubah walau murid pindah kelas. ' +
@@ -900,18 +903,21 @@ export async function cardRoutes(instance: FastifyInstance) {
           '(dan jenis yang sama bila ada) yang mencakup kelas murid, urut tanggal lalu jam (semua status, termasuk ' +
           'draf). `date`/`time` ringkasan untuk kartu; `room` = nama ruang dari penempatan ruang ujian (`/v1/exam/room-assignments`) ' +
           'pada semester dan jenis ujian itu; kosong bila belum ditempatkan atau tanpa jenis ujian. ' +
-          `Dibatasi ${MAX_CARD_ROWS} baris (\`truncated\`).`,
+          `Dibatasi ${MAX_CARD_ROWS} baris per permintaan (\`truncated\`); \`total\` = jumlah seluruh kartu dan \`offset\` ` +
+          'melewati sejumlah kartu pertama, untuk cetak bertahap.',
         headers: schoolHeader,
         querystring: z.object({
           examId: z.uuid().optional(),
           semesterId: z.uuid().optional(),
           classId: z.uuid().optional(),
           examTypeId: z.uuid().optional(),
+          offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
         }),
         response: {
           200: z.object({
             schoolName: z.string(),
             truncated: z.boolean(),
+            total: z.number().int().describe('Jumlah seluruh kartu pada cakupan ini (tanpa batas)'),
             principalSignature: signatureField,
             items: z.array(examCardItem),
           }),
@@ -923,8 +929,8 @@ export async function cardRoutes(instance: FastifyInstance) {
     },
     async (request) => {
       const q = request.query;
-      if (!q.examId && !(q.semesterId && q.classId))
-        throw invalid('Isi examId, atau semesterId dan classId.');
+      if (!q.examId && !(q.semesterId && (q.classId || q.examTypeId)))
+        throw invalid('Isi examId, atau semesterId dan classId atau examTypeId.');
       return tenant(request, async (tx) => {
         const ctx = request.ctx as TenantContext;
         const identity = await readIdentity(tx, ctx.schoolId);
@@ -961,7 +967,7 @@ export async function cardRoutes(instance: FastifyInstance) {
           typeFilter = e.examTypeId ? eq(exam.examTypeId, e.examTypeId) : eq(exam.typeShort, e.typeShort);
         } else {
           semesterId = q.semesterId as string;
-          classIds = [q.classId as string];
+          classIds = q.classId ? [q.classId] : [];
           if (q.examTypeId) {
             const [t] = await tx.select().from(examType).where(eq(examType.id, q.examTypeId));
             if (!t) throw notFound('Jenis ujian');
@@ -977,12 +983,26 @@ export async function cardRoutes(instance: FastifyInstance) {
           .from(semester)
           .where(eq(semester.id, semesterId));
         if (!sem) throw notFound('Semester');
+        if (!q.examId && !q.classId) {
+          // Semua kelas tahun ajaran semester itu.
+          const [sm] = await tx
+            .select({ yearId: semester.academicYearId })
+            .from(semester)
+            .where(eq(semester.id, semesterId));
+          classIds = (
+            await tx
+              .select({ id: classRoom.id })
+              .from(classRoom)
+              .where(eq(classRoom.academicYearId, sm?.yearId as string))
+          ).map((c) => c.id);
+        }
 
         const classes = classIds.length
           ? await tx
               .select({
                 id: classRoom.id,
                 name: classRoom.name,
+                level: classRoom.level,
                 yearName: academicYear.name,
                 yearStart: academicYear.startsOn,
               })
@@ -991,6 +1011,12 @@ export async function cardRoutes(instance: FastifyInstance) {
               .where(inArray(classRoom.id, classIds))
               .orderBy(asc(classRoom.name))
           : [];
+        // Urutan kelas = urutan nomor peserta: tingkat menurut levelOrder jenis ujian, lalu nama (sort stabil).
+        classes.sort(
+          (a, b) =>
+            levelSortKey(a.level, typeRow?.participantNoLevelOrder) -
+            levelSortKey(b.level, typeRow?.participantNoLevelOrder),
+        );
         if (q.classId && classes.length === 0) throw notFound('Kelas');
 
         const exams = await tx
@@ -1017,6 +1043,7 @@ export async function cardRoutes(instance: FastifyInstance) {
           : null;
         const items: z.infer<typeof examCardItem>[] = [];
         let truncated = false;
+        let total = 0;
         for (const cls of classes) {
           const sched = exams
             .filter((e) => e.classIds.includes(cls.id))
@@ -1053,9 +1080,11 @@ export async function cardRoutes(instance: FastifyInstance) {
             .orderBy(asc(student.name), asc(student.id));
           const examTitle = `${typeName} ${sem.name} ${cls.yearName}`;
           for (const [i, st] of roster.entries()) {
+            total++;
+            if (total <= q.offset) continue;
             if (items.length >= MAX_CARD_ROWS) {
               truncated = true;
-              break;
+              continue;
             }
             items.push({
               studentId: st.id,
@@ -1079,7 +1108,6 @@ export async function cardRoutes(instance: FastifyInstance) {
               academicYear: cls.yearName,
             });
           }
-          if (truncated) break;
         }
         if (roomTypeId && items.length > 0) {
           const rows = await tx
@@ -1102,6 +1130,7 @@ export async function cardRoutes(instance: FastifyInstance) {
         return {
           schoolName,
           truncated,
+          total,
           principalSignature: await principalSignature(tx, ctx.schoolId),
           items,
         };

@@ -46,6 +46,8 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
+const ALL_CLASSES = 'all';
+
 function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
     <div className="grid content-start gap-2">
@@ -69,6 +71,7 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
   const [semesterId, setSemesterId] = useState('');
   const [classId, setClassId] = useState('');
   const [typeId, setTypeId] = useState('');
+  const [part, setPart] = useState(0);
   const [mode, setMode] = useState<'single' | 'sheet'>('sheet');
   const [sheet, setSheet] = useState<SheetOptions>(DEFAULT_SHEET);
   const [progress, setProgress] = useState<PrintProgress | null>(null);
@@ -108,10 +111,12 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
   const numberingType = types.data?.find((x) => x.id === typeId);
   const template = templates.find((x) => x.id === selectedId) ?? templates[0];
   const klass = classes.data?.find((c) => c.id === classId);
+  // Semua kelas (hanya ujian, perlu satu jenis ujian): dicetak bertahap per MAX_CARDS_PER_PDF kartu.
+  const allClasses = kind === 'exam' && classId === ALL_CLASSES;
 
   const data = useQuery({
-    queryKey: ['card-data', school.schoolId, kind, classId, semester?.id, typeId],
-    enabled: !!classId && (kind === 'student' || !!semester),
+    queryKey: ['card-data', school.schoolId, kind, classId, semester?.id, typeId, part],
+    enabled: !!classId && (kind === 'student' || (!!semester && (!allClasses || !!typeId))),
     queryFn: async () => {
       if (kind === 'student') {
         return unwrap(await api.GET('/v1/cards/students', { params: { ...header, query: { classId } } }));
@@ -120,7 +125,11 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
         await api.GET('/v1/cards/exam-participants', {
           params: {
             ...header,
-            query: { semesterId: semester?.id as string, classId, ...(typeId ? { examTypeId: typeId } : {}) },
+            query: {
+              semesterId: semester?.id as string,
+              ...(allClasses ? { offset: part * MAX_CARDS_PER_PDF } : { classId }),
+              ...(typeId ? { examTypeId: typeId } : {}),
+            },
           },
         }),
       );
@@ -130,6 +139,8 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
     },
   });
 
+  const total = data.data && 'total' in data.data ? data.data.total : 0;
+  const parts = allClasses ? Math.ceil(total / MAX_CARDS_PER_PDF) : 0;
   const items = (data.data?.items ?? []).slice(0, MAX_CARDS_PER_PDF);
   const withoutPhoto = items.filter((i) => !i.photoUrl).length;
   const grid = template ? bestSheetGrid(template.layout.widthMm, template.layout.heightMm, sheet) : null;
@@ -163,7 +174,10 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
         },
         setProgress,
       );
-      const label = kind === 'exam' ? `${klass?.name ?? ''} ${semester?.name ?? ''}` : (klass?.name ?? '');
+      const label =
+        kind === 'exam'
+          ? `${allClasses ? t('allClasses') : (klass?.name ?? '')} ${semester?.name ?? ''}${parts > 1 ? ` ${part + 1}` : ''}`
+          : (klass?.name ?? '');
       saveCardsPdf(blob, cardsFileName(kind, label, new Date().toISOString().slice(0, 10)));
       toast.success(t('done', { n: cards.length }));
     } catch (e) {
@@ -247,9 +261,13 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
             id="print-class"
             value={classId}
             placeholder={t('pickClass')}
-            onChange={(e) => setClassId(e.target.value)}
+            onChange={(e) => {
+              setClassId(e.target.value);
+              setPart(0);
+            }}
           >
             <option value="">{t('pickClass')}</option>
+            {kind === 'exam' && <option value={ALL_CLASSES}>{t('allClasses')}</option>}
             {(classes.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -259,7 +277,14 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
         </Field>
         {kind === 'exam' && (
           <Field label={t('examType')} htmlFor="print-type">
-            <SelectField id="print-type" value={typeId} onChange={(e) => setTypeId(e.target.value)}>
+            <SelectField
+              id="print-type"
+              value={typeId}
+              onChange={(e) => {
+                setTypeId(e.target.value);
+                setPart(0);
+              }}
+            >
               <option value="">{t('allTypes')}</option>
               {(types.data ?? [])
                 .filter((x) => x.active)
@@ -336,6 +361,32 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
         </p>
       )}
 
+      {allClasses && !typeId && <p className="text-muted-foreground text-sm">{t('allNeedsType')}</p>}
+      {parts > 1 && (
+        <div className="grid max-w-md gap-2">
+          <p className="text-muted-foreground text-sm">
+            {t('batchNote', { total, size: MAX_CARDS_PER_PDF })}
+          </p>
+          <Field label={t('part')} htmlFor="print-part">
+            <SelectField
+              id="print-part"
+              value={String(part)}
+              onChange={(e) => setPart(Number(e.target.value))}
+            >
+              {Array.from({ length: parts }, (_, n) => n).map((n) => (
+                <option key={n} value={n}>
+                  {t('partOption', {
+                    n: n + 1,
+                    from: n * MAX_CARDS_PER_PDF + 1,
+                    to: Math.min(total, (n + 1) * MAX_CARDS_PER_PDF),
+                  })}
+                </option>
+              ))}
+            </SelectField>
+          </Field>
+        </div>
+      )}
+
       {data.isError && (
         <Alert variant="destructive">
           <CircleAlert className="size-4" aria-hidden />
@@ -374,7 +425,7 @@ export function PrintPanel({ kind, templates, selectedId, onSelect }: Props) {
             )}
             {items.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
             {withoutPhoto > 0 && <p className="text-muted-foreground">{t('noPhoto', { n: withoutPhoto })}</p>}
-            {data.data.truncated && (
+            {data.data.truncated && !allClasses && (
               <p className="text-amber-700 dark:text-amber-400">
                 {t('truncated', { max: MAX_CARDS_PER_PDF })}
               </p>

@@ -42,6 +42,7 @@ import {
   type Tx,
   teacher,
   teachingAssignment,
+  teachingAssignmentCoTeacher,
   withTenant,
 } from '@edusync/db';
 import type { FastifyInstance } from 'fastify';
@@ -376,6 +377,12 @@ const assessmentSchema = z.object({
     .describe(
       'Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat.',
     ),
+  partLabel: z
+    .string()
+    .optional()
+    .describe(
+      'Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer". Ada hanya bila diisi; hanya label.',
+    ),
   objectives: z
     .array(
       z.object({
@@ -442,6 +449,16 @@ const assessmentBody = z.object({
     .nullable()
     .optional()
     .describe('Teknik asesmen; tanpa batasan komponen.'),
+  partLabel: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .nullable()
+    .optional()
+    .describe(
+      'Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer"; hanya label, nilai akhir tetap satu per mapel. Pada PUT: dihilangkan = tetap, null = kosongkan.',
+    ),
   objectiveIds: z
     .array(z.uuid())
     .max(100)
@@ -472,6 +489,7 @@ const assessmentUpdateBody = assessmentBody
     purpose: true,
     summativeScope: true,
     technique: true,
+    partLabel: true,
     objectiveIds: true,
   })
   .extend({
@@ -735,6 +753,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
       purpose: r.a.purpose as 'initial' | null,
       summativeScope: r.a.summativeScope as 'material' | 'end_of_semester' | null,
       technique: r.a.technique,
+      ...(r.a.partLabel ? { partLabel: r.a.partLabel } : {}),
       objectives: linked.get(r.a.id) ?? [],
       teacherId: r.a.teacherId,
       teacherName: r.teacherName,
@@ -1250,7 +1269,8 @@ export async function gradingRoutes(instance: FastifyInstance) {
         summary: 'Buat penilaian',
         description:
           'Izin: `grade:input`; modul `grades`. Boleh bagi pemegang `grade:configure` atau guru yang mengampu ' +
-          'kelas dan mapel itu (selain itu 403). Semester, kelas, mapel, dan komponen harus milik sekolah ini dan ' +
+          'kelas dan mapel itu, sebagai guru utama atau pengampu bersama (selain itu 403). `partLabel` (opsional) menandai ' +
+          'bagian mapel yang dinilai; nilai akhir mapel tetap satu dari semua penilaian. Semester, kelas, mapel, dan komponen harus milik sekolah ini dan ' +
           'semester sama tahun ajarannya dengan kelas (400 `invalid_reference`). `maxScore` 1..1000 (bawaan 100). ' +
           'Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final. Ditolak 409 `component_not_in_semester` ' +
           'bila konfigurasi nilai semester itu sudah dibekukan dan komponennya tidak ada di salinan beku (mis. komponen yang ' +
@@ -1310,14 +1330,27 @@ export async function gradingRoutes(instance: FastifyInstance) {
               );
             }
           }
-          // Pengampu pasangan itu bila ada; selain itu pembuatnya bila ia guru.
+          // Pengampu bersama yang membuat: penilaian atas namanya (siapa menilai apa). Selain itu guru utama pasangan itu bila ada; selain itu pembuatnya bila ia guru.
+          const meId = await myTeacherId(tx, ctx);
+          const [asCo] = meId
+            ? await tx
+                .select({ id: teachingAssignmentCoTeacher.id })
+                .from(teachingAssignmentCoTeacher)
+                .where(
+                  and(
+                    eq(teachingAssignmentCoTeacher.classId, classId),
+                    eq(teachingAssignmentCoTeacher.subjectId, b.subjectId),
+                    eq(teachingAssignmentCoTeacher.teacherId, meId),
+                  ),
+                )
+            : [];
           const [assigned] = await tx
             .select({ teacherId: teachingAssignment.teacherId })
             .from(teachingAssignment)
             .where(
               and(eq(teachingAssignment.classId, classId), eq(teachingAssignment.subjectId, b.subjectId)),
             );
-          const teacherId = assigned?.teacherId ?? (await myTeacherId(tx, ctx));
+          const teacherId = asCo ? meId : (assigned?.teacherId ?? meId);
           const [row] = await tx
             .insert(assessment)
             .values({ schoolId: ctx.schoolId, ...refs, teacherId, ...(twinKey ? { twinKey } : {}) })
@@ -1331,6 +1364,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
             ...(b.purpose ? { purpose: b.purpose } : {}),
             ...(b.summativeScope ? { summativeScope: b.summativeScope } : {}),
             ...(b.technique ? { technique: b.technique } : {}),
+            ...(b.partLabel ? { partLabel: b.partLabel } : {}),
             ...(twinKey ? { twinCount: alsoClassIds.length + 1 } : {}),
           });
           ids.push(row!.id);
@@ -1430,6 +1464,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
             ...(b.purpose !== undefined ? { purpose: b.purpose } : {}),
             ...(b.summativeScope !== undefined ? { summativeScope: b.summativeScope } : {}),
             ...(b.technique !== undefined ? { technique: b.technique } : {}),
+            ...(b.partLabel !== undefined ? { partLabel: b.partLabel } : {}),
             ...(via ? { viaTwin: via } : {}),
           });
         };

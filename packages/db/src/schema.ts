@@ -1523,6 +1523,36 @@ export const teachingAssignment = pgTable(
   (t) => [unique('teaching_assignment_uq').on(t.classId, t.subjectId)],
 );
 
+/**
+ * Pengampu bersama: guru tambahan pada (kelas, mapel) yang sama dengan guru utama di `teaching_assignment`
+ * (team teaching). Guru utama tetap satu; kode lama yang mengambil satu pengampu tidak berubah.
+ */
+export const teachingAssignmentCoTeacher = pgTable(
+  'teaching_assignment_co_teacher',
+  {
+    id: id(),
+    schoolId: uuid('school_id')
+      .notNull()
+      .references(() => school.id),
+    classId: uuid('class_id')
+      .notNull()
+      .references(() => classRoom.id),
+    subjectId: uuid('subject_id')
+      .notNull()
+      .references(() => subject.id),
+    teacherId: uuid('teacher_id')
+      .notNull()
+      .references(() => teacher.id),
+    /** Nama bagian yang diampu (mis. "Sistem Komputer"); hanya label. */
+    partLabel: text('part_label'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('teaching_assignment_co_teacher_uq').on(t.classId, t.subjectId, t.teacherId),
+    index('teaching_assignment_co_teacher_teacher_idx').on(t.schoolId, t.teacherId),
+  ],
+);
+
 /** Wali murid. Satu wali bisa menaungi beberapa siswa (kakak-adik) lewat student_guardian. */
 export const guardian = pgTable(
   'guardian',
@@ -2201,6 +2231,8 @@ export const assessment = pgTable(
     technique: text('technique'),
     /** Penanda grup penilaian kembar lintas rombel (3B.5); NULL = penilaian biasa. Tanpa FK, kesesuaian dijaga API. */
     twinKey: uuid('twin_key'),
+    /** Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer"; NULL = tanpa bagian. Hanya label. */
+    partLabel: text('part_label'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -3820,6 +3852,8 @@ export const examType = pgTable(
       .notNull()
       .default('class'),
     participantNoSeqStart: integer('participant_no_seq_start').notNull().default(1),
+    /** Urutan tingkat (nilai class_room.level) untuk urutan se-sekolah; null = tingkat naik. CHECK maks. 20 di SQL 0129. */
+    participantNoLevelOrder: text('participant_no_level_order').array(),
     createdAt: createdAt(),
   },
   (t) => [unique('exam_type_school_name_uq').on(t.schoolId, t.name)],

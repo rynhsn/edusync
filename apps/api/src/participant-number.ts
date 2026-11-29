@@ -1,4 +1,9 @@
-import { DEFAULT_PARTICIPANT_NO_FORMAT, hasClassToken, renderParticipantNo } from '@edusync/contracts';
+import {
+  DEFAULT_PARTICIPANT_NO_FORMAT,
+  hasClassToken,
+  levelSortKey,
+  renderParticipantNo,
+} from '@edusync/contracts';
 import {
   academicYear,
   and,
@@ -24,7 +29,10 @@ const CHUNK = 1000;
  * nomor unik per semester + jenis ujian; urutan per kelas hanya berlaku bila format memuat {kelas} (dijaga saat disimpan).
  */
 export function numberingOf(
-  t: Pick<TypeRow, 'participantNoFormat' | 'participantNoSeqScope' | 'participantNoSeqStart'>,
+  t: Pick<
+    TypeRow,
+    'participantNoFormat' | 'participantNoSeqScope' | 'participantNoSeqStart' | 'participantNoLevelOrder'
+  >,
 ) {
   const format = t.participantNoFormat;
   const scope = format && hasClassToken(format) ? t.participantNoSeqScope : 'school';
@@ -32,6 +40,7 @@ export function numberingOf(
     format: format ?? DEFAULT_PARTICIPANT_NO_FORMAT,
     scope: scope === 'class' ? ('class' as const) : ('school' as const),
     start: t.participantNoSeqStart,
+    levelOrder: t.participantNoLevelOrder,
   };
 }
 
@@ -41,10 +50,11 @@ interface Candidate {
   className: string;
 }
 
-/** Murid aktif di kelas-kelas itu, urut nama kelas, nama, id (urutan yang sama dengan perhitungan lama). */
+/** Murid aktif di kelas-kelas itu, urut tingkat menurut `levelOrder` (bawaan naik; "IX" tidak mendahului "VII"), nama kelas, nama, id. */
 async function rosterOf(
   tx: Tx,
   classIds: string[],
+  levelOrder: readonly string[] | null,
 ): Promise<{ list: Candidate[]; years: Map<string, string> }> {
   if (classIds.length === 0) return { list: [], years: new Map() };
   const rows = await tx
@@ -52,6 +62,7 @@ async function rosterOf(
       studentId: student.id,
       classId: classRoom.id,
       className: classRoom.name,
+      level: classRoom.level,
       yearStart: academicYear.startsOn,
     })
     .from(enrollment)
@@ -66,6 +77,8 @@ async function rosterOf(
       ),
     )
     .orderBy(asc(classRoom.name), asc(student.name), asc(student.id));
+  // Urutan stabil: tingkat dulu, sisanya mengikuti urutan basis data di atas.
+  rows.sort((a, b) => levelSortKey(a.level, levelOrder) - levelSortKey(b.level, levelOrder));
   return {
     list: rows,
     years: new Map(rows.map((r) => [r.classId, r.yearStart])),
@@ -135,7 +148,7 @@ export async function ensureParticipantNumbers(
       .where(eq(classRoom.academicYearId, sem.yearId));
     classIds = all.map((c) => c.id);
   }
-  const { list, years } = await rosterOf(tx, classIds);
+  const { list, years } = await rosterOf(tx, classIds, cfg.levelOrder);
   const ids = list.map((c) => c.studentId);
   let have = await existingOf(tx, o.semesterId, o.type.id, ids);
 

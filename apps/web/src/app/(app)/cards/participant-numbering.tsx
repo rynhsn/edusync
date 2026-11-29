@@ -3,13 +3,14 @@
 import {
   DEFAULT_PARTICIPANT_NO_FORMAT,
   hasClassToken,
+  orderLevels,
   PARTICIPANT_NO_FORMAT_MAX,
   PARTICIPANT_NO_TOKENS,
   participantFormatError,
   renderParticipantNo,
 } from '@edusync/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Hash, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowUp, Hash, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -72,6 +73,27 @@ export function ParticipantNumbering({ type, semesterId, yearStart, klass }: Pro
   });
   const existing = summary.data?.count ?? 0;
 
+  const fmt = useQuery({
+    queryKey: ['participant-format', school.schoolId, type.id],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/v1/exams/participant-numbers/format', {
+          params: { ...header, query: { examTypeId: type.id } },
+        }),
+      ),
+  });
+  // Urutan tingkat yang sedang disunting; null = ikut urutan tersimpan di server.
+  const [edited, setEdited] = useState<string[] | null>(null);
+  const savedOrder = fmt.data?.levelOrder ?? [];
+  const order = edited ?? savedOrder;
+  const move = (from: number, to: number) => {
+    const next = [...order];
+    next.splice(to, 0, ...next.splice(from, 1));
+    setEdited(next);
+  };
+  const ascending = orderLevels(order);
+  const orderDirty = edited !== null && edited.join('|') !== savedOrder.join('|');
+
   const trimmed = format.trim();
   const effective = trimmed || DEFAULT_PARTICIPANT_NO_FORMAT;
   const usesClass = hasClassToken(effective);
@@ -92,12 +114,14 @@ export function ParticipantNumbering({ type, semesterId, yearStart, klass }: Pro
   const dirty =
     trimmed !== (type.participantNoFormat ?? '') ||
     (usesClass && scope !== type.participantNoSeqScope) ||
-    startNum !== type.participantNoSeqStart;
+    startNum !== type.participantNoSeqStart ||
+    (seqScope === 'school' && orderDirty);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['exam-types', school.schoolId] });
     queryClient.invalidateQueries({ queryKey: ['card-data', school.schoolId] });
     queryClient.invalidateQueries({ queryKey: ['participant-summary', school.schoolId] });
+    queryClient.invalidateQueries({ queryKey: ['participant-format', school.schoolId] });
   };
 
   const save = useMutation({
@@ -105,11 +129,21 @@ export function ParticipantNumbering({ type, semesterId, yearStart, klass }: Pro
       unwrap(
         await api.PUT('/v1/exams/participant-numbers/format', {
           params: header,
-          body: { examTypeId: type.id, format: trimmed || null, seqScope, seqStart: startNum },
+          body: {
+            examTypeId: type.id,
+            format: trimmed || null,
+            seqScope,
+            seqStart: startNum,
+            // Urutan sama dengan bawaan (tingkat naik) disimpan sebagai null.
+            ...(seqScope === 'school' && orderDirty
+              ? { levelOrder: order.join('|') === ascending.join('|') ? null : order }
+              : {}),
+          },
         }),
       ),
     onSuccess: () => {
       toast.success(t('saved'));
+      setEdited(null);
       refresh();
     },
     onError: (e) => toast.error(te(errorKey(e))),
@@ -194,6 +228,70 @@ export function ParticipantNumbering({ type, semesterId, yearStart, klass }: Pro
           />
         </div>
       </div>
+
+      {seqScope === 'school' && order.length > 1 && (
+        <div className="grid gap-2">
+          <p className="text-sm font-medium" id="numbering-levels">
+            {t('levelOrder')}
+          </p>
+          <p className="text-muted-foreground text-xs">{t('levelOrderHint')}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEdited(ascending)}
+              disabled={order.join('|') === ascending.join('|')}
+            >
+              {t('levelAsc', { from: ascending[0] ?? '', to: ascending.at(-1) ?? '' })}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEdited([...ascending].reverse())}
+              disabled={order.join('|') === [...ascending].reverse().join('|')}
+            >
+              {t('levelDesc', { from: ascending.at(-1) ?? '', to: ascending[0] ?? '' })}
+            </Button>
+          </div>
+          <ol aria-labelledby="numbering-levels" className="grid gap-1">
+            {order.map((lv, i) => (
+              <li key={lv} className="flex items-center gap-2 rounded-md border px-2 py-1 text-sm">
+                <span className="w-24 truncate font-medium">{t('levelItem', { level: lv })}</span>
+                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs">
+                  {formatBad
+                    ? '-'
+                    : renderParticipantNo(effective, {
+                        typeShort: type.shortName,
+                        academicYearStart: yearStart,
+                        className: lv,
+                        seq: (startOk ? startNum : 1) + i,
+                      })}
+                </span>
+                <span className="ml-auto flex gap-1">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label={t('levelUp', { level: lv })}
+                    disabled={i === 0}
+                    onClick={() => move(i, i - 1)}
+                  >
+                    <ArrowUp className="size-4" aria-hidden />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label={t('levelDown', { level: lv })}
+                    disabled={i === order.length - 1}
+                    onClick={() => move(i, i + 1)}
+                  >
+                    <ArrowDown className="size-4" aria-hidden />
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
 
       <p className="text-sm" aria-live="polite">
         {t('example')}{' '}

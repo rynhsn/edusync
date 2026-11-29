@@ -1,4 +1,4 @@
-import { eq, exam, type Tx, teacher, teachingAssignment } from '@edusync/db';
+import { eq, exam, type Tx, teacher, teachingAssignment, teachingAssignmentCoTeacher } from '@edusync/db';
 import { forbidden, HttpError } from './http-error';
 import type { TenantContext } from './identity/guards';
 
@@ -14,7 +14,11 @@ export async function subjectScope(tx: Tx, ctx: TenantContext): Promise<string[]
     .selectDistinct({ id: teachingAssignment.subjectId })
     .from(teachingAssignment)
     .where(eq(teachingAssignment.teacherId, me.id));
-  return rows.map((r) => r.id);
+  const co = await tx
+    .selectDistinct({ id: teachingAssignmentCoTeacher.subjectId })
+    .from(teachingAssignmentCoTeacher)
+    .where(eq(teachingAssignmentCoTeacher.teacherId, me.id));
+  return [...new Set([...rows, ...co].map((r) => r.id))];
 }
 
 /** 403 bila pengguna tidak boleh menyentuh mapel ini. */

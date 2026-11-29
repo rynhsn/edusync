@@ -1,5 +1,12 @@
-import { hasClassToken, participantFormatError, renderParticipantNo } from '@edusync/contracts';
 import {
+  hasClassToken,
+  orderLevels,
+  PARTICIPANT_LEVEL_ORDER_MAX,
+  participantFormatError,
+  renderParticipantNo,
+} from '@edusync/contracts';
+import {
+  academicYear,
   and,
   asc,
   classRoom,
@@ -37,12 +44,20 @@ const formatView = z.object({
   effectiveFormat: z.string(),
   effectiveScope: z.enum(['class', 'school']),
   example: z.string().describe('Contoh nomor dari format efektif'),
+  levelOrder: z
+    .array(z.string())
+    .describe(
+      'Urutan tingkat efektif untuk nomor urut se-sekolah: urutan tersimpan, sisanya tingkat naik. Berlaku untuk nomor baru atau setelah reset.',
+    ),
+  levels: z.array(z.string()).describe('Tingkat (`class_room.level`) yang ada di tahun ajaran aktif sekolah'),
 });
 
 type TypeRow = typeof examType.$inferSelect;
-const viewOf = (t: TypeRow) => {
+const viewOf = (t: TypeRow, levels: string[]) => {
   const n = numberingOf(t);
   return {
+    levelOrder: orderLevels([...(t.participantNoLevelOrder ?? []), ...levels], t.participantNoLevelOrder),
+    levels: orderLevels(levels),
     examTypeId: t.id,
     format: t.participantNoFormat,
     seqScope: t.participantNoSeqScope,
@@ -74,6 +89,40 @@ export async function examParticipantNumberRoutes(instance: FastifyInstance) {
     if (!t) throw invalidRef('Jenis ujian');
     return { yearId: s.yearId, type: t };
   }
+
+  const activeLevels = async (tx: Tx) =>
+    orderLevels(
+      (
+        await tx
+          .selectDistinct({ level: classRoom.level })
+          .from(classRoom)
+          .innerJoin(academicYear, eq(academicYear.id, classRoom.academicYearId))
+          .where(eq(academicYear.isActive, true))
+      ).map((r) => r.level),
+    );
+
+  app.get(
+    '/v1/exams/participant-numbers/format',
+    {
+      onRequest: readGate,
+      schema: {
+        tags: tag,
+        summary: 'Format nomor peserta satu jenis ujian',
+        description:
+          'Izin: `exam:read`; modul `exams`. Format, lingkup, angka mulai, dan urutan tingkat efektif (`levelOrder`) beserta ' +
+          'daftar tingkat tahun ajaran aktif (`levels`). Jenis ujian bukan milik sekolah: 400 `invalid_reference`.',
+        headers: schoolHeader,
+        querystring: z.object({ examTypeId: z.uuid() }),
+        response: { 200: formatView, 400: errorSchema, ...guarded },
+      },
+    },
+    async (request) =>
+      tenant(request, async (tx) => {
+        const [t] = await tx.select().from(examType).where(eq(examType.id, request.query.examTypeId));
+        if (!t) throw invalidRef('Jenis ujian');
+        return viewOf(t, await activeLevels(tx));
+      }),
+  );
 
   app.get(
     '/v1/exams/participant-numbers/summary',
@@ -118,7 +167,9 @@ export async function examParticipantNumberRoutes(instance: FastifyInstance) {
           'Izin: `exam:manage`; modul `exams`. Token: `{jenis}` singkatan jenis ujian, `{yy}` / `{yyyy}` tahun mulai tahun ajaran, ' +
           '`{kelas}` nama kelas, `{urut}` / `{urut:N}` nomor urut (N 1 sampai 9 = lebar digit dengan nol di depan). Wajib memuat `{urut}`, ' +
           'maks. 40 karakter, tanpa karakter kontrol; token lain: 400 `invalid_format`. `format` null = bawaan `{jenis}-{yy}-{urut:3}` ' +
-          '(urutan se-sekolah). `seqScope` `class` (urutan per kelas) mewajibkan `{kelas}` pada format supaya nomor tetap unik. ' +
+          '(urutan se-sekolah). `levelOrder` (opsional, hanya untuk urutan se-sekolah): daftar kode tingkat unik berurutan (maks. 20, tiap item ' +
+          '1 sampai 20 karakter), mis. `["9","8","7"]`; tingkat yang tak tercantum di belakang menurut tingkat naik; `null` atau `[]` = bawaan ' +
+          '(tingkat naik); dihilangkan = tidak berubah; duplikat: 400 `invalid_level_order`. `seqScope` `class` (urutan per kelas) mewajibkan `{kelas}` pada format supaya nomor tetap unik. ' +
           '**Hanya untuk penetapan baru**: nomor yang sudah ada tidak berubah (gunakan `POST /v1/exams/participant-numbers/reset`). ' +
           'Jenis ujian tidak ditemukan: 404 `not_found`.',
         headers: schoolHeader,
@@ -127,6 +178,11 @@ export async function examParticipantNumberRoutes(instance: FastifyInstance) {
           format: z.string().nullable(),
           seqScope: z.enum(['class', 'school']).default('class'),
           seqStart: z.number().int().min(1).max(999_999).default(1),
+          levelOrder: z
+            .array(z.string().trim().min(1).max(20))
+            .max(PARTICIPANT_LEVEL_ORDER_MAX)
+            .nullable()
+            .optional(),
         }),
         response: { 200: formatView, 400: errorSchema, 404: errorSchema, ...guarded },
       },
@@ -145,6 +201,9 @@ export async function examParticipantNumberRoutes(instance: FastifyInstance) {
             'Urutan per kelas mewajibkan token {kelas} pada format, atau pilih urutan se-sekolah.',
           );
       }
+      const { levelOrder } = request.body;
+      if (levelOrder && new Set(levelOrder.map((l) => l.toUpperCase())).size !== levelOrder.length)
+        throw new HttpError(400, 'invalid_level_order', 'Urutan tingkat tidak boleh memuat tingkat ganda.');
       return tenant(request, async (tx) => {
         const [t] = await tx
           .update(examType)
@@ -152,12 +211,20 @@ export async function examParticipantNumberRoutes(instance: FastifyInstance) {
             participantNoFormat: format,
             participantNoSeqScope: seqScope,
             participantNoSeqStart: seqStart,
+            ...(levelOrder !== undefined
+              ? { participantNoLevelOrder: levelOrder?.length ? levelOrder : null }
+              : {}),
           })
           .where(eq(examType.id, examTypeId))
           .returning();
         if (!t) throw new HttpError(404, 'not_found', 'Jenis ujian tidak ditemukan.');
-        await audit(tx, ctx, 'exam.participant_no_format', 'exam_type', t.id, { format, seqScope, seqStart });
-        return viewOf(t);
+        await audit(tx, ctx, 'exam.participant_no_format', 'exam_type', t.id, {
+          format,
+          seqScope,
+          seqStart,
+          ...(levelOrder !== undefined ? { levelOrder: t.participantNoLevelOrder } : {}),
+        });
+        return viewOf(t, await activeLevels(tx));
       });
     },
   );

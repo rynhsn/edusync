@@ -118,6 +118,126 @@ function ProgramConfigFields({
   );
 }
 
+/** Pengampu bersama (team teaching) satu mapel di satu kelas: daftar, tambah (guru + nama bagian), dan lepas. */
+function CoTeachers({
+  classId,
+  subjectId,
+  mainTeacherId,
+  coTeachers,
+  teachers,
+  manage,
+  onChanged,
+}: {
+  classId: string;
+  subjectId: string;
+  mainTeacherId: string;
+  coTeachers: { teacherId: string; teacherName: string; partLabel: string | null }[];
+  teachers: { id: string; name: string; status: string }[];
+  manage: boolean;
+  onChanged: () => void;
+}) {
+  const t = useTranslations('classes');
+  const te = useTranslations();
+  const { school } = useSchool();
+  const header = { header: schoolHeader(school.schoolId) };
+  const [adding, setAdding] = useState(false);
+  const [teacherId, setTeacherId] = useState('');
+  const [part, setPart] = useState('');
+  const path = (tid: string) => ({ id: classId, subjectId, teacherId: tid });
+
+  const add = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.PUT('/v1/classes/{id}/assignments/{subjectId}/co-teachers/{teacherId}', {
+          params: { ...header, path: path(teacherId) },
+          body: { partLabel: part.trim() || null },
+        }),
+      ),
+    onSuccess: () => {
+      setTeacherId('');
+      setPart('');
+      setAdding(false);
+      onChanged();
+    },
+    onError: (e) => toast.error(te(errorKey(e))),
+  });
+  const remove = useMutation({
+    mutationFn: async (tid: string) =>
+      unwrap(
+        await api.DELETE('/v1/classes/{id}/assignments/{subjectId}/co-teachers/{teacherId}', {
+          params: { ...header, path: path(tid) },
+        }),
+      ),
+    onSuccess: onChanged,
+    onError: (e) => toast.error(te(errorKey(e))),
+  });
+
+  if (coTeachers.length === 0 && !manage) return null;
+  return (
+    <div className="grid w-full gap-1 pl-3 text-xs" title={t('coTeachersHint')}>
+      {coTeachers.map((c) => (
+        <div key={c.teacherId} className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-muted-foreground">
+            {t('coTeachers')}: {c.teacherName}
+            {c.partLabel ? ` · ${c.partLabel}` : ''}
+          </span>
+          {manage && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(c.teacherId)}
+            >
+              {t('remove')}
+            </Button>
+          )}
+        </div>
+      ))}
+      {manage &&
+        (adding ? (
+          <div className="flex flex-wrap items-end gap-2">
+            <SelectField
+              aria-label={t('coTeachers')}
+              value={teacherId}
+              onChange={(e) => setTeacherId(e.target.value)}
+            >
+              <option value="">{t('choose')}</option>
+              {teachers
+                .filter(
+                  (x) =>
+                    x.status === 'active' &&
+                    x.id !== mainTeacherId &&
+                    !coTeachers.some((c) => c.teacherId === x.id),
+                )
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+            </SelectField>
+            <Input
+              aria-label={t('coPartPlaceholder')}
+              placeholder={t('coPartPlaceholder')}
+              maxLength={80}
+              value={part}
+              onChange={(e) => setPart(e.target.value)}
+              className="w-56"
+            />
+            <Button size="sm" disabled={!teacherId || add.isPending} onClick={() => add.mutate()}>
+              {t('coAddAction')}
+            </Button>
+          </div>
+        ) : (
+          <div>
+            <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+              {t('coTeacherAdd')}
+            </Button>
+          </div>
+        ))}
+    </div>
+  );
+}
+
 /** Guru pengampu mata pelajaran di satu kelas. */
 function Assignments({ classId }: { classId: string }) {
   const t = useTranslations('classes');
@@ -223,6 +343,15 @@ function Assignments({ classId }: { classId: string }) {
                 {t('remove')}
               </Button>
             )}
+            <CoTeachers
+              classId={classId}
+              subjectId={a.subjectId}
+              mainTeacherId={a.teacherId}
+              coTeachers={a.coTeachers}
+              teachers={teachers.data ?? []}
+              manage={manage}
+              onChanged={() => queryClient.invalidateQueries({ queryKey: key })}
+            />
           </li>
         ))}
       </ul>

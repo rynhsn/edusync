@@ -164,7 +164,7 @@ beforeAll(async () => {
   const made = await db
     .insert(examType)
     .values(
-      ['ASTS', 'ASAS', 'KLS', 'RACE', 'SCH'].map((short) => ({
+      ['ASTS', 'ASAS', 'KLS', 'RACE', 'SCH', 'LVL'].map((short) => ({
         schoolId,
         name: `Jenis ${short}`,
         shortName: short,
@@ -404,5 +404,143 @@ describe('nomor peserta ujian permanen', () => {
     const nums = [...new Set(both.flatMap((x) => x.map((i) => i.participantNo)))];
     expect(nums).toHaveLength(5);
     expect(await countOf('SCH')).toBe(5);
+  });
+
+  it('urutan tingkat dapat diatur: IX, VIII, VII; validasi; null kembali ke bawaan; semua kelas sekaligus', async () => {
+    const db = app.platformDb;
+    const [y2] = await db
+      .insert(academicYear)
+      .values({ schoolId, name: '2027/2028', startsOn: '2027-07-12', endsOn: '2028-06-30', isActive: false })
+      .returning();
+    const [s2] = await db
+      .insert(semester)
+      .values({
+        schoolId,
+        academicYearId: y2!.id,
+        name: 'Ganjil',
+        startsOn: '2027-07-12',
+        endsOn: '2027-12-18',
+      })
+      .returning();
+    const cls = await db
+      .insert(classRoom)
+      .values(
+        ['VII', 'VIII', 'IX'].map((name, i) => ({
+          schoolId,
+          academicYearId: y2!.id,
+          name,
+          level: String(7 + i),
+        })),
+      )
+      .returning();
+    for (const c of cls) {
+      const [st] = await db
+        .insert(student)
+        .values({ schoolId, name: `Murid ${c.name}`, gender: 'L' })
+        .returning();
+      await db
+        .insert(enrollment)
+        .values({ schoolId, studentId: st!.id, classId: c.id, academicYearId: y2!.id });
+    }
+    const all = async () => {
+      const r = await call(
+        'GET',
+        `/v1/cards/exam-participants?semesterId=${s2!.id}&examTypeId=${types.LVL}`,
+        adminCookie,
+      );
+      expect(r.statusCode, r.body).toBe(200);
+      return r.json() as { total: number; truncated: boolean; items: Item[] };
+    };
+    const resetAll = () =>
+      call('POST', '/v1/exams/participant-numbers/reset', adminCookie, {
+        semesterId: s2!.id,
+        examTypeId: types.LVL,
+      });
+
+    // Bawaan: tingkat naik. Satu permintaan untuk semua kelas, urut kelas, offset memotong.
+    const def = await all();
+    expect(def.total).toBe(3);
+    expect(def.items.map((i) => [i.className, i.participantNo])).toEqual([
+      ['VII', 'LVL-27-001'],
+      ['VIII', 'LVL-27-002'],
+      ['IX', 'LVL-27-003'],
+    ]);
+    const paged = await call(
+      'GET',
+      `/v1/cards/exam-participants?semesterId=${s2!.id}&examTypeId=${types.LVL}&offset=2`,
+      adminCookie,
+    );
+    expect(paged.json().items.map((i: Item) => i.className)).toEqual(['IX']);
+    expect(paged.json().total).toBe(3);
+
+    // Validasi.
+    for (const bad of [['9', '9'], ['a', 'A'], Array.from({ length: 21 }, (_, i) => String(i)), ['']])
+      expect((await setFormat('LVL', { format: null, seqScope: 'school', levelOrder: bad })).statusCode).toBe(
+        400,
+      );
+    expect((await setFormat('LVL', { format: null, seqScope: 'school', levelOrder: 'x' })).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await setFormat('LVL', { format: null, seqScope: 'school', levelOrder: ['9'] }, teacherCookie))
+        .statusCode,
+    ).toBe(403);
+
+    // Urutan IX, VIII, VII berlaku setelah reset; nomor lama tetap sebelum reset.
+    const put = await setFormat('LVL', { format: null, seqScope: 'school', levelOrder: ['9', '8', '7'] });
+    expect(put.statusCode, put.body).toBe(200);
+    expect(put.json().levelOrder).toEqual(['9', '8', '7']);
+    expect(put.json().levels).toEqual(['7']);
+    // Nomor terbit tetap permanen sampai reset (daftar kartu sudah mengikuti urutan baru).
+    expect(numbersOf((await all()).items.map((i) => ({ ...i, name: i.className })))).toEqual({
+      VII: 'LVL-27-001',
+      VIII: 'LVL-27-002',
+      IX: 'LVL-27-003',
+    });
+    await resetAll();
+    expect((await all()).items.map((i) => [i.className, i.participantNo])).toEqual([
+      ['IX', 'LVL-27-001'],
+      ['VIII', 'LVL-27-002'],
+      ['VII', 'LVL-27-003'],
+    ]);
+    // Tingkat tak tercantum di belakang; levelOrder dihilangkan = tidak berubah.
+    expect(
+      (await setFormat('LVL', { format: null, seqScope: 'school', levelOrder: ['8'] })).json().levelOrder,
+    ).toEqual(['8', '7']);
+    const keep = await call(
+      'GET',
+      `/v1/exams/participant-numbers/format?examTypeId=${types.LVL}`,
+      teacherCookie,
+    );
+    expect(keep.statusCode).toBe(200);
+    expect(keep.json().levelOrder).toEqual(['8', '7']);
+    expect((await setFormat('LVL', { format: null, seqScope: 'school' })).json().levelOrder).toEqual([
+      '8',
+      '7',
+    ]);
+    await resetAll();
+    expect((await all()).items.map((i) => i.className)).toEqual(['VIII', 'VII', 'IX']);
+    // null = bawaan.
+    expect(
+      (await setFormat('LVL', { format: null, seqScope: 'school', levelOrder: null })).json().levelOrder,
+    ).toEqual(['7']);
+    await resetAll();
+    expect((await all()).items.map((i) => i.className)).toEqual(['VII', 'VIII', 'IX']);
+
+    // Lintas sekolah ditolak; tanpa kelas dan jenis tetap 400.
+    expect(
+      (
+        await call(
+          'GET',
+          `/v1/cards/exam-participants?semesterId=${s2!.id}&examTypeId=${types.LVL}`,
+          otherCookie,
+          undefined,
+          otherId,
+        )
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (await call('GET', `/v1/cards/exam-participants?semesterId=${s2!.id}`, adminCookie)).statusCode,
+    ).toBe(400);
   });
 });

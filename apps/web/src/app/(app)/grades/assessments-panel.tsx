@@ -81,6 +81,8 @@ interface Form {
   /** Lingkup sumatif: hanya untuk komponen sumatif. */
   scope: ScopeValue;
   technique: TechniqueValue;
+  /** Bagian mapel yang dinilai (pengampu bersama); kosong = tanpa bagian. */
+  partLabel: string;
   /** TP yang dikaitkan; satu skor berlaku untuk semuanya. */
   objectiveIds: string[];
   /** TP yang sudah terkait saat formulir dibuka (untuk menampilkan versi lama). */
@@ -101,6 +103,7 @@ const emptyForm = (componentId = ''): Form => ({
   initial: false,
   scope: '',
   technique: '',
+  partLabel: '',
   objectiveIds: [],
   linked: [],
   alsoClassIds: [],
@@ -192,6 +195,7 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, subjectI
         date: form.date,
         maxScore: maxNumber,
         objectiveIds: form.objectiveIds,
+        partLabel: form.partLabel.trim() || null,
         ...assessmentTags({
           category: pickedCategory,
           initial: form.initial,
@@ -418,6 +422,11 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, subjectI
                       {a.technique && (
                         <span className="text-muted-foreground text-xs">{t(techniqueKey(a.technique))}</span>
                       )}
+                      {a.partLabel && (
+                        <ToneBadge tone="sky" dot={false}>
+                          {a.partLabel}
+                        </ToneBadge>
+                      )}
                       {a.twinKey && (a.twinCount ?? 0) > 1 && (
                         <span title={t('twinBadgeHint')}>
                           <ToneBadge tone="amber" dot={false}>
@@ -487,6 +496,7 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, subjectI
                                 initial: a.purpose === 'initial',
                                 scope: scopeValue(a.summativeScope),
                                 technique: techniqueValue(a.technique),
+                                partLabel: a.partLabel ?? '',
                                 objectiveIds: a.objectives.map((x) => x.id),
                                 linked: a.objectives,
                                 alsoClassIds: [],
@@ -656,6 +666,17 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, subjectI
               </option>
             ))}
           </SelectField>
+        </div>
+        <div className="grid content-start gap-2">
+          <Label htmlFor="assessment-part">{t('partLabel')}</Label>
+          <Input
+            id="assessment-part"
+            className={TOUCH_INPUT}
+            maxLength={80}
+            value={form.partLabel}
+            onChange={(e) => setForm((f) => ({ ...f, partLabel: e.target.value }))}
+          />
+          <p className="text-muted-foreground text-xs">{t('partLabelHint')}</p>
         </div>
         {creating && twinCandidates.length > 0 && (
           <fieldset className="grid content-start gap-2">

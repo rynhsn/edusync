@@ -22,6 +22,7 @@ import {
   type Tx,
   teacher,
   teachingAssignment,
+  teachingAssignmentCoTeacher,
   withTenant,
 } from '@edusync/db';
 import type { FastifyInstance } from 'fastify';
@@ -64,29 +65,31 @@ async function requireSubject(tx: Tx, id: string) {
  */
 export async function assertCanWrite(tx: Tx, ctx: TenantContext, subjectId: string, academicYearId?: string) {
   if (ctx.permissions.has('curriculum:manage')) return;
-  const conditions = [
-    eq(teacher.memberId, ctx.memberId),
-    eq(teacher.status, 'active'),
-    eq(teachingAssignment.subjectId, subjectId),
-    sql`${academicYear.endsOn} >= ${todayInSchool()}`,
-  ];
-  if (academicYearId) conditions.push(eq(classRoom.academicYearId, academicYearId));
-  const rows = await tx
-    .select({ id: teachingAssignment.id })
-    .from(teachingAssignment)
-    .innerJoin(teacher, eq(teacher.id, teachingAssignment.teacherId))
-    .innerJoin(classRoom, eq(classRoom.id, teachingAssignment.classId))
-    .innerJoin(academicYear, eq(academicYear.id, classRoom.academicYearId))
-    .where(and(...conditions))
-    .limit(1);
-  if (rows.length === 0) {
-    throw new HttpError(
-      403,
-      'not_subject_teacher',
-      'Anda bukan guru pengampu mata pelajaran ini. Penugasan Anda harus pada tahun ajaran berjalan atau yang akan datang' +
-        (academicYearId ? ', dan pada tahun ajaran ATP ini.' : '.'),
-    );
+  // Guru utama (teaching_assignment) atau pengampu bersama: keduanya punya kolom class/subject/teacher yang sama.
+  for (const t of [teachingAssignment, teachingAssignmentCoTeacher]) {
+    const conditions = [
+      eq(teacher.memberId, ctx.memberId),
+      eq(teacher.status, 'active'),
+      eq(t.subjectId, subjectId),
+      sql`${academicYear.endsOn} >= ${todayInSchool()}`,
+    ];
+    if (academicYearId) conditions.push(eq(classRoom.academicYearId, academicYearId));
+    const [hit] = await tx
+      .select({ id: t.id })
+      .from(t)
+      .innerJoin(teacher, eq(teacher.id, t.teacherId))
+      .innerJoin(classRoom, eq(classRoom.id, t.classId))
+      .innerJoin(academicYear, eq(academicYear.id, classRoom.academicYearId))
+      .where(and(...conditions))
+      .limit(1);
+    if (hit) return;
   }
+  throw new HttpError(
+    403,
+    'not_subject_teacher',
+    'Anda bukan guru pengampu mata pelajaran ini. Penugasan Anda harus pada tahun ajaran berjalan atau yang akan datang' +
+      (academicYearId ? ', dan pada tahun ajaran ATP ini.' : '.'),
+  );
 }
 
 /**

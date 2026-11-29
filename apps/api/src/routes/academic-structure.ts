@@ -17,6 +17,7 @@ import {
   type Tx,
   teacher,
   teachingAssignment,
+  teachingAssignmentCoTeacher,
   withTenant,
 } from '@edusync/db';
 import type { FastifyInstance } from 'fastify';
@@ -212,6 +213,15 @@ const assignmentSchema = z.object({
   subjectName: z.string(),
   teacherId: z.uuid(),
   teacherName: z.string(),
+  coTeachers: z
+    .array(
+      z.object({
+        teacherId: z.uuid(),
+        teacherName: z.string(),
+        partLabel: z.string().nullable().describe('Bagian mapel yang diampu, mis. "Sistem Komputer"'),
+      }),
+    )
+    .describe('Pengampu bersama (team teaching) di luar guru utama; kosong bila tidak ada'),
 });
 
 /**
@@ -766,7 +776,8 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
       schema: {
         tags: ['Academic'],
         summary: 'Guru pengampu mata pelajaran di sebuah kelas',
-        description: 'Izin: `class:read`.',
+        description:
+          'Izin: `class:read`. Tiap baris memuat guru utama dan `coTeachers` (pengampu bersama, urut nama).',
         headers: schoolHeader,
         params: idParams,
         response: { 200: z.array(assignmentSchema), 404: errorSchema, ...guarded },
@@ -779,7 +790,7 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
           .from(classRoom)
           .where(eq(classRoom.id, request.params.id));
         if (!c) throw notFound('Kelas');
-        return tx
+        const rows = await tx
           .select({
             subjectId: subject.id,
             subjectCode: subject.code,
@@ -792,6 +803,21 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
           .innerJoin(teacher, eq(teacher.id, teachingAssignment.teacherId))
           .where(eq(teachingAssignment.classId, request.params.id))
           .orderBy(asc(subject.name));
+        const co = await tx
+          .select({
+            subjectId: teachingAssignmentCoTeacher.subjectId,
+            teacherId: teacher.id,
+            teacherName: teacher.name,
+            partLabel: teachingAssignmentCoTeacher.partLabel,
+          })
+          .from(teachingAssignmentCoTeacher)
+          .innerJoin(teacher, eq(teacher.id, teachingAssignmentCoTeacher.teacherId))
+          .where(eq(teachingAssignmentCoTeacher.classId, request.params.id))
+          .orderBy(asc(teacher.name));
+        return rows.map((r) => ({
+          ...r,
+          coTeachers: co.filter((c) => c.subjectId === r.subjectId).map(({ subjectId: _s, ...c }) => c),
+        }));
       }),
   );
 
@@ -844,6 +870,16 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
               target: [teachingAssignment.classId, teachingAssignment.subjectId],
               set: { teacherId: request.body.teacherId },
             });
+          // Guru yang dijadikan utama tidak boleh sekaligus pengampu bersama pasangan yang sama.
+          await tx
+            .delete(teachingAssignmentCoTeacher)
+            .where(
+              and(
+                eq(teachingAssignmentCoTeacher.classId, request.params.id),
+                eq(teachingAssignmentCoTeacher.subjectId, request.params.subjectId),
+                eq(teachingAssignmentCoTeacher.teacherId, request.body.teacherId),
+              ),
+            );
           await audit(tx, ctx, 'assignment.set', 'class', request.params.id, {
             subjectId: request.params.subjectId,
             teacherId: request.body.teacherId,
@@ -877,8 +913,8 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
         tags: ['Academic'],
         summary: 'Lepas guru dari mata pelajaran di sebuah kelas',
         description:
-          'Izin: `class:manage`. Dicatat di riwayat penugasan. Ditolak 409 `report_final` bila semua semester ' +
-          'tahun ajaran kelas itu sudah final.',
+          'Izin: `class:manage`. Dicatat di riwayat penugasan. Ditolak 409 `has_co_teachers` bila masih ada ' +
+          'pengampu bersama, dan 409 `report_final` bila semua semester tahun ajaran kelas itu sudah final.',
         headers: schoolHeader,
         params: z.object({ id: z.uuid(), subjectId: z.uuid() }),
         response: { 200: ok, 404: errorSchema, 409: errorSchema, ...guarded },
@@ -897,6 +933,22 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
             ),
           );
         if (!current) throw notFound('Penugasan');
+        const [co] = await tx
+          .select({ id: teachingAssignmentCoTeacher.id })
+          .from(teachingAssignmentCoTeacher)
+          .where(
+            and(
+              eq(teachingAssignmentCoTeacher.classId, request.params.id),
+              eq(teachingAssignmentCoTeacher.subjectId, request.params.subjectId),
+            ),
+          );
+        if (co) {
+          throw new HttpError(
+            409,
+            'has_co_teachers',
+            'Masih ada pengampu bersama pada mata pelajaran ini. Lepas pengampu bersama dahulu.',
+          );
+        }
         await assertClassYearNotClosed(tx, request.params.id);
         await tx
           .delete(teachingAssignment)
@@ -917,6 +969,155 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
           previousTeacherId: current.teacherId,
           actorId: ctx.userId,
         });
+      });
+      return { ok: true as const };
+    },
+  );
+
+  /* ---------- Pengampu bersama (team teaching) ---------- */
+
+  const coParams = z.object({ id: z.uuid(), subjectId: z.uuid(), teacherId: z.uuid() });
+
+  app.get(
+    '/v1/classes/:id/assignments/:subjectId/co-teachers',
+    {
+      onRequest: [requirePermission('class:read')],
+      schema: {
+        tags: ['Academic'],
+        summary: 'Daftar pengampu bersama satu mata pelajaran di sebuah kelas',
+        description:
+          'Izin: `class:read`. Guru di luar guru utama yang ikut mengampu dan menilai mapel itu di kelas itu, urut nama. ' +
+          'Kosong bila tidak ada. 404 bila kelas tidak ditemukan.',
+        headers: schoolHeader,
+        params: coParams.omit({ teacherId: true }),
+        response: {
+          200: z.array(assignmentSchema.shape.coTeachers.element),
+          404: errorSchema,
+          ...guarded,
+        },
+      },
+    },
+    async (request) =>
+      tenant(request, async (tx) => {
+        const [c] = await tx
+          .select({ id: classRoom.id })
+          .from(classRoom)
+          .where(eq(classRoom.id, request.params.id));
+        if (!c) throw notFound('Kelas');
+        return tx
+          .select({
+            teacherId: teacher.id,
+            teacherName: teacher.name,
+            partLabel: teachingAssignmentCoTeacher.partLabel,
+          })
+          .from(teachingAssignmentCoTeacher)
+          .innerJoin(teacher, eq(teacher.id, teachingAssignmentCoTeacher.teacherId))
+          .where(
+            and(
+              eq(teachingAssignmentCoTeacher.classId, request.params.id),
+              eq(teachingAssignmentCoTeacher.subjectId, request.params.subjectId),
+            ),
+          )
+          .orderBy(asc(teacher.name));
+      }),
+  );
+
+  app.put(
+    '/v1/classes/:id/assignments/:subjectId/co-teachers/:teacherId',
+    {
+      onRequest: [requirePermission('class:manage')],
+      schema: {
+        tags: ['Academic'],
+        summary: 'Tambah atau ubah pengampu bersama satu mata pelajaran di sebuah kelas',
+        description:
+          'Izin: `class:manage`. Pengampu bersama boleh menginput penilaian dan nilai mapel itu di kelas itu (bukan di ' +
+          'kelas atau mapel lain), tetapi tidak mengunci/finalisasi rapor, tidak mengubah bobot, dan tidak menulis deskripsi ' +
+          'capaian rapor; nilai akhir mapel tetap satu dari semua penilaian. Idempoten: memanggil ulang mengganti ' +
+          '`partLabel` (nama bagian, 1..80 karakter; null atau kosong = tanpa bagian). 400 `invalid_reference` bila ' +
+          'guru/mapel/kelas tidak ditemukan; 400 `no_main_teacher` bila mapel itu belum punya guru utama; 400 `same_as_main` ' +
+          'bila guru itu sudah guru utama; 409 `report_final` bila semua semester tahun ajaran kelas itu sudah final. ' +
+          'Dicatat di audit log.',
+        headers: schoolHeader,
+        params: coParams,
+        body: z.object({ partLabel: z.string().trim().min(1).max(80).nullable().optional() }),
+        response: { 200: ok, 400: errorSchema, 409: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const { id: classId, subjectId, teacherId } = request.params;
+      const partLabel = request.body.partLabel ?? null;
+      await tenant(request, async (tx) => {
+        await requireRefs(tx, { classId, subjectId, teacherId });
+        const [main] = await tx
+          .select({ teacherId: teachingAssignment.teacherId })
+          .from(teachingAssignment)
+          .where(and(eq(teachingAssignment.classId, classId), eq(teachingAssignment.subjectId, subjectId)));
+        if (!main) {
+          throw new HttpError(
+            400,
+            'no_main_teacher',
+            'Tetapkan guru utama mata pelajaran ini lebih dahulu sebelum menambah pengampu bersama.',
+          );
+        }
+        if (main.teacherId === teacherId) {
+          throw new HttpError(400, 'same_as_main', 'Guru ini sudah menjadi guru utama mata pelajaran ini.');
+        }
+        await assertClassYearNotClosed(tx, classId);
+        await tx
+          .insert(teachingAssignmentCoTeacher)
+          .values({ schoolId: ctx.schoolId, classId, subjectId, teacherId, partLabel })
+          .onConflictDoUpdate({
+            target: [
+              teachingAssignmentCoTeacher.classId,
+              teachingAssignmentCoTeacher.subjectId,
+              teachingAssignmentCoTeacher.teacherId,
+            ],
+            set: { partLabel },
+          });
+        await audit(tx, ctx, 'assignment.co_teacher_set', 'class', classId, {
+          subjectId,
+          teacherId,
+          partLabel,
+        });
+      });
+      return { ok: true as const };
+    },
+  );
+
+  app.delete(
+    '/v1/classes/:id/assignments/:subjectId/co-teachers/:teacherId',
+    {
+      onRequest: [requirePermission('class:manage')],
+      schema: {
+        tags: ['Academic'],
+        summary: 'Lepas pengampu bersama dari mata pelajaran di sebuah kelas',
+        description:
+          'Izin: `class:manage`. Mencabut akses penilaian guru itu pada mapel dan kelas itu seketika (penilaian dan skor yang ' +
+          'sudah ia buat tetap ada). 404 bila bukan pengampu bersama; 409 `report_final` bila semua semester tahun ajaran ' +
+          'kelas itu sudah final. Dicatat di audit log.',
+        headers: schoolHeader,
+        params: coParams,
+        response: { 200: ok, 404: errorSchema, 409: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const { id: classId, subjectId, teacherId } = request.params;
+      await tenant(request, async (tx) => {
+        const where = and(
+          eq(teachingAssignmentCoTeacher.classId, classId),
+          eq(teachingAssignmentCoTeacher.subjectId, subjectId),
+          eq(teachingAssignmentCoTeacher.teacherId, teacherId),
+        );
+        const [current] = await tx
+          .select({ id: teachingAssignmentCoTeacher.id })
+          .from(teachingAssignmentCoTeacher)
+          .where(where);
+        if (!current) throw notFound('Pengampu bersama');
+        await assertClassYearNotClosed(tx, classId);
+        await tx.delete(teachingAssignmentCoTeacher).where(where);
+        await audit(tx, ctx, 'assignment.co_teacher_remove', 'class', classId, { subjectId, teacherId });
       });
       return { ok: true as const };
     },

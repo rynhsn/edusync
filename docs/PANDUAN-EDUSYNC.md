@@ -51,7 +51,7 @@ Siapkan jam pelajaran beserta waktu mulai dan selesai. Di **Jadwal pelajaran**, 
 ### Dari penilaian sampai rapor
 
 1. Pengelola memeriksa **Pengaturan penilaian** dan **Pengaturan rapor** untuk semester yang akan diolah.
-2. Guru membuka **Penilaian**, memilih kelas, mapel, dan semester, lalu memasukkan nilai. Cocokkan rekap satu siswa dengan catatan guru sebelum melanjutkan ke seluruh kelas.
+2. Guru membuka **Penilaian**, memilih kelas, mapel, dan semester, lalu memasukkan nilai. Cocokkan rekap satu siswa dengan catatan guru sebelum melanjutkan ke seluruh kelas. Bila satu mapel diampu beberapa guru, admin menambahkan **Pengampu bersama** di Kelas > Penugasan; tiap guru menilai bagiannya (isi kolom **Bagian** pada penilaian) dan nilai akhir mapel tetap satu. Finalisasi rapor tetap oleh wali kelas atau pengelola.
 3. Jika menggunakan ujian, siapkan butir melalui **Bank soal** dan susun **Ujian**. Untuk ujian kertas, periksa urutan soal dan lembar jawaban sebelum mencetak untuk seluruh peserta. Untuk CBT, siswa masuk menggunakan akun masing-masing.
 4. Di **Rapor**, periksa identitas, periode, dan hasil siswa sebelum mencetak PDF. Untuk kegiatan tambahan, gunakan **Ekstrakurikuler**, **Tahfidz**, atau **Ibadah harian** sesuai layanan sekolah.
 

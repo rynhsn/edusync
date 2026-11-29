@@ -7,6 +7,37 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.9.0] - 2026-11-29
+
+### Ditambahkan
+
+- **Pengampu bersama (team teaching)**: satu mapel di satu rombel kini dapat diampu 2-4 guru (mis. DDPK kelas X yang dipecah
+  menjadi Sistem Komputer, Komputer & Jaringan Dasar, Dasar Desain Grafis, Pemrograman Dasar). Admin menambah/melepas pengampu
+  bersama di Kelas > Penugasan (guru + nama bagian) lewat `PUT/DELETE/GET /v1/classes/{id}/assignments/{subjectId}/co-teachers[/{teacherId}]`;
+  `GET /v1/classes/{id}/assignments` kini memuat `coTeachers`. Pengampu bersama boleh membuat/mengubah penilaian dan mengisi
+  nilai mapel itu di rombel itu (juga ujian/bank soal mapel itu, perencanaan pembelajaran, dan daftar "mapel saya"), tetapi
+  bukan di rombel atau mapel lain. Nilai akhir tetap SATU per mapel, dihitung dengan rumus yang sama atas semua penilaian dari
+  semua guru. Hak yang tetap khusus guru utama dan pengelola: finalisasi rapor, konfigurasi/bobot nilai, deskripsi capaian rapor,
+  dan jadwal. Guru utama tidak bisa dilepas selama masih ada pengampu bersama (409 `has_co_teachers`). Penilaian punya isian
+  "Bagian" opsional (`partLabel`) yang tampil di daftar penilaian. Migrasi 0128 aditif (tabel `teaching_assignment_co_teacher`
+  dengan RLS, kolom `assessment.part_label`); tanpa pengampu bersama perilaku persis seperti sebelumnya.
+- **Urutan kelas nomor peserta dapat diatur** per jenis ujian: untuk urutan se-sekolah, pengguna menyusun tingkat (mis. IX, VIII,
+  VII) di Cetak kartu > Nomor peserta, dengan tombol naik/turun dan pintasan Naik/Turun. Tingkat yang tak tercantum di belakang
+  menurut tingkat naik; di dalam tingkat tetap nama kelas, nama murid, id. Tersimpan per tingkat (bukan per kelas) sehingga berlaku
+  tiap tahun ajaran. `PUT /v1/exams/participant-numbers/format` menerima `levelOrder` (opsional, null = bawaan; duplikat: 400
+  `invalid_level_order`); baru `GET /v1/exams/participant-numbers/format` mengembalikan `levelOrder` efektif dan `levels` tahun
+  ajaran aktif. Nomor yang sudah terbit tetap permanen; urutan baru berlaku untuk nomor baru atau setelah Atur ulang nomor.
+  Migrasi 0129 aditif (`exam_type.participant_no_level_order`).
+- **Kartu peserta ujian untuk semua kelas sekaligus**: pilihan "Semua kelas" di panel cetak (perlu satu jenis ujian).
+  `GET /v1/cards/exam-participants` menerima `semesterId` + `examTypeId` tanpa `classId`; kelas diurutkan menurut urutan nomor
+  peserta. Respons kini memuat `total` dan menerima `offset`; batas 300 kartu per berkas PDF tetap (aman bagi PDF di peramban),
+  jumlah lebih dicetak bertahap lewat pilihan "Bagian".
+
+### Diperbaiki
+
+- **Urutan nomor peserta se-sekolah**: kelas tidak lagi diurutkan sebagai teks (dulu "IX" mendahului "VII" dan "VIII"), tetapi
+  menurut tingkat atau urutan yang diatur sekolah. Nomor yang sudah terbit tidak berubah sampai diatur ulang.
+
 ## [0.8.1] - 2026-11-29
 
 ### Ditambahkan

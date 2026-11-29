@@ -12606,7 +12606,7 @@ export interface paths {
         };
         /**
          * Guru pengampu mata pelajaran di sebuah kelas
-         * @description Izin: `class:read`.
+         * @description Izin: `class:read`. Tiap baris memuat guru utama dan `coTeachers` (pengampu bersama, urut nama).
          */
         get: {
             parameters: {
@@ -12636,6 +12636,14 @@ export interface paths {
                             /** Format: uuid */
                             teacherId: string;
                             teacherName: string;
+                            /** @description Pengampu bersama (team teaching) di luar guru utama; kosong bila tidak ada */
+                            coTeachers: {
+                                /** Format: uuid */
+                                teacherId: string;
+                                teacherName: string;
+                                /** @description Bagian mapel yang diampu, mis. "Sistem Komputer" */
+                                partLabel: string | null;
+                            }[];
                         }[];
                     };
                 };
@@ -12798,7 +12806,7 @@ export interface paths {
         post?: never;
         /**
          * Lepas guru dari mata pelajaran di sebuah kelas
-         * @description Izin: `class:manage`. Dicatat di riwayat penugasan. Ditolak 409 `report_final` bila semua semester tahun ajaran kelas itu sudah final.
+         * @description Izin: `class:manage`. Dicatat di riwayat penugasan. Ditolak 409 `has_co_teachers` bila masih ada pengampu bersama, dan 409 `report_final` bila semua semester tahun ajaran kelas itu sudah final.
          */
         delete: {
             parameters: {
@@ -12810,6 +12818,299 @@ export interface paths {
                 path: {
                     id: string;
                     subjectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/classes/{id}/assignments/{subjectId}/co-teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar pengampu bersama satu mata pelajaran di sebuah kelas
+         * @description Izin: `class:read`. Guru di luar guru utama yang ikut mengampu dan menilai mapel itu di kelas itu, urut nama. Kosong bila tidak ada. 404 bila kelas tidak ditemukan.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                    subjectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            teacherId: string;
+                            teacherName: string;
+                            /** @description Bagian mapel yang diampu, mis. "Sistem Komputer" */
+                            partLabel: string | null;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/classes/{id}/assignments/{subjectId}/co-teachers/{teacherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Tambah atau ubah pengampu bersama satu mata pelajaran di sebuah kelas
+         * @description Izin: `class:manage`. Pengampu bersama boleh menginput penilaian dan nilai mapel itu di kelas itu (bukan di kelas atau mapel lain), tetapi tidak mengunci/finalisasi rapor, tidak mengubah bobot, dan tidak menulis deskripsi capaian rapor; nilai akhir mapel tetap satu dari semua penilaian. Idempoten: memanggil ulang mengganti `partLabel` (nama bagian, 1..80 karakter; null atau kosong = tanpa bagian). 400 `invalid_reference` bila guru/mapel/kelas tidak ditemukan; 400 `no_main_teacher` bila mapel itu belum punya guru utama; 400 `same_as_main` bila guru itu sudah guru utama; 409 `report_final` bila semua semester tahun ajaran kelas itu sudah final. Dicatat di audit log.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                    subjectId: string;
+                    teacherId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        partLabel?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Lepas pengampu bersama dari mata pelajaran di sebuah kelas
+         * @description Izin: `class:manage`. Mencabut akses penilaian guru itu pada mapel dan kelas itu seketika (penilaian dan skor yang sudah ia buat tetap ada). 404 bila bukan pengampu bersama; 409 `report_final` bila semua semester tahun ajaran kelas itu sudah final. Dicatat di audit log.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                    subjectId: string;
+                    teacherId: string;
                 };
                 cookie?: never;
             };
@@ -29386,7 +29687,7 @@ export interface paths {
         };
         /**
          * Data cetak kartu peserta ujian
-         * @description Izin: `exam:read`; modul `exams`. Dua cara: `examId` (semua kelas ujian itu; jenis dan semester ikut ujian) atau `semesterId` + `classId` (opsional `examTypeId` untuk membatasi jenis ujian). **Nomor peserta** = nomor permanen per murid per semester dan jenis ujian (tabel `exam_participant_number`), ditetapkan otomatis dan idempoten pada pemuatan pertama menurut format jenis ujian (bawaan `{jenis}-{yy}-{urut:3}`, mis. `ASTS-26-007`; lihat `PUT /v1/exams/participant-numbers/format`) dan tidak berubah walau murid pindah kelas. Tanpa jenis ujian terdaftar (ujian lama tanpa `examTypeId`, atau `semesterId`+`classId` tanpa `examTypeId`) nomor dihitung dari posisi murid di kelas (`<singkatan>-<yy>-<urutan>`) dan tidak disimpan. **Jadwal** = ujian pada semester itu (dan jenis yang sama bila ada) yang mencakup kelas murid, urut tanggal lalu jam (semua status, termasuk draf). `date`/`time` ringkasan untuk kartu; `room` = nama ruang dari penempatan ruang ujian (`/v1/exam/room-assignments`) pada semester dan jenis ujian itu; kosong bila belum ditempatkan atau tanpa jenis ujian. Dibatasi 300 baris (`truncated`).
+         * @description Izin: `exam:read`; modul `exams`. Dua cara: `examId` (semua kelas ujian itu; jenis dan semester ikut ujian) atau `semesterId` + `classId` (opsional `examTypeId` untuk membatasi jenis ujian), atau `semesterId` + `examTypeId` tanpa `classId` = semua kelas tahun ajaran semester itu, urut tingkat menurut `levelOrder` jenis ujian (bawaan naik) lalu nama kelas, murid per kelas urut nama. **Nomor peserta** = nomor permanen per murid per semester dan jenis ujian (tabel `exam_participant_number`), ditetapkan otomatis dan idempoten pada pemuatan pertama menurut format jenis ujian (bawaan `{jenis}-{yy}-{urut:3}`, mis. `ASTS-26-007`; lihat `PUT /v1/exams/participant-numbers/format`) dan tidak berubah walau murid pindah kelas. Tanpa jenis ujian terdaftar (ujian lama tanpa `examTypeId`, atau `semesterId`+`classId` tanpa `examTypeId`) nomor dihitung dari posisi murid di kelas (`<singkatan>-<yy>-<urutan>`) dan tidak disimpan. **Jadwal** = ujian pada semester itu (dan jenis yang sama bila ada) yang mencakup kelas murid, urut tanggal lalu jam (semua status, termasuk draf). `date`/`time` ringkasan untuk kartu; `room` = nama ruang dari penempatan ruang ujian (`/v1/exam/room-assignments`) pada semester dan jenis ujian itu; kosong bila belum ditempatkan atau tanpa jenis ujian. Dibatasi 300 baris per permintaan (`truncated`); `total` = jumlah seluruh kartu dan `offset` melewati sejumlah kartu pertama, untuk cetak bertahap.
          */
         get: {
             parameters: {
@@ -29395,6 +29696,7 @@ export interface paths {
                     semesterId?: string;
                     classId?: string;
                     examTypeId?: string;
+                    offset?: number;
                 };
                 header: {
                     /** @description Sekolah yang sedang dipakai */
@@ -29414,6 +29716,8 @@ export interface paths {
                         "application/json": {
                             schoolName: string;
                             truncated: boolean;
+                            /** @description Jumlah seluruh kartu pada cakupan ini (tanpa batas) */
+                            total: number;
                             /** @description Data URL tanda tangan kepala sekolah (penandatangan aktif bertanda kepala sekolah) untuk elemen `signature`; disajikan sekali per respons, null bila tidak ada. */
                             principalSignature: string | null;
                             items: {
@@ -36984,6 +37288,8 @@ export interface paths {
                             summativeScope?: "material" | "end_of_semester" | null;
                             /** @description Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat. */
                             technique?: string | null;
+                            /** @description Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer". Ada hanya bila diisi; hanya label. */
+                            partLabel?: string;
                             /** @description Tujuan pembelajaran (TP) yang dikaitkan; satu skor penilaian berlaku untuk semuanya. Kosong = tanpa kaitan. */
                             objectives: {
                                 /** Format: uuid */
@@ -37048,7 +37354,7 @@ export interface paths {
         put?: never;
         /**
          * Buat penilaian
-         * @description Izin: `grade:input`; modul `grades`. Boleh bagi pemegang `grade:configure` atau guru yang mengampu kelas dan mapel itu (selain itu 403). Semester, kelas, mapel, dan komponen harus milik sekolah ini dan semester sama tahun ajarannya dengan kelas (400 `invalid_reference`). `maxScore` 1..1000 (bawaan 100). Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final. Ditolak 409 `component_not_in_semester` bila konfigurasi nilai semester itu sudah dibekukan dan komponennya tidak ada di salinan beku (mis. komponen yang dibuat sesudah pembekuan); semester yang belum beku menerima komponen apa pun milik sekolah. Tanda opsional: `purpose` `initial` (asesmen awal) hanya pada komponen formatif (400 `initial_requires_formative`), `summativeScope` hanya pada komponen sumatif (400 `scope_requires_summative`), `technique` dari daftar teknik. Penilaian pada komponen formatif tidak masuk nilai akhir; respons membawa `category` turunan dari komponennya. `objectiveIds` opsional mengaitkan penilaian ke tujuan pembelajaran (TP): maksimal 20 (400 `too_many_objectives`), milik mapel yang sama (400 `objective_subject_mismatch`), aktif (400 `objective_inactive`); satu skor berlaku untuk semua TP itu. `alsoClassIds` (opsional, maksimal 11; 400 `too_many_twins`/`invalid_twin_classes`) membuat penilaian kembar serentak untuk rombel lain (mapel pilihan satu guru banyak rombel): dalam SATU transaksi (semua atau tidak sama sekali) tiap rombel melewati pemeriksaan yang sama dengan pembuatan tunggal (izin `grade:input` dan pengampu PER rombel, 403; `report_final`; komponen; tanda; TP; tahun ajaran, 400 `invalid_reference`), dan rombel tanpa satu pun pengambil mapel itu ditolak 400 `twin_class_no_takers`. Tiap rombel mendapat `assessment` biasa (skor, KKM, rapor tetap per rombel) dengan `twinKey` sama; respons 201 = penilaian rombel utama + `twins` (rombel tambahan). Tanpa `alsoClassIds` perilaku persis seperti biasa.
+         * @description Izin: `grade:input`; modul `grades`. Boleh bagi pemegang `grade:configure` atau guru yang mengampu kelas dan mapel itu, sebagai guru utama atau pengampu bersama (selain itu 403). `partLabel` (opsional) menandai bagian mapel yang dinilai; nilai akhir mapel tetap satu dari semua penilaian. Semester, kelas, mapel, dan komponen harus milik sekolah ini dan semester sama tahun ajarannya dengan kelas (400 `invalid_reference`). `maxScore` 1..1000 (bawaan 100). Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final. Ditolak 409 `component_not_in_semester` bila konfigurasi nilai semester itu sudah dibekukan dan komponennya tidak ada di salinan beku (mis. komponen yang dibuat sesudah pembekuan); semester yang belum beku menerima komponen apa pun milik sekolah. Tanda opsional: `purpose` `initial` (asesmen awal) hanya pada komponen formatif (400 `initial_requires_formative`), `summativeScope` hanya pada komponen sumatif (400 `scope_requires_summative`), `technique` dari daftar teknik. Penilaian pada komponen formatif tidak masuk nilai akhir; respons membawa `category` turunan dari komponennya. `objectiveIds` opsional mengaitkan penilaian ke tujuan pembelajaran (TP): maksimal 20 (400 `too_many_objectives`), milik mapel yang sama (400 `objective_subject_mismatch`), aktif (400 `objective_inactive`); satu skor berlaku untuk semua TP itu. `alsoClassIds` (opsional, maksimal 11; 400 `too_many_twins`/`invalid_twin_classes`) membuat penilaian kembar serentak untuk rombel lain (mapel pilihan satu guru banyak rombel): dalam SATU transaksi (semua atau tidak sama sekali) tiap rombel melewati pemeriksaan yang sama dengan pembuatan tunggal (izin `grade:input` dan pengampu PER rombel, 403; `report_final`; komponen; tanda; TP; tahun ajaran, 400 `invalid_reference`), dan rombel tanpa satu pun pengambil mapel itu ditolak 400 `twin_class_no_takers`. Tiap rombel mendapat `assessment` biasa (skor, KKM, rapor tetap per rombel) dengan `twinKey` sama; respons 201 = penilaian rombel utama + `twins` (rombel tambahan). Tanpa `alsoClassIds` perilaku persis seperti biasa.
          */
         post: {
             parameters: {
@@ -37091,6 +37397,8 @@ export interface paths {
                          * @enum {string|null}
                          */
                         technique?: "test" | "observation" | "performance" | "practice" | "product" | "project" | "portfolio" | "assignment" | "other" | null;
+                        /** @description Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer"; hanya label, nilai akhir tetap satu per mapel. Pada PUT: dihilangkan = tetap, null = kosongkan. */
+                        partLabel?: string | null;
                         /** @description Tujuan pembelajaran (TP) yang dikaitkan, maksimal 20 (400 `too_many_objectives`); harus milik mapel penilaian (400 `objective_subject_mismatch`) dan aktif (400 `objective_inactive`). Pada PUT: dihilangkan = tetap, larik = ganti himpunan. */
                         objectiveIds?: string[];
                         /** @description Hanya POST. Rombel lain yang ikut dibuatkan penilaian kembar serentak (mapel pilihan yang diajar satu guru untuk beberapa rombel). Maksimal 11 tambahan (total 12 rombel; 400 `too_many_twins`), tanpa duplikat dan tanpa `classId` (400 `invalid_twin_classes`). Dihilangkan atau kosong = perilaku biasa. */
@@ -37138,6 +37446,8 @@ export interface paths {
                             summativeScope?: "material" | "end_of_semester" | null;
                             /** @description Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat. */
                             technique?: string | null;
+                            /** @description Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer". Ada hanya bila diisi; hanya label. */
+                            partLabel?: string;
                             /** @description Tujuan pembelajaran (TP) yang dikaitkan; satu skor penilaian berlaku untuk semuanya. Kosong = tanpa kaitan. */
                             objectives: {
                                 /** Format: uuid */
@@ -37290,6 +37600,8 @@ export interface paths {
                          * @enum {string|null}
                          */
                         technique?: "test" | "observation" | "performance" | "practice" | "product" | "project" | "portfolio" | "assignment" | "other" | null;
+                        /** @description Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer"; hanya label, nilai akhir tetap satu per mapel. Pada PUT: dihilangkan = tetap, null = kosongkan. */
+                        partLabel?: string | null;
                         /** @description Tujuan pembelajaran (TP) yang dikaitkan, maksimal 20 (400 `too_many_objectives`); harus milik mapel penilaian (400 `objective_subject_mismatch`) dan aktif (400 `objective_inactive`). Pada PUT: dihilangkan = tetap, larik = ganti himpunan. */
                         objectiveIds?: string[];
                         /** @description Bawaan false (hanya penilaian ini). true menyebarkan judul, tanggal, skor maksimum, komponen, tanda, dan TP ke semua penilaian kembar; bila ada kembar yang diblokir, seluruhnya ditolak 409 `twin_blocked`. */
@@ -37337,6 +37649,8 @@ export interface paths {
                             summativeScope?: "material" | "end_of_semester" | null;
                             /** @description Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat. */
                             technique?: string | null;
+                            /** @description Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer". Ada hanya bila diisi; hanya label. */
+                            partLabel?: string;
                             /** @description Tujuan pembelajaran (TP) yang dikaitkan; satu skor penilaian berlaku untuk semuanya. Kosong = tanpa kaitan. */
                             objectives: {
                                 /** Format: uuid */
@@ -37607,6 +37921,8 @@ export interface paths {
                                 summativeScope?: "material" | "end_of_semester" | null;
                                 /** @description Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat. */
                                 technique?: string | null;
+                                /** @description Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer". Ada hanya bila diisi; hanya label. */
+                                partLabel?: string;
                                 /** @description Tujuan pembelajaran (TP) yang dikaitkan; satu skor penilaian berlaku untuk semuanya. Kosong = tanpa kaitan. */
                                 objectives: {
                                     /** Format: uuid */
@@ -38188,6 +38504,8 @@ export interface paths {
                             summativeScope?: "material" | "end_of_semester" | null;
                             /** @description Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat. */
                             technique?: string | null;
+                            /** @description Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer". Ada hanya bila diisi; hanya label. */
+                            partLabel?: string;
                             /** @description Tujuan pembelajaran (TP) yang dikaitkan; satu skor penilaian berlaku untuk semuanya. Kosong = tanpa kaitan. */
                             objectives: {
                                 /** Format: uuid */
@@ -63486,6 +63804,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/exams/participant-numbers/format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Format nomor peserta satu jenis ujian
+         * @description Izin: `exam:read`; modul `exams`. Format, lingkup, angka mulai, dan urutan tingkat efektif (`levelOrder`) beserta daftar tingkat tahun ajaran aktif (`levels`). Jenis ujian bukan milik sekolah: 400 `invalid_reference`.
+         */
+        get: {
+            parameters: {
+                query: {
+                    examTypeId: string;
+                };
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            examTypeId: string;
+                            /** @description Kosong = bawaan `{jenis}-{yy}-{urut:3}` */
+                            format: string | null;
+                            /** @enum {string} */
+                            seqScope: "class" | "school";
+                            seqStart: number;
+                            effectiveFormat: string;
+                            /** @enum {string} */
+                            effectiveScope: "class" | "school";
+                            /** @description Contoh nomor dari format efektif */
+                            example: string;
+                            /** @description Urutan tingkat efektif untuk nomor urut se-sekolah: urutan tersimpan, sisanya tingkat naik. Berlaku untuk nomor baru atau setelah reset. */
+                            levelOrder: string[];
+                            /** @description Tingkat (`class_room.level`) yang ada di tahun ajaran aktif sekolah */
+                            levels: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /**
+         * Atur format nomor peserta satu jenis ujian
+         * @description Izin: `exam:manage`; modul `exams`. Token: `{jenis}` singkatan jenis ujian, `{yy}` / `{yyyy}` tahun mulai tahun ajaran, `{kelas}` nama kelas, `{urut}` / `{urut:N}` nomor urut (N 1 sampai 9 = lebar digit dengan nol di depan). Wajib memuat `{urut}`, maks. 40 karakter, tanpa karakter kontrol; token lain: 400 `invalid_format`. `format` null = bawaan `{jenis}-{yy}-{urut:3}` (urutan se-sekolah). `levelOrder` (opsional, hanya untuk urutan se-sekolah): daftar kode tingkat unik berurutan (maks. 20, tiap item 1 sampai 20 karakter), mis. `["9","8","7"]`; tingkat yang tak tercantum di belakang menurut tingkat naik; `null` atau `[]` = bawaan (tingkat naik); dihilangkan = tidak berubah; duplikat: 400 `invalid_level_order`. `seqScope` `class` (urutan per kelas) mewajibkan `{kelas}` pada format supaya nomor tetap unik. **Hanya untuk penetapan baru**: nomor yang sudah ada tidak berubah (gunakan `POST /v1/exams/participant-numbers/reset`). Jenis ujian tidak ditemukan: 404 `not_found`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        examTypeId: string;
+                        format: string | null;
+                        /**
+                         * @default class
+                         * @enum {string}
+                         */
+                        seqScope?: "class" | "school";
+                        /** @default 1 */
+                        seqStart?: number;
+                        levelOrder?: string[] | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            examTypeId: string;
+                            /** @description Kosong = bawaan `{jenis}-{yy}-{urut:3}` */
+                            format: string | null;
+                            /** @enum {string} */
+                            seqScope: "class" | "school";
+                            seqStart: number;
+                            effectiveFormat: string;
+                            /** @enum {string} */
+                            effectiveScope: "class" | "school";
+                            /** @description Contoh nomor dari format efektif */
+                            example: string;
+                            /** @description Urutan tingkat efektif untuk nomor urut se-sekolah: urutan tersimpan, sisanya tingkat naik. Berlaku untuk nomor baru atau setelah reset. */
+                            levelOrder: string[];
+                            /** @description Tingkat (`class_room.level`) yang ada di tahun ajaran aktif sekolah */
+                            levels: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/exams/participant-numbers/summary": {
         parameters: {
             query?: never;
@@ -63568,132 +64104,6 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/exams/participant-numbers/format": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Atur format nomor peserta satu jenis ujian
-         * @description Izin: `exam:manage`; modul `exams`. Token: `{jenis}` singkatan jenis ujian, `{yy}` / `{yyyy}` tahun mulai tahun ajaran, `{kelas}` nama kelas, `{urut}` / `{urut:N}` nomor urut (N 1 sampai 9 = lebar digit dengan nol di depan). Wajib memuat `{urut}`, maks. 40 karakter, tanpa karakter kontrol; token lain: 400 `invalid_format`. `format` null = bawaan `{jenis}-{yy}-{urut:3}` (urutan se-sekolah). `seqScope` `class` (urutan per kelas) mewajibkan `{kelas}` pada format supaya nomor tetap unik. **Hanya untuk penetapan baru**: nomor yang sudah ada tidak berubah (gunakan `POST /v1/exams/participant-numbers/reset`). Jenis ujian tidak ditemukan: 404 `not_found`.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header: {
-                    /** @description Sekolah yang sedang dipakai */
-                    "x-school-id": string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        examTypeId: string;
-                        format: string | null;
-                        /**
-                         * @default class
-                         * @enum {string}
-                         */
-                        seqScope?: "class" | "school";
-                        /** @default 1 */
-                        seqStart?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** Format: uuid */
-                            examTypeId: string;
-                            /** @description Kosong = bawaan `{jenis}-{yy}-{urut:3}` */
-                            format: string | null;
-                            /** @enum {string} */
-                            seqScope: "class" | "school";
-                            seqStart: number;
-                            effectiveFormat: string;
-                            /** @enum {string} */
-                            effectiveScope: "class" | "school";
-                            /** @description Contoh nomor dari format efektif */
-                            example: string;
-                        };
-                    };
-                };
-                /** @description Default Response */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Default Response */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Default Response */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Default Response */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
         post?: never;
         delete?: never;
         options?: never;

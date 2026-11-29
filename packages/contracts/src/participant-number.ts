@@ -1,3 +1,5 @@
+import { gradeFromLevelCode } from './teaching-plan';
+
 /**
  * Format nomor peserta ujian yang dapat diatur sekolah. Token: {jenis} singkatan jenis ujian, {yy}/{yyyy} tahun mulai
  * tahun ajaran, {kelas} nama kelas, {urut} / {urut:N} nomor urut (N = lebar digit dengan nol di depan, 1 sampai 9).
@@ -61,4 +63,21 @@ export function renderParticipantNo(format: string, p: ParticipantNoParts): stri
     const width = Number(URUT.exec(name)?.[1] ?? 0);
     return String(p.seq).padStart(width, '0');
   });
+}
+
+export const PARTICIPANT_LEVEL_ORDER_MAX = 20;
+
+const levelKey = (s: string) => s.trim().toUpperCase();
+
+/** Kunci urutan satu tingkat: posisi pada `order`; tak tercantum di belakang menurut tingkat naik (kode tak dikenal paling akhir). */
+export function levelSortKey(level: string, order?: readonly string[] | null): number {
+  const at = order ? order.findIndex((o) => levelKey(o) === levelKey(level)) : -1;
+  return at >= 0 ? at : PARTICIPANT_LEVEL_ORDER_MAX + (gradeFromLevelCode(level) ?? 99);
+}
+
+/** Daftar tingkat unik terurut menurut `order` (bawaan: tingkat naik, lalu teks). */
+export function orderLevels(levels: readonly string[], order?: readonly string[] | null): string[] {
+  return [...new Set(levels.map((l) => l.trim()))].sort(
+    (a, b) => levelSortKey(a, order) - levelSortKey(b, order) || a.localeCompare(b),
+  );
 }

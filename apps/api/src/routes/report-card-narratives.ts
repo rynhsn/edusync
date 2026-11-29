@@ -15,6 +15,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { historicalRosterOf } from '../attendance-lib';
+import { teachesPair } from '../grading-access-lib';
 import { errorSchema, HttpError } from '../http-error';
 import { requireModule, requirePermission, type TenantContext } from '../identity/guards';
 import { canViewClass, reportNotAllowed } from '../report-card-access-lib';
@@ -94,7 +95,8 @@ export async function reportCardNarrativeRoutes(instance: FastifyInstance) {
   const tenant = <T>(request: { ctx?: TenantContext; server: FastifyInstance }, fn: (tx: Tx) => Promise<T>) =>
     withTenant(request.server.tenantDb, [(request.ctx as TenantContext).schoolId], fn);
 
-  async function teaches(tx: Tx, ctx: TenantContext, classId: string, subjectId: string) {
+  /** Hanya guru UTAMA (`teaching_assignment`); pengampu bersama hanya membaca (deskripsi capaian satu per mapel). */
+  async function teachesAsMain(tx: Tx, ctx: TenantContext, classId: string, subjectId: string) {
     const rows = await tx
       .select({ classId: teachingAssignment.classId })
       .from(teachingAssignment)
@@ -113,7 +115,7 @@ export async function reportCardNarrativeRoutes(instance: FastifyInstance) {
   async function canEdit(tx: Tx, ctx: TenantContext, classId: string, subjectId: string) {
     if (ctx.permissions.has('report_card:manage') || ctx.permissions.has('grade:configure')) return true;
     if (!ctx.permissions.has('grade:input')) return false;
-    return teaches(tx, ctx, classId, subjectId);
+    return teachesAsMain(tx, ctx, classId, subjectId);
   }
 
   async function requireSubject(tx: Tx, subjectId: string) {
@@ -164,7 +166,7 @@ export async function reportCardNarrativeRoutes(instance: FastifyInstance) {
         const allowed =
           (await canViewClass(tx, ctx, cls.homeroomTeacherId)) ||
           (await canEdit(tx, ctx, classId, subjectId)) ||
-          (ctx.permissions.has('grade:input') && (await teaches(tx, ctx, classId, subjectId)));
+          (ctx.permissions.has('grade:input') && (await teachesPair(tx, ctx, classId, subjectId)));
         if (!allowed) throw reportNotAllowed();
         const c = await loadClassContext(tx, sem, cls);
         const extras = await loadReportExtras(tx, c);

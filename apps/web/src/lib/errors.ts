@@ -192,6 +192,9 @@ const KNOWN = [
   'invalid_periods',
   'duplicate_entry',
   'not_subject_teacher',
+  'no_main_teacher',
+  'same_as_main',
+  'has_co_teachers',
   'superseded',
   'outcome_inactive',
   'inactive_objective',
@@ -262,6 +265,7 @@ const KNOWN = [
   'no_rooms',
   'room_full',
   'invalid_format',
+  'invalid_level_order',
 ] as const;
 
 type KnownCode = (typeof KNOWN)[number];
