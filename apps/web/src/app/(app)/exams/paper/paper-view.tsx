@@ -52,6 +52,7 @@ export function sampleSheet(school: Identity, config: ExamPaperConfig): SheetDat
       examDate: '2026-12-08',
       startTime: '07:30',
       durationMinutes: 90,
+      scheduleLabel: null,
       status: 'draft',
       shuffleQuestions: false,
       shuffleOptions: false,

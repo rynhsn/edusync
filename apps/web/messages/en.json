@@ -8009,6 +8009,8 @@
     "date": "Exam date",
     "startTime": "Start time",
     "duration": "Duration (minutes)",
+    "scheduleLabel": "Name in schedule (optional)",
+    "scheduleLabelHint": "Shown in the exam card schedule; empty = subject name. Useful when one subject is tested in parts.",
     "print": "Print",
     "paperSettings": "Exam sheet",
     "customPaper": "Custom sheet",

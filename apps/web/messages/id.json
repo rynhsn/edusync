@@ -8012,6 +8012,8 @@
     "date": "Tanggal ujian",
     "startTime": "Jam mulai",
     "duration": "Durasi (menit)",
+    "scheduleLabel": "Nama di jadwal (opsional)",
+    "scheduleLabelHint": "Tampil di jadwal kartu peserta; kosong = nama mapel. Berguna bila satu mapel diuji per bagian.",
     "print": "Cetak",
     "paperSettings": "Lembar ujian",
     "customPaper": "Lembar khusus",

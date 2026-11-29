@@ -234,6 +234,7 @@ beforeAll(async () => {
   await db.insert(exam).values({
     ...base,
     title: 'IPA',
+    scheduleLabel: 'IPA Bagian 1',
     subjectId: ipa!.id,
     classIds: [classId],
     examDate: '2026-10-06',
@@ -571,6 +572,9 @@ describe('data cetak', () => {
     });
     expect(first.schedule).toHaveLength(2);
     expect(first.subjectList[0]).toBe('Matematika: Senin, 5 Oktober 2026, 07.30 - 09.00 WIB');
+    // Label jadwal menggantikan nama mapel; tanpa label tetap nama mapel.
+    expect(first.subjectList[1]).toMatch(/^IPA Bagian 1: /);
+    expect(first.schedule.map((x: { subject: string }) => x.subject)).toEqual(['Matematika', 'IPA Bagian 1']);
     // Ujian kelas lain tidak ikut.
     expect(first.subjectList.join('|')).not.toContain('7B');
 

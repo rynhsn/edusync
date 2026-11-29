@@ -7,6 +7,16 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.9.1] - 2026-11-30
+
+### Ditambahkan
+
+- **Nama di jadwal ujian** (`scheduleLabel`, opsional, maks. 120 karakter): ujian kini punya isian "Nama di jadwal" yang tampil
+  di jadwal dan daftar mapel pada kartu peserta ujian menggantikan nama mapel. Berguna bila satu mapel diuji per bagian (mis.
+  DDPK dengan 4 ujian: Sistem Komputer, Komputer & Jaringan Dasar, dst.) agar kartu tidak mengulang nama mapel yang sama.
+  Kosong = nama mapel seperti sebelumnya. Diterima oleh `POST/PUT /v1/exams` dan dikembalikan di respons ujian; nilai dan
+  rapor tetap per mapel. Migrasi 0130 aditif (kolom `exam.schedule_label` dengan CHECK panjang).
+
 ## [0.9.0] - 2026-11-29
 
 ### Ditambahkan

@@ -4028,6 +4028,8 @@ export const exam = pgTable(
     examDate: date('exam_date'),
     startTime: text('start_time'),
     durationMinutes: integer('duration_minutes'),
+    /** Nama di jadwal kartu peserta; null = nama mapel. CHECK maks. 120 karakter di SQL 0130. */
+    scheduleLabel: text('schedule_label'),
     status: text('status', { enum: ['draft', 'ready'] })
       .notNull()
       .default('draft'),

@@ -1022,7 +1022,7 @@ export async function cardRoutes(instance: FastifyInstance) {
         const exams = await tx
           .select({
             classIds: exam.classIds,
-            subject: subject.name,
+            subject: sql<string>`coalesce(${exam.scheduleLabel}, ${subject.name})`,
             date: exam.examDate,
             start: exam.startTime,
             minutes: exam.durationMinutes,

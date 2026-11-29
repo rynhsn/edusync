@@ -8009,6 +8009,8 @@
     "date": "Tanggal ujian",
     "startTime": "Jam mimiti",
     "duration": "Lilana (menit)",
+    "scheduleLabel": "Nami dina jadwal (opsional)",
+    "scheduleLabelHint": "Muncul dina jadwal kartu pamilon; kosong = nami mapel. Mangpaat lamun hiji mapel diuji per bagian.",
     "print": "Citak",
     "paperSettings": "Lambaran ujian",
     "customPaper": "Lambaran husus",

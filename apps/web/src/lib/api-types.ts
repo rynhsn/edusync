@@ -65170,6 +65170,8 @@ export interface paths {
                             examDate: string | null;
                             startTime: string | null;
                             durationMinutes: number | null;
+                            /** @description Nama di jadwal kartu peserta; null = nama mapel */
+                            scheduleLabel: string | null;
                             /** @enum {string} */
                             status: "draft" | "ready";
                             shuffleQuestions: boolean;
@@ -65247,6 +65249,8 @@ export interface paths {
                         examDate?: string | null;
                         startTime?: string | null;
                         durationMinutes?: number | null;
+                        /** @description Nama di jadwal kartu peserta ujian; kosong = nama mapel. Berguna bila satu mapel diuji per bagian. */
+                        scheduleLabel?: string | null;
                         /**
                          * @default draft
                          * @enum {string}
@@ -65287,6 +65291,8 @@ export interface paths {
                             examDate: string | null;
                             startTime: string | null;
                             durationMinutes: number | null;
+                            /** @description Nama di jadwal kartu peserta; null = nama mapel */
+                            scheduleLabel: string | null;
                             /** @enum {string} */
                             status: "draft" | "ready";
                             shuffleQuestions: boolean;
@@ -65417,6 +65423,8 @@ export interface paths {
                             examDate: string | null;
                             startTime: string | null;
                             durationMinutes: number | null;
+                            /** @description Nama di jadwal kartu peserta; null = nama mapel */
+                            scheduleLabel: string | null;
                             /** @enum {string} */
                             status: "draft" | "ready";
                             shuffleQuestions: boolean;
@@ -65525,6 +65533,8 @@ export interface paths {
                         examDate?: string | null;
                         startTime?: string | null;
                         durationMinutes?: number | null;
+                        /** @description Nama di jadwal kartu peserta ujian; kosong = nama mapel. Berguna bila satu mapel diuji per bagian. */
+                        scheduleLabel?: string | null;
                         /**
                          * @default draft
                          * @enum {string}
@@ -65565,6 +65575,8 @@ export interface paths {
                             examDate: string | null;
                             startTime: string | null;
                             durationMinutes: number | null;
+                            /** @description Nama di jadwal kartu peserta; null = nama mapel */
+                            scheduleLabel: string | null;
                             /** @enum {string} */
                             status: "draft" | "ready";
                             shuffleQuestions: boolean;
@@ -65791,6 +65803,8 @@ export interface paths {
                             examDate: string | null;
                             startTime: string | null;
                             durationMinutes: number | null;
+                            /** @description Nama di jadwal kartu peserta; null = nama mapel */
+                            scheduleLabel: string | null;
                             /** @enum {string} */
                             status: "draft" | "ready";
                             shuffleQuestions: boolean;
@@ -65942,6 +65956,8 @@ export interface paths {
                             examDate: string | null;
                             startTime: string | null;
                             durationMinutes: number | null;
+                            /** @description Nama di jadwal kartu peserta; null = nama mapel */
+                            scheduleLabel: string | null;
                             /** @enum {string} */
                             status: "draft" | "ready";
                             shuffleQuestions: boolean;
@@ -66095,6 +66111,8 @@ export interface paths {
                             examDate: string | null;
                             startTime: string | null;
                             durationMinutes: number | null;
+                            /** @description Nama di jadwal kartu peserta; null = nama mapel */
+                            scheduleLabel: string | null;
                             /** @enum {string} */
                             status: "draft" | "ready";
                             shuffleQuestions: boolean;
@@ -66214,6 +66232,8 @@ export interface paths {
                             examDate: string | null;
                             startTime: string | null;
                             durationMinutes: number | null;
+                            /** @description Nama di jadwal kartu peserta; null = nama mapel */
+                            scheduleLabel: string | null;
                             /** @enum {string} */
                             status: "draft" | "ready";
                             shuffleQuestions: boolean;
@@ -66545,6 +66565,8 @@ export interface paths {
                                 examDate: string | null;
                                 startTime: string | null;
                                 durationMinutes: number | null;
+                                /** @description Nama di jadwal kartu peserta; null = nama mapel */
+                                scheduleLabel: string | null;
                                 /** @enum {string} */
                                 status: "draft" | "ready";
                                 shuffleQuestions: boolean;

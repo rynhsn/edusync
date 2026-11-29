@@ -30,6 +30,7 @@ export interface ExamLike {
   examDate: string | null;
   startTime: string | null;
   durationMinutes: number | null;
+  scheduleLabel?: string | null;
   status: 'draft' | 'ready';
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
@@ -47,6 +48,7 @@ interface Draft {
   examDate: string;
   startTime: string;
   durationMinutes: string;
+  scheduleLabel: string;
   status: 'draft' | 'ready';
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
@@ -118,6 +120,7 @@ export function ExamDialog({
             examDate: exam.examDate ?? '',
             startTime: exam.startTime ?? '',
             durationMinutes: exam.durationMinutes ? String(exam.durationMinutes) : '',
+            scheduleLabel: exam.scheduleLabel ?? '',
             status: exam.status,
             shuffleQuestions: exam.shuffleQuestions,
             shuffleOptions: exam.shuffleOptions,
@@ -134,6 +137,7 @@ export function ExamDialog({
             examDate: '',
             startTime: '',
             durationMinutes: '',
+            scheduleLabel: '',
             status: 'draft',
             shuffleQuestions: false,
             shuffleOptions: false,
@@ -167,6 +171,7 @@ export function ExamDialog({
         examDate: d.examDate || null,
         startTime: d.startTime || null,
         durationMinutes: d.durationMinutes ? Number(d.durationMinutes) : null,
+        scheduleLabel: d.scheduleLabel.trim() || null,
         status: d.status,
         // Acak hanya berarti untuk CBT; mode kertas selalu mati.
         shuffleQuestions: d.mode !== 'paper' && d.shuffleQuestions,
@@ -374,6 +379,18 @@ export function ExamDialog({
                 issue={validation.issue('durationMinutes')}
               />
             </div>
+          </div>
+          <div className="grid content-start gap-2 sm:col-span-2">
+            <Label htmlFor="ex-schedule-label">{t('scheduleLabel')}</Label>
+            <Input
+              id="ex-schedule-label"
+              className={TOUCH_INPUT}
+              autoComplete="off"
+              maxLength={120}
+              value={draft.scheduleLabel}
+              onChange={(e) => setDraft({ ...draft, scheduleLabel: e.target.value })}
+            />
+            <p className="text-muted-foreground text-xs">{t('scheduleLabelHint')}</p>
           </div>
           <div className="grid content-start gap-2 sm:col-span-2">
             <Label htmlFor="ex-status">{t('status')}</Label>

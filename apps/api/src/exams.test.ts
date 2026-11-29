@@ -269,6 +269,33 @@ describe('ujian', () => {
     ).toBe(400);
   });
 
+  it('scheduleLabel: dipangkas, kosong jadi null, maks 120, bisa diubah', async () => {
+    const a = await call(
+      'POST',
+      '/v1/exams',
+      adminCookie,
+      examPayload({ scheduleLabel: '  Sistem Komputer ' }),
+    );
+    expect(a.statusCode, a.body).toBe(201);
+    expect(a.json().scheduleLabel).toBe('Sistem Komputer');
+    const id = a.json().id;
+    const blank = await call('PUT', `/v1/exams/${id}`, adminCookie, examPayload({ scheduleLabel: '   ' }));
+    expect(blank.json().scheduleLabel).toBeNull();
+    const none = await call('POST', '/v1/exams', adminCookie, examPayload());
+    expect(none.json().scheduleLabel).toBeNull();
+    const put = await call('PUT', `/v1/exams/${id}`, adminCookie, examPayload({ scheduleLabel: 'Bagian 2' }));
+    expect(put.json().scheduleLabel).toBe('Bagian 2');
+    expect((await call('GET', `/v1/exams/${id}`, adminCookie)).json().scheduleLabel).toBe('Bagian 2');
+    const long = 'x'.repeat(121);
+    expect(
+      (await call('POST', '/v1/exams', adminCookie, examPayload({ scheduleLabel: long }))).statusCode,
+    ).toBe(400);
+    expect(
+      (await call('POST', '/v1/exams', adminCookie, examPayload({ scheduleLabel: 'y'.repeat(120) })))
+        .statusCode,
+    ).toBe(201);
+  });
+
   it('nama jenis ujian disalin dan tidak ikut berubah saat jenisnya diganti nama', async () => {
     const t = (
       await call('POST', '/v1/exam/types', adminCookie, {

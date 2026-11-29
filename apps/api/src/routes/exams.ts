@@ -58,6 +58,15 @@ const examBody = z.object({
   examDate: z.iso.date().nullish(),
   startTime: hhmm.nullish(),
   durationMinutes: z.number().int().min(5).max(600).nullish(),
+  scheduleLabel: z
+    .string()
+    .trim()
+    .max(120)
+    .nullish()
+    .transform((v) => v || null)
+    .describe(
+      'Nama di jadwal kartu peserta ujian; kosong = nama mapel. Berguna bila satu mapel diuji per bagian.',
+    ),
   status: z.enum(['draft', 'ready']).default('draft'),
   shuffleQuestions: z.boolean().default(false),
   shuffleOptions: z.boolean().default(false),
@@ -79,6 +88,7 @@ const examSchema = z.object({
   examDate: z.string().nullable(),
   startTime: z.string().nullable(),
   durationMinutes: z.number().int().nullable(),
+  scheduleLabel: z.string().nullable().describe('Nama di jadwal kartu peserta; null = nama mapel'),
   status: z.enum(['draft', 'ready']),
   shuffleQuestions: z.boolean(),
   shuffleOptions: z.boolean(),
@@ -136,6 +146,7 @@ async function describeExams(tx: Tx, rows: ExamRow[]) {
     examDate: r.examDate,
     startTime: r.startTime,
     durationMinutes: r.durationMinutes,
+    scheduleLabel: r.scheduleLabel,
     status: r.status,
     shuffleQuestions: r.shuffleQuestions,
     shuffleOptions: r.shuffleOptions,
@@ -336,6 +347,7 @@ export async function examRoutes(instance: FastifyInstance) {
             examDate: rest.examDate ?? null,
             startTime: rest.startTime ?? null,
             durationMinutes: rest.durationMinutes ?? null,
+            scheduleLabel: rest.scheduleLabel ?? null,
             schoolId: ctx.schoolId,
             createdBy: ctx.userId,
           })
@@ -403,6 +415,7 @@ export async function examRoutes(instance: FastifyInstance) {
             examDate: rest.examDate ?? null,
             startTime: rest.startTime ?? null,
             durationMinutes: rest.durationMinutes ?? null,
+            scheduleLabel: rest.scheduleLabel ?? null,
             updatedAt: new Date(),
           })
           .where(eq(exam.id, old.id))

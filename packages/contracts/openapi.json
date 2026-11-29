@@ -150029,6 +150029,11 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "scheduleLabel": {
+                        "nullable": true,
+                        "description": "Nama di jadwal kartu peserta; null = nama mapel",
+                        "type": "string"
+                      },
                       "status": {
                         "type": "string",
                         "enum": [
@@ -150076,6 +150081,7 @@
                       "examDate",
                       "startTime",
                       "durationMinutes",
+                      "scheduleLabel",
                       "status",
                       "shuffleQuestions",
                       "shuffleOptions",
@@ -150226,6 +150232,12 @@
                     "minimum": 5,
                     "maximum": 600
                   },
+                  "scheduleLabel": {
+                    "description": "Nama di jadwal kartu peserta ujian; kosong = nama mapel. Berguna bila satu mapel diuji per bagian.",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
                   "status": {
                     "default": "draft",
                     "type": "string",
@@ -150345,6 +150357,11 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "scheduleLabel": {
+                      "nullable": true,
+                      "description": "Nama di jadwal kartu peserta; null = nama mapel",
+                      "type": "string"
                     },
                     "status": {
                       "type": "string",
@@ -150466,6 +150483,7 @@
                     "examDate",
                     "startTime",
                     "durationMinutes",
+                    "scheduleLabel",
                     "status",
                     "shuffleQuestions",
                     "shuffleOptions",
@@ -150689,6 +150707,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "scheduleLabel": {
+                      "nullable": true,
+                      "description": "Nama di jadwal kartu peserta; null = nama mapel",
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -150809,6 +150832,7 @@
                     "examDate",
                     "startTime",
                     "durationMinutes",
+                    "scheduleLabel",
                     "status",
                     "shuffleQuestions",
                     "shuffleOptions",
@@ -150991,6 +151015,12 @@
                     "minimum": 5,
                     "maximum": 600
                   },
+                  "scheduleLabel": {
+                    "description": "Nama di jadwal kartu peserta ujian; kosong = nama mapel. Berguna bila satu mapel diuji per bagian.",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
                   "status": {
                     "default": "draft",
                     "type": "string",
@@ -151121,6 +151151,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "scheduleLabel": {
+                      "nullable": true,
+                      "description": "Nama di jadwal kartu peserta; null = nama mapel",
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -151241,6 +151276,7 @@
                     "examDate",
                     "startTime",
                     "durationMinutes",
+                    "scheduleLabel",
                     "status",
                     "shuffleQuestions",
                     "shuffleOptions",
@@ -151671,6 +151707,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "scheduleLabel": {
+                      "nullable": true,
+                      "description": "Nama di jadwal kartu peserta; null = nama mapel",
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -151791,6 +151832,7 @@
                     "examDate",
                     "startTime",
                     "durationMinutes",
+                    "scheduleLabel",
                     "status",
                     "shuffleQuestions",
                     "shuffleOptions",
@@ -152070,6 +152112,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "scheduleLabel": {
+                      "nullable": true,
+                      "description": "Nama di jadwal kartu peserta; null = nama mapel",
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -152190,6 +152237,7 @@
                     "examDate",
                     "startTime",
                     "durationMinutes",
+                    "scheduleLabel",
                     "status",
                     "shuffleQuestions",
                     "shuffleOptions",
@@ -152475,6 +152523,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "scheduleLabel": {
+                      "nullable": true,
+                      "description": "Nama di jadwal kartu peserta; null = nama mapel",
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -152595,6 +152648,7 @@
                     "examDate",
                     "startTime",
                     "durationMinutes",
+                    "scheduleLabel",
                     "status",
                     "shuffleQuestions",
                     "shuffleOptions",
@@ -152826,6 +152880,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "scheduleLabel": {
+                      "nullable": true,
+                      "description": "Nama di jadwal kartu peserta; null = nama mapel",
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -152946,6 +153005,7 @@
                     "examDate",
                     "startTime",
                     "durationMinutes",
+                    "scheduleLabel",
                     "status",
                     "shuffleQuestions",
                     "shuffleOptions",
@@ -153859,6 +153919,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "scheduleLabel": {
+                          "nullable": true,
+                          "description": "Nama di jadwal kartu peserta; null = nama mapel",
+                          "type": "string"
+                        },
                         "status": {
                           "type": "string",
                           "enum": [
@@ -153979,6 +154044,7 @@
                         "examDate",
                         "startTime",
                         "durationMinutes",
+                        "scheduleLabel",
                         "status",
                         "shuffleQuestions",
                         "shuffleOptions",
