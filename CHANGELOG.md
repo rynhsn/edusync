@@ -7,7 +7,7 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
-## [Unreleased]
+## [0.10.0] - 2026-11-30
 
 ### Ditambahkan
 
@@ -17,8 +17,8 @@ Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya men
   nilai akhir dan KKM = rata-rata berbobot JP mingguan (rata-rata biasa bila ada anggota tanpa JP), predikat dihitung ulang.
   Mapel, guru, penilaian, nilai, dan jadwal tetap terpisah. Kosong = baris sendiri seperti sebelumnya. Diterima oleh
   `PUT /v1/academic-years/{id}/curriculum/allocations` (dihilangkan = nilai tersimpan) dan dikembalikan oleh GET-nya. Migrasi
-  0131 aditif (kolom `curriculum_subject_allocation.report_group` dengan CHECK panjang). Batasan: kelulusan
-  (`school_exam_score`) dan narasi TP per anggota tetap per mapel asli.
+  0131 aditif (kolom `curriculum_subject_allocation.report_group` dengan CHECK panjang). Deskripsi capaian TP tiap anggota
+  disatukan ("Anggota: narasi"). Batasan: nilai ujian sekolah untuk kelulusan (`school_exam_score`) tetap per mapel asli.
 
 ## [0.9.1] - 2026-11-30
 
