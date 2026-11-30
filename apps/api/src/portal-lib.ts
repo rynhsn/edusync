@@ -62,6 +62,7 @@ import { assessedSubjects, computeGrades, notCountedComponentIds } from './gradi
 import { HttpError } from './http-error';
 import type { TenantContext } from './identity/guards';
 import { documentSummary } from './report-card-lib';
+import { applyReportGroups, loadReportGroups } from './report-group-lib';
 import { withResponses } from './report-response-lib';
 import { takersOf, takes } from './subject-roster-lib';
 
@@ -455,11 +456,21 @@ export async function gradesFor(tx: Tx, studentId: string, sem: typeof semester.
   // tetap dihitung dari konfigurasi efektif (salinan beku bila ada).
   const snapshot = await finalSubjectRowsForStudent(tx, studentId, sem.id);
   const counted = components.filter(componentCounts);
-  const rows = subjects.map((sub) => {
-    const g = grades.get(sub.id)?.get(studentId);
+  // Mapel gabungan rapor: satu baris per label (rincian komponen dan umpan balik formatif tetap per mapel asli).
+  const [cls] = await tx.select().from(classRoom).where(eq(classRoom.id, enr.classId));
+  const merged = applyReportGroups(cls ? await loadReportGroups(tx, cls) : new Map(), {
+    subjects,
+    grades,
+    takers,
+    studentIds: [studentId],
+    kkmOf,
+    settings,
+  });
+  const rows = merged.subjects.map((sub) => {
+    const g = merged.grades.get(sub.id)?.get(studentId);
     const snap = snapshot?.find((r) => r.subjectId === sub.id);
     const final = snap ? snap.final : (g?.final ?? null);
-    const kkm = snap ? snap.kkm : kkmOf(sub.id);
+    const kkm = snap ? snap.kkm : merged.kkmOf(sub.id);
     return {
       subjectId: sub.id,
       name: sub.name,

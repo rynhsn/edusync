@@ -55,6 +55,8 @@ Siapkan jam pelajaran beserta waktu mulai dan selesai. Di **Jadwal pelajaran**, 
 3. Jika menggunakan ujian, siapkan butir melalui **Bank soal** dan susun **Ujian**. Untuk ujian kertas, periksa urutan soal dan lembar jawaban sebelum mencetak untuk seluruh peserta. Untuk CBT, siswa masuk menggunakan akun masing-masing.
 4. Di **Rapor**, periksa identitas, periode, dan hasil siswa sebelum mencetak PDF. Untuk kegiatan tambahan, gunakan **Ekstrakurikuler**, **Tahfidz**, atau **Ibadah harian** sesuai layanan sekolah.
 
+**Mapel gabungan rapor.** Di **Kurikulum > Struktur**, isi kolom **Gabung di rapor** dengan label yang sama pada beberapa mapel di tingkat dan program yang sama (mis. "Dasar-Dasar Teknik Jaringan Komputer dan Telekomunikasi"). Di rapor, leger, transkrip, dan portal mapel itu tampil satu baris bernama label dengan nilai rata-rata berbobot JP mingguan; guru, penilaian, dan jadwal tetap per mapel. Kosongkan kolom agar mapel tampil sendiri.
+
 ## Layanan sekolah
 
 | Pekerjaan              | Alur dari awal sampai pemeriksaan hasil                                                                                                                                                                                                                                             |

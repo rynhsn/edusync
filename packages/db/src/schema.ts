@@ -1276,10 +1276,16 @@ export const curriculumSubjectAllocation = pgTable(
     /** Durasi dalam minggu (mis. PKL). */
     weeks: integer('weeks'),
     note: text('note'),
+    /** Label gabungan di rapor/leger/transkrip; mapel dengan label sama (tingkat+program sama) jadi satu baris. */
+    reportGroup: text('report_group'),
     createdAt: createdAt(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    check(
+      'curriculum_allocation_report_group_ck',
+      sql`${t.reportGroup} is null or char_length(${t.reportGroup}) between 1 and 80`,
+    ),
     index('curriculum_allocation_year_idx').on(t.schoolId, t.academicYearId),
     check('curriculum_allocation_weekly_ck', sql`${t.weeklyPeriods} is null or ${t.weeklyPeriods} >= 0`),
     check('curriculum_allocation_yearly_ck', sql`${t.yearlyPeriods} is null or ${t.yearlyPeriods} >= 0`),

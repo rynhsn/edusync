@@ -16,6 +16,8 @@ export interface PeriodDraft {
   yearly: string;
   cocurricular: string;
   weeks: string;
+  /** Label gabungan di rapor ('' = baris sendiri). */
+  reportGroup: string;
 }
 
 export interface AllocationRow {
@@ -25,6 +27,7 @@ export interface AllocationRow {
   cocurricularYearlyPeriods?: number | null;
   weeks?: number | null;
   note: string | null;
+  reportGroup?: string | null;
 }
 
 export interface AllocationItem {
@@ -36,6 +39,7 @@ export interface AllocationItem {
   cocurricularYearlyPeriods: number | null;
   weeks: number | null;
   note: string | null;
+  reportGroup: string | null;
 }
 
 /** Teks isian menjadi JP: '' menjadi null, bilangan bulat 0..9999 menjadi angka, selain itu 'invalid'. */
@@ -61,6 +65,7 @@ export function effectiveDraft(
     yearly: edit?.yearly ?? periodsToText(saved?.yearlyPeriods),
     cocurricular: edit?.cocurricular ?? periodsToText(saved?.cocurricularYearlyPeriods),
     weeks: edit?.weeks ?? periodsToText(saved?.weeks),
+    reportGroup: edit?.reportGroup ?? saved?.reportGroup ?? '',
   };
 }
 
@@ -95,22 +100,33 @@ export function diffAllocations(
       invalid.push(subjectId);
       continue;
     }
+    const reportGroup = draft.reportGroup.trim() || null;
     const before = {
       weekly: prev?.weeklyPeriods ?? null,
       yearly: prev?.yearlyPeriods ?? null,
       cocurricular: prev?.cocurricularYearlyPeriods ?? null,
       weeks: prev?.weeks ?? null,
+      reportGroup: prev?.reportGroup ?? null,
     };
     if (
       weekly === before.weekly &&
       yearly === before.yearly &&
       cocurricular === before.cocurricular &&
-      weeks === before.weeks
+      weeks === before.weeks &&
+      reportGroup === before.reportGroup
     ) {
       continue;
     }
     // Tidak ada baris tersimpan dan tetap kosong: tidak ada yang dihapus atau dibuat.
-    if (!prev && weekly === null && yearly === null && cocurricular === null && weeks === null) continue;
+    if (
+      !prev &&
+      weekly === null &&
+      yearly === null &&
+      cocurricular === null &&
+      weeks === null &&
+      !reportGroup
+    )
+      continue;
     items.push({
       levelCode,
       programId,
@@ -120,6 +136,7 @@ export function diffAllocations(
       cocurricularYearlyPeriods: cocurricular,
       weeks,
       note: prev?.note ?? null,
+      reportGroup,
     });
   }
   return { items, invalid };

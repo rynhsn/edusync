@@ -65,6 +65,7 @@ import { assessedSubjects, computeGrades, notCountedComponentIds, type StudentGr
 import { HttpError } from './http-error';
 import { pklThresholds, pklWeights } from './pkl-lib';
 import { principalSigner } from './principal-lib';
+import { applyReportGroups, loadReportGroups } from './report-group-lib';
 import { isNarrativeStale, loadObjectiveNarratives, type ObjectiveNarratives } from './report-narrative-lib';
 import { semesterRosterOf } from './student-mobility-lib';
 import { type SubjectTakers, takersOf, takes } from './subject-roster-lib';
@@ -206,6 +207,8 @@ export interface ClassContext {
   /** Rata-rata nilai akhir mapel tiap siswa (null bila belum ada nilai). */
   averages: Map<string, number | null>;
   ranks: Map<string, { position: number; of: number }>;
+  /** Mapel gabungan rapor: id wakil -> mapel anggota (urut tampil); kosong bila tidak ada gabungan. */
+  reportMembers?: Map<string, { id: string; name: string }[]>;
 }
 
 /**
@@ -395,7 +398,7 @@ export async function loadClassContext(
   const studentIds = [...new Set([...roster.map((s) => s.id), ...extraStudentIds])];
   // PKL (5.4): periode yang ditautkan ke semester ini menambah mapel PKL; tanpa tautan hasilnya null dan semua di bawah identik.
   const pkl = sch?.hasPkl ? await loadInternship(tx, sem.id, studentIds) : null;
-  const subjects = pkl
+  const rawSubjects = pkl
     ? [...assessed, ...pkl.subjects.filter((p) => !assessed.some((a) => a.id === p.id))].sort((a, b) =>
         a.name.localeCompare(b.name),
       )
@@ -404,12 +407,12 @@ export async function loadClassContext(
   const choice = await takersOf(tx, {
     classId: cls.id,
     semesterId: sem.id,
-    subjectIds: subjects.map((s) => s.id),
+    subjectIds: rawSubjects.map((s) => s.id),
     academicYearId: cls.academicYearId,
   });
   // Pengambil mapel PKL ditentukan penempatan (A2: `takers` boleh ditambah; mapel tanpa entri = semua murid). Menggantikan penanda
   // pilihan bila mapel PKL juga ditandai pilihan di rombel ini.
-  const takers: SubjectTakers | null = pkl ? new Map([...(choice ?? []), ...pkl.takers]) : choice;
+  const rawTakers: SubjectTakers | null = pkl ? new Map([...(choice ?? []), ...pkl.takers]) : choice;
   const grades = await computeGrades(tx, {
     semesterId: sem.id,
     classId: cls.id,
@@ -417,7 +420,7 @@ export async function loadClassContext(
     studentIds,
     components,
     settings,
-    takers,
+    takers: rawTakers,
     // Nilai efektif remedial menurut kebijakan semester (undefined = record_only: tanpa kueri tambahan, hasil identik).
     remedial: await remedialContextFor(tx, cfg, { classId: cls.id, subjectIds: assessed.map((s) => s.id) }),
   });
@@ -428,6 +431,26 @@ export async function loadClassContext(
       grades.set(subjectId, existing);
     }
   }
+  const rawKkmOf = await kkmResolver(tx, {
+    levelCode: cls.level,
+    programId: cls.programId,
+    subjectIds: rawSubjects.map((s) => s.id),
+  });
+  // Mapel gabungan rapor: satu baris per label sebelum rata-rata, peringkat, dokumen, snapshot, dan leger dihitung.
+  const {
+    subjects,
+    grades: mergedGrades,
+    takers,
+    kkmOf,
+    repOf,
+  } = applyReportGroups(await loadReportGroups(tx, cls), {
+    subjects: rawSubjects,
+    grades,
+    takers: rawTakers,
+    studentIds,
+    kkmOf: rawKkmOf,
+    settings,
+  });
   const vocational = sch?.reportGrouped
     ? await loadVocationalReport(
         tx,
@@ -435,20 +458,20 @@ export async function loadClassContext(
         subjects.map((s) => s.id),
       )
     : null;
-  const kkmOf = await kkmResolver(tx, {
-    levelCode: cls.level,
-    programId: cls.programId,
-    subjectIds: subjects.map((s) => s.id),
-  });
   const averages = new Map(
     studentIds.map((id) => [
       id,
       averageOfFinals(
-        subjectsOf({ subjects, takers }, id).map((sub) => grades.get(sub.id)?.get(id)?.final ?? null),
+        subjectsOf({ subjects, takers }, id).map((sub) => mergedGrades.get(sub.id)?.get(id)?.final ?? null),
       ),
     ]),
   );
   const ranks = rankPositions(roster.map((s) => ({ id: s.id, average: averages.get(s.id) ?? null })));
+  const reportMembers = new Map<string, { id: string; name: string }[]>();
+  for (const s of rawSubjects) {
+    const rep = repOf.get(s.id);
+    if (rep) reportMembers.set(rep, [...(reportMembers.get(rep) ?? []), s]);
+  }
 
   let homeroomTeacher: ClassContext['homeroomTeacher'] = null;
   if (cls.homeroomTeacherId) {
@@ -474,10 +497,11 @@ export async function loadClassContext(
     subjects,
     takers,
     roster,
-    grades,
+    grades: mergedGrades,
     homeroomTeacher,
     averages,
     ranks,
+    reportMembers,
   };
 }
 
@@ -537,7 +561,10 @@ export interface ReportExtras {
 /** `extraStudentIds`: siswa di luar roster (mis. pindah) yang dokumennya ikut dibuat. */
 export async function loadReportExtras(
   tx: Tx,
-  c: Pick<ClassContext, 'sem' | 'cls' | 'subjects' | 'takers' | 'roster' | 'reportSettings' | 'cfg'>,
+  c: Pick<
+    ClassContext,
+    'sem' | 'cls' | 'subjects' | 'takers' | 'roster' | 'reportSettings' | 'cfg' | 'reportMembers'
+  >,
   extraStudentIds: string[] = [],
 ): Promise<ReportExtras> {
   const [[level], rows] = await Promise.all([
@@ -569,7 +596,32 @@ export async function loadReportExtras(
     narrativeHashes.set(r.studentId, h);
   }
   const studentIds = [...new Set([...c.roster.map((s) => s.id), ...extraStudentIds])];
-  const objectives = await loadObjectiveNarratives(tx, c, studentIds, c.reportSettings);
+  const members = c.reportMembers ?? new Map<string, { id: string; name: string }[]>();
+  // Mapel gabungan: narasi TP dihitung per anggota lalu disatukan di bawah id wakil ("Anggota: narasi").
+  const narrativeSubjects = c.subjects.flatMap((s) => members.get(s.id) ?? [s]);
+  const objectives = await loadObjectiveNarratives(
+    tx,
+    { ...c, subjects: narrativeSubjects },
+    studentIds,
+    c.reportSettings,
+  );
+  for (const [rep, subs] of members) {
+    for (const byStudent of objectives.values()) {
+      const parts = subs.flatMap((s) => {
+        const n = byStudent.get(s.id);
+        return n ? [{ name: s.name, n }] : [];
+      });
+      for (const s of subs) byStudent.delete(s.id);
+      if (parts.length === 0) continue;
+      byStudent.set(rep, {
+        text: parts.map((p) => `${p.name}: ${p.n.text}`).join(' '),
+        assessed: parts.reduce((a, p) => a + p.n.assessed, 0),
+        achieved: parts.reduce((a, p) => a + p.n.achieved, 0),
+        high: parts.flatMap((p) => p.n.high),
+        low: parts.flatMap((p) => p.n.low),
+      });
+    }
+  }
   return {
     reportMode: level?.mode === 'descriptive' ? 'descriptive' : null,
     narratives,

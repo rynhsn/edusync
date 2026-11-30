@@ -69854,6 +69854,8 @@ export interface paths {
                                 /** @description Durasi dalam minggu (mis. PKL) */
                                 weeks?: number | null;
                                 note: string | null;
+                                /** @description Label gabungan di rapor; null = baris sendiri */
+                                reportGroup: string | null;
                             }[];
                         };
                     };
@@ -69932,6 +69934,8 @@ export interface paths {
                             cocurricularYearlyPeriods?: number | null;
                             weeks?: number | null;
                             note?: string | null;
+                            /** @description Label gabungan di rapor/leger/transkrip; kosong = baris sendiri; dihilangkan = nilai tersimpan */
+                            reportGroup?: string | null;
                         }[];
                     };
                 };

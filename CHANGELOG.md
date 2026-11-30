@@ -7,6 +7,19 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [Unreleased]
+
+### Ditambahkan
+
+- **Mapel gabungan rapor** (`reportGroup`, opsional, maks. 80 karakter): pada struktur kurikulum (alokasi JP) beberapa mapel di
+  tahun, tingkat, dan program yang sama dapat diberi label sama (mis. "Dasar-Dasar Teknik Jaringan Komputer dan
+  Telekomunikasi"). Di rapor, leger, transkrip, rekap kelas, dan portal mapel itu tampil sebagai SATU baris bernama label:
+  nilai akhir dan KKM = rata-rata berbobot JP mingguan (rata-rata biasa bila ada anggota tanpa JP), predikat dihitung ulang.
+  Mapel, guru, penilaian, nilai, dan jadwal tetap terpisah. Kosong = baris sendiri seperti sebelumnya. Diterima oleh
+  `PUT /v1/academic-years/{id}/curriculum/allocations` (dihilangkan = nilai tersimpan) dan dikembalikan oleh GET-nya. Migrasi
+  0131 aditif (kolom `curriculum_subject_allocation.report_group` dengan CHECK panjang). Batasan: kelulusan
+  (`school_exam_score`) dan narasi TP per anggota tetap per mapel asli.
+
 ## [0.9.1] - 2026-11-30
 
 ### Ditambahkan

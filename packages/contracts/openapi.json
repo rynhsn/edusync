@@ -160959,6 +160959,11 @@
                           "note": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "reportGroup": {
+                            "nullable": true,
+                            "description": "Label gabungan di rapor; null = baris sendiri",
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -160970,7 +160975,8 @@
                           "subjectName",
                           "weeklyPeriods",
                           "yearlyPeriods",
-                          "note"
+                          "note",
+                          "reportGroup"
                         ],
                         "additionalProperties": false
                       }
@@ -161145,6 +161151,12 @@
                           "nullable": true,
                           "type": "string",
                           "maxLength": 500
+                        },
+                        "reportGroup": {
+                          "description": "Label gabungan di rapor/leger/transkrip; kosong = baris sendiri; dihilangkan = nilai tersimpan",
+                          "nullable": true,
+                          "type": "string",
+                          "maxLength": 80
                         }
                       },
                       "required": [

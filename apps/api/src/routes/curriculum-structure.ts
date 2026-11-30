@@ -62,6 +62,7 @@ const allocationOut = z.object({
   cocurricularYearlyPeriods: z.number().int().nullable().optional().describe('JP kokurikuler tahunan'),
   weeks: z.number().int().nullable().optional().describe('Durasi dalam minggu (mis. PKL)'),
   note: z.string().nullable(),
+  reportGroup: z.string().nullable().describe('Label gabungan di rapor; null = baris sendiri'),
 });
 
 const allocationsBody = z.object({
@@ -76,6 +77,16 @@ const allocationsBody = z.object({
         cocurricularYearlyPeriods: periods,
         weeks: periods,
         note: z.string().trim().max(500).nullable().optional(),
+        reportGroup: z
+          .string()
+          .trim()
+          .max(80)
+          .nullable()
+          .optional()
+          .transform((v) => (v === undefined ? undefined : v || null))
+          .describe(
+            'Label gabungan di rapor/leger/transkrip; kosong = baris sendiri; dihilangkan = nilai tersimpan',
+          ),
       }),
     )
     .max(MAX_ITEMS),
@@ -139,6 +150,7 @@ export async function copyCurriculumStructure(
       cocurricularYearlyPeriods: a.cocurricularYearlyPeriods,
       weeks: a.weeks,
       note: a.note,
+      reportGroup: a.reportGroup,
     }));
 
   const srcVer = await tx
@@ -234,6 +246,7 @@ export async function curriculumStructureRoutes(instance: FastifyInstance) {
             cocurricularYearlyPeriods: curriculumSubjectAllocation.cocurricularYearlyPeriods,
             weeks: curriculumSubjectAllocation.weeks,
             note: curriculumSubjectAllocation.note,
+            reportGroup: curriculumSubjectAllocation.reportGroup,
           })
           .from(curriculumSubjectAllocation)
           .innerJoin(subject, eq(subject.id, curriculumSubjectAllocation.subjectId))
@@ -346,6 +359,7 @@ export async function curriculumStructureRoutes(instance: FastifyInstance) {
                 ? (prev?.cocurricularYearlyPeriods ?? null)
                 : i.cocurricularYearlyPeriods;
             const weeks = i.weeks === undefined ? (prev?.weeks ?? null) : i.weeks;
+            const reportGroup = i.reportGroup === undefined ? (prev?.reportGroup ?? null) : i.reportGroup;
             if (weekly === null && yearly === null && cocurricular === null && weeks === null) {
               if (rowId) {
                 await tx.delete(curriculumSubjectAllocation).where(eq(curriculumSubjectAllocation.id, rowId));
@@ -359,6 +373,7 @@ export async function curriculumStructureRoutes(instance: FastifyInstance) {
               cocurricularYearlyPeriods: cocurricular,
               weeks,
               note: i.note ?? null,
+              reportGroup,
               updatedAt: new Date(),
             };
             if (rowId) {

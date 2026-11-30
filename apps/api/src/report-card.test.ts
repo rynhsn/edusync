@@ -4,6 +4,7 @@ import {
   assessment,
   assignRoles,
   classRoom,
+  curriculumSubjectAllocation,
   dailyAttendance,
   enrollment,
   entitlement,
@@ -366,6 +367,7 @@ afterAll(async () => {
       'assessment',
       'grade_component',
       'grading_setting',
+      'curriculum_subject_allocation',
       'teaching_assignment',
       'enrollment',
       'class_room',
@@ -1241,5 +1243,39 @@ describe('lintas sekolah', () => {
     expect(own).toEqual([expect.objectContaining({ name: 'Siswa Lain', status: 'draft', subjectsTotal: 0 })]);
     // Rapor final sekolah ini tidak berubah oleh semua percobaan di atas.
     expect((await call('GET', docUrl(ids.ani), adminCookie)).json().status).toBe('final');
+  });
+});
+
+describe('mapel gabungan rapor', () => {
+  it('dua mapel berlabel sama menjadi satu baris bernilai rata-rata berbobot JP', async () => {
+    const db = app.platformDb;
+    const [cls] = await db.select().from(classRoom).where(eq(classRoom.id, ids.class7A));
+    await db.insert(curriculumSubjectAllocation).values([
+      {
+        schoolId,
+        academicYearId: cls!.academicYearId,
+        levelCode: '7',
+        subjectId: ids.mat,
+        weeklyPeriods: 2,
+        reportGroup: 'Dasar Sains',
+      },
+      {
+        schoolId,
+        academicYearId: cls!.academicYearId,
+        levelCode: '7',
+        subjectId: ids.ipa,
+        weeklyPeriods: 6,
+        reportGroup: 'Dasar Sains',
+      },
+    ]);
+    // Rapor kelas ini sudah final oleh tes sebelumnya; buka kembali agar dokumen dihitung hidup.
+    await call('POST', '/v1/report-cards/reopen', adminCookie, {
+      semesterId: ids.semester,
+      classId: ids.class7A,
+    });
+    const doc = (await call('GET', docUrl(ids.ani), adminCookie)).json();
+    // Matematika 85 (JP 2) dan IPA 95 (JP 6): (2*85 + 6*95) / 8 = 92.5, predikat A.
+    expect(doc.subjects).toHaveLength(1);
+    expect(doc.subjects[0]).toMatchObject({ name: 'Dasar Sains', final: 92.5, predicate: 'A' });
   });
 });

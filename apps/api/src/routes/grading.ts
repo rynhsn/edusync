@@ -83,6 +83,7 @@ import {
   objectivesOfAssessments,
   replaceAssessmentObjectives,
 } from '../objective-achievement-lib';
+import { applyReportGroups, loadReportGroups } from '../report-group-lib';
 import { assertClassReportNotFinal, assertStudentsReportNotFinal } from '../report-lock-lib';
 import {
   assertStudentsTakeSubject,
@@ -1909,7 +1910,15 @@ export async function gradingRoutes(instance: FastifyInstance) {
       return tenant(request, async (tx) => {
         const [sem] = await tx.select({ id: semester.id }).from(semester).where(eq(semester.id, semesterId));
         if (!sem) throw invalidRef('Semester tidak ditemukan.');
-        const [cls] = await tx.select({ id: classRoom.id }).from(classRoom).where(eq(classRoom.id, classId));
+        const [cls] = await tx
+          .select({
+            id: classRoom.id,
+            academicYearId: classRoom.academicYearId,
+            level: classRoom.level,
+            programId: classRoom.programId,
+          })
+          .from(classRoom)
+          .where(eq(classRoom.id, classId));
         if (!cls) throw invalidRef('Kelas tidak ditemukan.');
         if (!isWide(ctx) && !(await myAssignments(tx, ctx)).some((a) => a.classId === classId)) {
           throw notAllowed();
@@ -1924,7 +1933,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
           .from(assessment)
           .where(and(eq(assessment.semesterId, semesterId), eq(assessment.classId, classId)));
         const subjectIds = [...new Set([...taught, ...assessed].map((s) => s.subjectId))];
-        const subjects = subjectIds.length
+        const rawSubjects = subjectIds.length
           ? await tx
               .select({ id: subject.id, name: subject.name })
               .from(subject)
@@ -1935,16 +1944,25 @@ export async function gradingRoutes(instance: FastifyInstance) {
         const cfg = await loadGradingConfig(tx, semesterId);
         const { settings, components } = cfg;
         const { rows } = await historicalRosterOf(tx, classId);
-        const takers = await takersOf(tx, { classId, semesterId, subjectIds: subjects.map((s) => s.id) });
-        const grades = await computeGrades(tx, {
+        const takers = await takersOf(tx, { classId, semesterId, subjectIds: rawSubjects.map((s) => s.id) });
+        const rawGrades = await computeGrades(tx, {
           semesterId,
           classId,
-          subjectIds: subjects.map((s) => s.id),
+          subjectIds: rawSubjects.map((s) => s.id),
           studentIds: rows.map((s) => s.id),
           components,
           settings,
           takers,
-          remedial: await remedialContextFor(tx, cfg, { classId, subjectIds: subjects.map((s) => s.id) }),
+          remedial: await remedialContextFor(tx, cfg, { classId, subjectIds: rawSubjects.map((s) => s.id) }),
+        });
+        // Mapel gabungan rapor: satu kolom per label, sama dengan rapor dan leger.
+        const { subjects, grades } = applyReportGroups(await loadReportGroups(tx, cls), {
+          subjects: rawSubjects,
+          grades: rawGrades,
+          takers,
+          studentIds: rows.map((s) => s.id),
+          kkmOf: () => settings.kkm,
+          settings,
         });
         const snapshots = await finalSubjectRows(tx, semesterId, classId);
         const students = rows.map((s) => {

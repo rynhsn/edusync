@@ -93,6 +93,7 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
       cocurricularYearlyPeriods: a.cocurricularYearlyPeriods ?? null,
       weeks: a.weeks ?? null,
       note: a.note,
+      reportGroup: a.reportGroup ?? null,
     }));
   const savedBySubject = new Map(saved.map((r) => [r.subjectId, r]));
 
@@ -294,6 +295,7 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
                 <TableHead className="w-32">{t('colYearly')}</TableHead>
                 <TableHead className="w-32">{t('colCocurricular')}</TableHead>
                 <TableHead className="w-28">{t('colWeeks')}</TableHead>
+                <TableHead className="w-48">{t('colReportGroup')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -390,11 +392,31 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
                         </span>
                       )}
                     </TableCell>
+                    <TableCell className="max-lg:col-span-2 max-lg:mt-1 max-lg:p-0">
+                      <span className="text-muted-foreground mb-1 block text-xs lg:hidden">
+                        {t('colReportGroup')}
+                      </span>
+                      <Input
+                        list="report-group-labels"
+                        maxLength={80}
+                        className="w-48 max-lg:w-full"
+                        aria-label={t('reportGroupFor', { name: s.name })}
+                        readOnly={!canWrite}
+                        value={d.reportGroup}
+                        onChange={(e) => setField(s.id, 'reportGroup', e.target.value)}
+                      />
+                    </TableCell>
                   </TableRow>
                 );
               })}
             </TableBody>
           </Table>
+          <datalist id="report-group-labels">
+            {[...new Set(saved.flatMap((r) => (r.reportGroup ? [r.reportGroup] : [])))].map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+          <p className="text-muted-foreground border-t p-3 text-xs">{t('reportGroupHint')}</p>
         </div>
       )}
 

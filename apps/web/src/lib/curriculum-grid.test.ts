@@ -25,6 +25,7 @@ const item = (over: Record<string, unknown>) => ({
   cocurricularYearlyPeriods: null,
   weeks: null,
   note: null,
+  reportGroup: null,
   ...over,
 });
 
