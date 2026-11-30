@@ -585,7 +585,7 @@ export const EXAM_DOCS: DocArticle[] = [
           },
           {
             heading: 'Mengisi nilai dari lembar kertas',
-            body: 'Setelah murid mengerjakan di kertas, guru mengisi hasilnya di halaman Input nilai. Tabelnya berisi satu baris per murid dan satu kolom per soal. Pilihan ganda dinilai otomatis dari huruf jawaban; esai diberi skor oleh guru. Murid yang sudah lulus tetap tampil pada ujian tahun lampau, tetapi hanya untuk dilihat dan tidak dapat diubah.',
+            body: 'Setelah murid mengerjakan di kertas, guru mengisi hasilnya di halaman Input nilai. Ketuk nama murid, lalu ketuk huruf jawabannya per soal (ketuk lagi untuk mengosongkan); di layar lebar daftar murid ada di kiri dan isiannya di kanan. Lembar (tabel, soal dibagi per 10) tersedia untuk isian massal di layar lebar. Perubahan tersimpan otomatis. Pilihan ganda dinilai otomatis dari huruf jawaban; esai diberi skor oleh guru. Murid yang sudah lulus tetap tampil pada ujian tahun lampau, tetapi hanya untuk dilihat dan tidak dapat diubah.',
             steps: [
               'Buka ujian, lalu klik Input nilai.',
               'Pada soal pilihan ganda, ketik satu huruf jawaban murid. Kotak hijau berarti benar dan merah berarti salah.',
@@ -602,7 +602,7 @@ export const EXAM_DOCS: DocArticle[] = [
             heading: 'Mengirim nilai ke buku nilai',
             body: 'Nilai ujian dikirim ke menu Penilaian sebagai satu penilaian untuk tiap kelas peserta. Nilainya berskala 100, yaitu jumlah skor dibagi total poin lalu dikali 100, dengan dua angka di belakang koma. Murid yang tidak hadir diberi nilai kosong. Murid yang tidak punya data tidak diubah.',
             steps: [
-              'Simpan dulu semua perubahan di halaman Input nilai.',
+              'Tunggu sampai status di Input nilai menunjukkan Tersimpan.',
               'Klik Kirim ke buku nilai.',
               'Pilih Komponen nilai (misalnya UTS atau UAS) dan, bila perlu, ganti tanggal penilaian. Bila dikosongkan, tanggal ujian yang dipakai.',
               'Bila masih ada murid dengan esai belum dinilai, aplikasi memberi peringatan dan menolak mengirim sampai Anda menegaskan bahwa esai yang belum dinilai dihitung 0.',
@@ -858,7 +858,7 @@ export const EXAM_DOCS: DocArticle[] = [
           },
           {
             heading: 'Ngeusian nilai tina lambaran kertas',
-            body: 'Sanggeus siswa ngerjakeun dina kertas, guru ngeusian hasilna di kaca Input nilai. Tabelna eusina hiji baris per siswa jeung hiji kolom per soal. Pilihan ganda dinilai otomatis tina hurup jawaban; éséy dibéré skor ku guru. Siswa anu parantos lulus tetep muncul dina ujian taun kapengker, tapi ngan pikeun ditingali sareng teu tiasa dirobah.',
+            body: 'Sanggeus siswa ngerjakeun dina kertas, guru ngeusian hasilna di kaca Input nilai. Ketok ngaran siswa, tuluy ketok hurup jawabanna per soal (ketok deui pikeun ngosongkeun); di layar lega daptar siswa aya di kénca jeung eusianana di katuhu. Lambaran (tabel, soal dibagi per 10) sayogi pikeun eusian massal di layar lega. Parobahan disimpen otomatis. Pilihan ganda dinilai otomatis tina hurup jawaban; éséy dibéré skor ku guru. Siswa anu parantos lulus tetep muncul dina ujian taun kapengker, tapi ngan pikeun ditingali sareng teu tiasa dirobah.',
             steps: [
               'Buka ujian, tuluy klik Input nilai.',
               'Dina soal pilihan ganda, ketik hiji hurup jawaban siswa. Kotak héjo hartosna bener jeung beureum hartosna lepat.',
@@ -875,7 +875,7 @@ export const EXAM_DOCS: DocArticle[] = [
             heading: 'Ngirim nilai ka buku nilai',
             body: 'Nilai ujian dikirim ka ménu Penilaian salaku hiji penilaian pikeun unggal kelas pamilon. Nilaina skala 100, nyaéta jumlah skor dibagi total poin tuluy dikalikeun 100, kalawan dua angka di tukangeun koma. Siswa anu teu hadir dibéré nilai kosong. Siswa anu teu boga data teu dirobah.',
             steps: [
-              'Simpen heula sakabéh parobahan di kaca Input nilai.',
+              'Antosan nepi ka status di Input nilai nunjukkeun Geus disimpen.',
               'Klik Kirim ka buku nilai.',
               'Pilih Komponén nilai (upamana UTS atawa UAS) jeung, upami peryogi, ganti tanggal penilaian. Upami dikosongkeun, tanggal ujian anu dipaké.',
               'Upami masih aya siswa anu éséyna can dinilai, aplikasi méré peringatan jeung nolak ngirim nepi ka Anjeun negeskeun yén éséy anu can dinilai diitung 0.',

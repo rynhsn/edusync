@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { changedRecords, nilai100, type Question, type Student, sendBlock, summarize } from './scores-logic';
+import {
+  baselineOf,
+  cardSummary,
+  changedRecords,
+  nilai100,
+  type Question,
+  type Student,
+  saveDelay,
+  saveStatus,
+  sendBlock,
+  shouldWarnUnload,
+  stepScore,
+  summarize,
+  ungradedCount,
+} from './scores-logic';
 
 const qs: Question[] = [
   { id: 'q1', sort: 1, type: 'mcq', points: 1, key: 'A', optionKeys: ['A', 'B'] },
@@ -83,5 +97,51 @@ describe('sendBlock', () => {
     expect(sendBlock({ dirty: true, invalid: true, hasData: true })).toBe('invalid');
     expect(sendBlock({ dirty: false, invalid: false, hasData: false })).toBe('none');
     expect(sendBlock({ dirty: false, invalid: false, hasData: true })).toBeNull();
+  });
+});
+
+describe('simpan otomatis', () => {
+  it('skor esai tidak valid tidak dikirim, sisanya tetap', () => {
+    const e = { s2: { absent: false, cells: { q1: 'A', q2: '', q3: '99' } } };
+    const ok = (q: Question, v: string) => Number(v) <= q.points;
+    expect(changedRecords([paper], qs, e, ok)[0]?.answers).toEqual([{ questionId: 'q1', answer: 'A' }]);
+    expect(changedRecords([paper], qs, e)[0]?.answers).toHaveLength(2);
+  });
+  it('status dan jeda', () => {
+    const base = { dirty: false, savable: 0, saving: false, failed: false };
+    expect(saveStatus(base)).toBe('saved');
+    expect(saveStatus({ ...base, dirty: true })).toBe('invalid');
+    expect(saveStatus({ ...base, dirty: true, savable: 1 })).toBe('pending');
+    expect(saveStatus({ ...base, dirty: true, savable: 1, saving: true })).toBe('saving');
+    expect(saveStatus({ ...base, dirty: true, savable: 1, failed: true })).toBe('failed');
+    expect(saveDelay('pending')).toBe(800);
+    expect(saveDelay('failed')).toBeNull();
+    expect(saveDelay('saving')).toBeNull();
+    expect(shouldWarnUnload('saved')).toBe(false);
+    expect(shouldWarnUnload('failed')).toBe(true);
+  });
+});
+
+describe('ungradedCount, cardSummary, stepScore', () => {
+  it('menghitung esai belum dinilai hanya murid terisi dan hadir', () => {
+    expect(ungradedCount([cbt, paper], qs, {})).toBe(1);
+    expect(ungradedCount([cbt], qs, { s1: { absent: true, cells: {} } })).toBe(0);
+    expect(ungradedCount([cbt], qs, { s1: { absent: false, cells: { q3: '4' } } })).toBe(0);
+    expect(ungradedCount([{ ...cbt, studentStatus: 'graduated' }], qs, {})).toBe(0);
+  });
+  it('ringkasan kartu', () => {
+    const c = cardSummary(cbt, baselineOf(cbt, qs), qs, 10, false);
+    expect(c).toMatchObject({ shown: true, mcq: 1, mcqMax: 2, total: 1, percent: 10, ungraded: 1 });
+    expect(cardSummary(paper, baselineOf(paper, qs), qs, 10, false)).toMatchObject({
+      shown: false,
+      percent: null,
+      ungraded: 0,
+    });
+  });
+  it('step skor dibatasi 0..max', () => {
+    expect(stepScore('', 1, 8)).toBe('1');
+    expect(stepScore('8', 1, 8)).toBe('8');
+    expect(stepScore('0', -1, 8)).toBe('0');
+    expect(stepScore('2,5', 1, 8)).toBe('3.5');
   });
 });

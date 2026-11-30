@@ -7,6 +7,19 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.10.3] - 2026-11-30
+
+### Diubah
+
+- **Input nilai ramah HP dan tanpa geser ke samping**: Ringkasan selalu jadi tampilan awal. Di laptop: daftar siswa di kiri,
+  isian per siswa di kanan; di HP: kartu siswa, ketuk untuk isian layar penuh. Isian per siswa memakai tombol pilihan
+  A-E (tanpa mengetik), kunci dan benar/salah langsung terlihat, skor uraian dengan tombol − / +, serta Sebelumnya /
+  Berikutnya. **Lembar** bukan lagi tampilan awal dan dibagi per 10 soal sehingga tidak perlu digeser jauh; di HP diganti
+  petunjuk ke isian per siswa atau Pindai lembar jawaban. Tab **Koreksi uraian** menampilkan jumlah jawaban yang belum dinilai.
+- **Simpan otomatis**: perubahan nilai tersimpan sendiri (sekitar 0,8 detik setelah berhenti mengisi, dan saat pindah siswa
+  atau tampilan) dengan status Menyimpan / Tersimpan / Gagal (tombol Coba lagi). Tombol Simpan dan Batalkan dihapus; tinggal
+  **Kirim ke buku nilai**, aktif bila semua perubahan sudah tersimpan.
+
 ## [0.10.2] - 2026-11-30
 
 ### Diperbaiki

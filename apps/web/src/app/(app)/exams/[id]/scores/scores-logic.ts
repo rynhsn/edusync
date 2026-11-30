@@ -105,6 +105,8 @@ export function changedRecords(
   students: Student[],
   questions: Question[],
   edits: Record<string, Edit>,
+  /** Bila diberikan, skor esai yang tidak lolos tidak ikut dikirim (simpan otomatis). */
+  validEssay?: (q: Question, v: string) => boolean,
 ): RecordOut[] {
   const out: RecordOut[] = [];
   for (const s of students) {
@@ -121,6 +123,7 @@ export function changedRecords(
       if (q.type === 'mcq' && isCbt(s)) continue;
       const v = e.cells[q.id] ?? '';
       if (norm(v) === norm(base.cells[q.id])) continue;
+      if (validEssay && q.type === 'essay' && v.trim() !== '' && !validEssay(q, v)) continue;
       answers.push(
         q.type === 'mcq'
           ? { questionId: q.id, answer: v || null }
@@ -138,4 +141,84 @@ export type SendBlock = 'dirty' | 'invalid' | 'none' | null;
 export function sendBlock(o: { dirty: boolean; invalid: boolean; hasData: boolean }): SendBlock {
   if (o.dirty) return o.invalid ? 'invalid' : 'dirty';
   return o.hasData ? null : 'none';
+}
+
+export type SaveStatus = 'saved' | 'pending' | 'saving' | 'failed' | 'invalid';
+
+/** Status simpan otomatis. `dirty` = ada beda dari server; `savable` = yang lolos validasi dan siap dikirim. */
+export function saveStatus(o: {
+  dirty: boolean;
+  savable: number;
+  saving: boolean;
+  failed: boolean;
+}): SaveStatus {
+  if (o.saving) return 'saving';
+  if (o.failed && o.savable > 0) return 'failed';
+  if (o.savable > 0) return 'pending';
+  return o.dirty ? 'invalid' : 'saved';
+}
+
+export const AUTOSAVE_MS = 800;
+
+/** Jeda sebelum simpan otomatis; null = jangan jadwalkan (tidak ada isi, sedang menyimpan, atau baru gagal). */
+export const saveDelay = (status: SaveStatus): number | null => (status === 'pending' ? AUTOSAVE_MS : null);
+
+/** Peringatan tutup halaman hanya bila ada isian yang belum sampai ke server. */
+export const shouldWarnUnload = (status: SaveStatus) => status !== 'saved';
+
+/** Jumlah jawaban esai yang belum diberi skor (murid hadir, boleh diubah, dan sudah terisi/diedit). */
+export function ungradedCount(
+  students: Student[],
+  questions: Question[],
+  edits: Record<string, Edit>,
+): number {
+  let n = 0;
+  for (const s of students) {
+    const e = edits[s.studentId];
+    if (isReadOnlyRow(s) || (!s.entered && !e)) continue;
+    const v = e ?? baselineOf(s, questions);
+    if (!v.absent) n += summarize(questions, v.cells).essayPending;
+  }
+  return n;
+}
+
+export interface CardSummary {
+  shown: boolean;
+  mcq: Summary['mcq'];
+  mcqMax: number;
+  essay: number;
+  essayMax: number;
+  total: number;
+  percent: number | null;
+  /** Esai belum dinilai; 0 untuk baris baca-saja, tidak hadir, atau belum diisi. */
+  ungraded: number;
+}
+
+/** Ringkasan satu murid untuk kartu/daftar. */
+export function cardSummary(
+  s: Student,
+  e: Edit,
+  questions: Question[],
+  maxTotal: number,
+  edited: boolean,
+): CardSummary {
+  const sum = summarize(questions, e.cells);
+  const shown = (s.entered || edited) && !e.absent;
+  return {
+    shown,
+    mcq: sum.mcq,
+    mcqMax: sum.mcqMax,
+    essay: sum.essay,
+    essayMax: sum.essayMax,
+    total: sum.total,
+    percent: shown ? nilai100(sum.total, maxTotal) : null,
+    ungraded: shown && !isReadOnlyRow(s) ? sum.essayPending : 0,
+  };
+}
+
+/** Tombol − / + skor esai: terbatas 0..max; kosong dianggap 0. */
+export function stepScore(v: string, delta: number, max: number): string {
+  const n = Number(v.replace(',', '.'));
+  const cur = v.trim() !== '' && Number.isFinite(n) ? n : 0;
+  return String(round2(Math.min(max, Math.max(0, cur + delta))));
 }

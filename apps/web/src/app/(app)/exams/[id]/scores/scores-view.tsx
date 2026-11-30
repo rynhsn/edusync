@@ -1,9 +1,10 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookCheck, ClipboardList, Info, MessageSquareText, Save, Undo2 } from 'lucide-react';
+import { BookCheck, ChevronLeft, ChevronRight, ClipboardList, Info, Minus, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { BackLink } from '@/components/back-link';
@@ -30,28 +31,57 @@ import {
 } from '@/lib/assessment-category';
 import { errorKey } from '@/lib/errors';
 import type { FieldIssue } from '@/lib/form-validation';
-import { countWritable, firstEditableIndex, isReadOnlyRow, nextEditableIndex } from '@/lib/read-only-rows';
+import { countWritable, isReadOnlyRow, nextEditableIndex } from '@/lib/read-only-rows';
 import { cn } from '@/lib/utils';
 import { SEND_ORDER, type SendField, validateEssayScore, validateSend } from '../../exam-validation';
 import {
   baselineOf,
+  cardSummary,
   changedRecords,
   type Edit,
   isCbt,
-  nilai100,
   type Question,
+  type RecordOut,
   round2,
   type Student,
+  saveDelay,
+  saveStatus,
   sendBlock,
-  summarize,
+  shouldWarnUnload,
+  stepScore,
+  ungradedCount,
 } from './scores-logic';
 
 type Mode = 'summary' | 'essay' | 'sheet';
 
 const CELL =
-  'border-input h-10 rounded-md border bg-transparent text-center tabular-nums outline-none md:h-8 focus-visible:ring-ring/50 focus-visible:ring-2 disabled:cursor-not-allowed';
+  'border-input h-11 rounded-md border bg-transparent text-center tabular-nums outline-none sm:h-9 focus-visible:ring-ring/50 focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+const SHEET_CELL =
+  'border-input h-8 w-10 rounded-md border bg-transparent px-0 text-center text-sm tabular-nums outline-none focus-visible:ring-ring/50 focus-visible:ring-2 disabled:cursor-not-allowed';
+/** Lembar menampilkan soal per kelompok ini supaya tidak perlu menggulir ke samping. */
+const SHEET_GROUP = 10;
+const STEP_BTN = 'size-11 shrink-0 sm:size-9';
+const DOT: Record<string, string> = {
+  slate: 'bg-slate-400',
+  emerald: 'bg-emerald-500',
+  sky: 'bg-sky-500',
+  violet: 'bg-violet-500',
+  amber: 'bg-amber-500',
+};
 
-/** Skor esai satu murid: dipakai di panel murid dan di tampilan Koreksi uraian. */
+function useIsLg() {
+  const [v, setV] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(min-width: 1024px)');
+    const f = () => setV(m.matches);
+    f();
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return v;
+}
+
+/** Skor esai satu murid dengan tombol − / +: dipakai di panel murid dan di tampilan Koreksi uraian. */
 function EssayScoreInput({
   id,
   label,
@@ -71,10 +101,21 @@ function EssayScoreInput({
   onEnter?: () => void;
   data?: number;
 }) {
+  const t = useTranslations('examScores');
   const issue = validateEssayScore(value, max);
   return (
     <div>
       <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className={STEP_BTN}
+          disabled={disabled}
+          aria-label={t('scoreMinus')}
+          onClick={() => onChange(stepScore(value, -1, max))}
+        >
+          <Minus className="size-4" aria-hidden />
+        </Button>
         <input
           id={id}
           data-essay={data}
@@ -93,8 +134,18 @@ function EssayScoreInput({
               onEnter();
             }
           }}
-          className={cn(CELL, 'w-20', issue && 'border-destructive')}
+          className={cn(CELL, 'w-16', issue && 'border-destructive')}
         />
+        <Button
+          type="button"
+          variant="outline"
+          className={STEP_BTN}
+          disabled={disabled}
+          aria-label={t('scorePlus')}
+          onClick={() => onChange(stepScore(value, 1, max))}
+        >
+          <Plus className="size-4" aria-hidden />
+        </Button>
         <span className="text-muted-foreground text-sm">/ {max}</span>
       </div>
       <FieldError id={id} issue={issue} className="mt-1" />
@@ -102,13 +153,12 @@ function EssayScoreInput({
   );
 }
 
-/** Input nilai ujian: ringkasan per murid, koreksi uraian, dan lembar; lalu simpan dan kirim ke buku nilai. */
+/** Input nilai ujian: ringkasan + isian per murid, koreksi uraian, dan lembar; tersimpan otomatis. */
 export function ScoresView({ id }: { id: string }) {
   const t = useTranslations('examScores');
   const tc = useTranslations('examCbtAdmin');
   const locale = useLocale();
   const te = useTranslations();
-  const tv = useTranslations('formValidation');
   const tg = useTranslations('grades');
   const { school, can } = useSchool();
   const queryClient = useQueryClient();
@@ -117,20 +167,21 @@ export function ScoresView({ id }: { id: string }) {
   const sheetKey = ['exam-scoresheet', school.schoolId, id];
   const grid = useRef<HTMLDivElement>(null);
   const essayList = useRef<HTMLDivElement>(null);
+  const isLg = useIsLg();
   const [edits, setEdits] = useState<Record<string, Edit>>({});
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [componentId, setComponentId] = useState('');
   const [sendDate, setSendDate] = useState('');
   const [technique, setTechnique] = useState<TechniqueValue>('');
   const [allowPending, setAllowPending] = useState(false);
-  const [reading, setReading] = useState<{ s: Student; qid: string; n: number } | null>(null);
   const [modeChoice, setModeChoice] = useState<Mode | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [essayQid, setEssayQid] = useState('');
-  // Sel skor yang sudah ditinggalkan (blur) dan apakah simpan sudah dicoba: galat sel baru tampil setelah itu.
+  const [sheetPage, setSheetPage] = useState(0);
+  // Sel lembar yang sudah ditinggalkan (blur): galat sel baru tampil setelah itu.
   const [touchedCells, setTouchedCells] = useState<Set<string>>(() => new Set());
-  const [attempted, setAttempted] = useState(false);
 
   const exam = useQuery({
     queryKey: ['exam', school.schoolId, id],
@@ -151,26 +202,30 @@ export function ScoresView({ id }: { id: string }) {
   const students = (sheet.data?.students ?? []) as Student[];
   const maxTotal = sheet.data?.maxTotal ?? 0;
   const multiClass = new Set(students.map((s) => s.classId)).size > 1;
-  // Dirty = ada sel yang BEDA dari data server, bukan sekadar ada suntingan (suntingan yang sama dengan aslinya diabaikan).
-  const records = changedRecords(students, questions, edits);
-  const dirty = records.length > 0;
+  // Dirty = ada sel yang BEDA dari data server. `records` = bagian yang lolos validasi dan boleh dikirim.
+  const dirty = changedRecords(students, questions, edits).length > 0;
+  const records = changedRecords(students, questions, edits, (q, v) => !validateEssayScore(v, q.points));
   const hasReadOnly = students.some(isReadOnlyRow);
   // Lulusan tidak ikut dikirim ke buku nilai, jadi esai mereka yang belum dinilai bukan "perlu diisi".
   const pendingEssays = countWritable(students, (s) => s.entered && !s.absent && s.essayPending);
-  const firstEditable = firstEditableIndex(students);
+  const ungraded = ungradedCount(students, questions, edits);
   const cbtRows = students.filter(isCbt);
-  const mode: Mode = modeChoice ?? (cbtRows.length > 0 ? 'summary' : 'sheet');
+  const mode: Mode = modeChoice ?? 'summary';
   const essayQuestions = questions.filter((q) => q.type === 'essay');
   const essayQ = essayQuestions.find((q) => q.id === essayQid) ?? essayQuestions[0];
+
+  const sheetPages = Math.ceil(questions.length / SHEET_GROUP);
+  const sheetGroup = Math.min(sheetPage, Math.max(0, sheetPages - 1));
+  const sheetCols = questions
+    .map((q, c) => ({ q, c }))
+    .slice(sheetGroup * SHEET_GROUP, (sheetGroup + 1) * SHEET_GROUP);
 
   const view = (s: Student): Edit => edits[s.studentId] ?? baselineOf(s, questions);
 
   const rows = students.map((s, r) => {
     const e = view(s);
     const readOnly = isReadOnlyRow(s);
-    const touched = s.entered || !!edits[s.studentId];
-    const sum = summarize(questions, e.cells);
-    const total = sum.total;
+    const card = cardSummary(s, e, questions, maxTotal, !!edits[s.studentId]);
     // Galat per sel skor esai, kuncinya "baris-kolom" seperti data-cell. Siswa tidak hadir tidak diperiksa.
     const cellIssues: Record<string, FieldIssue> = {};
     if (!e.absent && !readOnly) {
@@ -180,61 +235,91 @@ export function ScoresView({ id }: { id: string }) {
         if (issue) cellIssues[`${r}-${c}`] = issue;
       });
     }
-    return {
-      s,
-      e,
-      readOnly,
-      studentStatus: s.studentStatus,
-      touched,
-      sum,
-      total,
-      cellIssues,
-      percent: touched && !e.absent ? nilai100(total, maxTotal) : null,
-      essayPending: !readOnly && touched && !e.absent && sum.essayPending > 0,
-    };
+    return { s, e, readOnly, studentStatus: s.studentStatus, card, cellIssues };
   });
-  const firstBadCell = rows.flatMap((r) => Object.keys(r.cellIssues))[0];
-  const invalid = firstBadCell !== undefined;
-  const present = rows.filter((r) => r.percent !== null);
-  const percents = present.map((r) => r.percent as number);
+  const invalid = rows.some((r) => Object.keys(r.cellIssues).length > 0);
+  const percents = rows.flatMap((r) => (r.card.percent === null ? [] : [r.card.percent]));
   const stats = {
-    entered: rows.filter((r) => r.touched && !r.e.absent).length,
+    entered: rows.filter((r) => r.card.shown).length,
     absent: rows.filter((r) => r.e.absent).length,
     avg: percents.length ? round2(percents.reduce((a, b) => a + b, 0) / percents.length) : null,
     min: percents.length ? Math.min(...percents) : null,
     max: percents.length ? Math.max(...percents) : null,
   };
-  const detail = rows.find((r) => r.s.studentId === detailId);
+  // Layar lebar: murid terpilih tampil di panel kanan (default yang pertama); layar kecil: dialog layar penuh.
+  const activeRow = rows.find((r) => r.s.studentId === detailId) ?? (isLg ? rows[0] : undefined);
+  const activeIndex = activeRow ? rows.indexOf(activeRow) : -1;
+
+  const status = saveStatus({ dirty, savable: records.length, saving: false, failed });
 
   function patch(s: Student, fn: (e: Edit) => Edit) {
+    setFailed(false);
     setEdits((prev) => ({ ...prev, [s.studentId]: fn(prev[s.studentId] ?? view(s)) }));
   }
   const setCell = (s: Student, qid: string, v: string) =>
     patch(s, (ed) => ({ ...ed, cells: { ...ed.cells, [qid]: v } }));
 
-  function resetEdits() {
-    setEdits({});
-    setError(null);
-    setAttempted(false);
-    setTouchedCells(new Set());
-  }
-
   const save = useMutation({
-    // Hanya sel yang berubah yang dikirim (lihat changedRecords); teks esai CBT tidak pernah dikirim ulang.
-    mutationFn: async () =>
+    // Hanya sel yang berubah dan valid yang dikirim (lihat changedRecords); teks esai CBT tidak pernah dikirim ulang.
+    mutationFn: async (recs: RecordOut[]) =>
       unwrap(
         await api.PUT('/v1/exams/{id}/scoresheet', {
           params: { ...header, path: { id } },
-          body: { records },
+          body: { records: recs },
         }),
       ),
     onSuccess: (data) => {
-      resetEdits();
+      setFailed(false);
+      setError(null);
       queryClient.setQueryData(sheetKey, data);
-      toast.success(t('saved'));
+      // Buang suntingan yang kini sama dengan server; suntingan yang dibuat selama menyimpan tetap ada.
+      const ss = data.students as Student[];
+      const qs = data.questions as Question[];
+      setEdits((prev) =>
+        Object.fromEntries(
+          Object.entries(prev).filter(
+            ([sid, e]) =>
+              changedRecords(
+                ss.filter((s) => s.studentId === sid),
+                qs,
+                { [sid]: e },
+              ).length > 0,
+          ),
+        ),
+      );
     },
-    onError: (e) => setError(te(errorKey(e))),
+    onError: (e) => {
+      setFailed(true);
+      setError(te(errorKey(e)));
+    },
   });
+  const liveStatus = save.isPending ? 'saving' : status;
+
+  // Simpan otomatis ~800 ms setelah perubahan terakhir. Setelah gagal tidak mengulang sendiri (lihat saveDelay).
+  const doSave = useRef<() => void>(() => {});
+  doSave.current = () => {
+    if (!save.isPending && records.length > 0) save.mutate(records);
+  };
+  const delay = saveDelay(liveStatus);
+  const signature = JSON.stringify(records);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: signature mewakili isi `records`; doSave selalu terbaru.
+  useEffect(() => {
+    if (delay === null) return;
+    const h = setTimeout(() => doSave.current(), delay);
+    return () => clearTimeout(h);
+  }, [delay, signature]);
+  /** Simpan segera (pindah murid, tutup panel, ganti tampilan). */
+  const flush = () => doSave.current();
+  function retry() {
+    setFailed(false);
+    if (records.length > 0) save.mutate(records);
+  }
+  useEffect(() => {
+    if (!shouldWarnUnload(liveStatus)) return;
+    const h = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [liveStatus]);
 
   const send = useMutation({
     mutationFn: async () =>
@@ -257,6 +342,19 @@ export function ScoresView({ id }: { id: string }) {
     },
   });
 
+  function chooseMode(m: Mode) {
+    flush();
+    setModeChoice(m);
+  }
+  function openStudent(sid: string | null) {
+    flush();
+    setDetailId(sid);
+  }
+  function go(delta: number) {
+    const next = rows[activeIndex + delta];
+    if (next) openStudent(next.s.studentId);
+  }
+
   /** Pindah fokus ke sel lain; sel diberi `data-cell="baris-kolom"`. */
   function focusCell(r: number, c: number) {
     const el = grid.current?.querySelector<HTMLInputElement>(`[data-cell="${r}-${c}"]`);
@@ -264,22 +362,6 @@ export function ScoresView({ id }: { id: string }) {
       el.focus();
       el.select();
     }
-  }
-  /** Coba simpan: bila ada sel yang salah, buka Lembar, tampilkan semuanya dan pindah ke yang pertama. */
-  function trySave() {
-    setAttempted(true);
-    if (firstBadCell === undefined) {
-      save.mutate();
-      return;
-    }
-    setModeChoice('sheet');
-    const [r, c] = firstBadCell.split('-').map(Number) as [number, number];
-    requestAnimationFrame(() => {
-      focusCell(r, c);
-      const el = grid.current?.querySelector<HTMLInputElement>(`[data-cell="${firstBadCell}"]`);
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center', inline: 'center' });
-    });
   }
   function onKey(e: React.KeyboardEvent<HTMLInputElement>, r: number, c: number) {
     const move = (dr: number, dc: number) => {
@@ -308,13 +390,14 @@ export function ScoresView({ id }: { id: string }) {
   const examQuestionBody = (qid: string) =>
     (exam.data?.questions ?? []).find((q) => q.id === qid)?.body ?? '';
   const editable = (row: (typeof rows)[number]) => author && !row.e.absent && !row.readOnly;
+  const sub = (s: Student) => [multiClass ? s.className : null, s.nis].filter(Boolean).join(' · ');
 
   const loading = sheet.isPending || exam.isPending;
   const ex = exam.data;
   const componentList = components.data ?? [];
   const pickedComponent = componentList.find((c) => c.id === componentId);
   const block = sendBlock({
-    dirty,
+    dirty: dirty || save.isPending,
     invalid,
     hasData: students.some((s) => !isReadOnlyRow(s) && s.entered),
   });
@@ -325,35 +408,30 @@ export function ScoresView({ id }: { id: string }) {
     idPrefix: 'send',
   });
 
+  const statusTone = (row: (typeof rows)[number]) =>
+    row.e.absent
+      ? 'slate'
+      : row.s.submittedAt
+        ? 'emerald'
+        : row.s.startedAt
+          ? 'sky'
+          : row.s.entered
+            ? 'violet'
+            : 'amber';
   const statusBadge = (row: (typeof rows)[number]) => {
     const { s, e } = row;
-    if (e.absent)
-      return (
-        <ToneBadge tone="slate" dot={false}>
-          {t('statusAbsent')}
-        </ToneBadge>
-      );
-    if (s.submittedAt)
-      return (
-        <ToneBadge tone="emerald" dot={false}>
-          {tc('submittedAt', { time: clock(s.submittedAt) })}
-        </ToneBadge>
-      );
-    if (s.startedAt)
-      return (
-        <ToneBadge tone="sky" dot={false}>
-          {tc('working', { time: clock(s.startedAt) })}
-        </ToneBadge>
-      );
-    if (s.entered)
-      return (
-        <ToneBadge tone="violet" dot={false}>
-          {t('statusPaper')}
-        </ToneBadge>
-      );
+    const label = e.absent
+      ? t('statusAbsent')
+      : s.submittedAt
+        ? tc('submittedAt', { time: clock(s.submittedAt) })
+        : s.startedAt
+          ? tc('working', { time: clock(s.startedAt) })
+          : s.entered
+            ? t('statusPaper')
+            : t('statusNotYet');
     return (
-      <ToneBadge tone="amber" dot={false}>
-        {t('statusNotYet')}
+      <ToneBadge tone={statusTone(row)} dot={false}>
+        {label}
       </ToneBadge>
     );
   };
@@ -365,6 +443,174 @@ export function ScoresView({ id }: { id: string }) {
         </ToneBadge>
       </span>
     );
+
+  const statusText = {
+    saved: t('statusSaved'),
+    pending: t('statusSaving'),
+    saving: t('statusSaving'),
+    failed: t('statusFailed'),
+    invalid: t('statusInvalid'),
+  }[liveStatus];
+  const saveIndicator = author && (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span
+        role="status"
+        aria-live="polite"
+        className={cn(
+          'text-muted-foreground',
+          (liveStatus === 'failed' || liveStatus === 'invalid') && 'text-destructive',
+        )}
+      >
+        {statusText}
+      </span>
+      {liveStatus === 'failed' && (
+        <>
+          {error && (
+            <span role="alert" className="text-destructive text-xs">
+              {error}
+            </span>
+          )}
+          <Button type="button" size="sm" variant="outline" onClick={retry}>
+            {t('retry')}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+
+  /** Isi panel murid: soal PG sebagai tombol huruf, lalu esai dengan skor − / +. */
+  const studentBody = (row: (typeof rows)[number]) => {
+    const { s } = row;
+    const cbt = isCbt(s);
+    const off = !editable(row);
+    const mcqs = questions.map((q, c) => ({ q, c })).filter((x) => x.q.type === 'mcq');
+    const essays = questions.map((q, c) => ({ q, c })).filter((x) => x.q.type === 'essay');
+    return (
+      <div className="grid gap-4">
+        {author && !row.readOnly && (
+          <label
+            className="flex min-h-11 items-center gap-2 text-sm sm:min-h-0"
+            htmlFor={`absent-${s.studentId}`}
+          >
+            <Checkbox
+              id={`absent-${s.studentId}`}
+              checked={row.e.absent}
+              aria-label={t('absentLabel', { name: s.name })}
+              onCheckedChange={(v) => patch(s, (ed) => ({ ...ed, absent: v === true }))}
+            />
+            {t('absent')}
+          </label>
+        )}
+        {mcqs.length > 0 && (
+          <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {mcqs.map(({ q, c }) => {
+              const v = row.e.cells[q.id] ?? '';
+              const key = q.key?.toUpperCase() ?? '';
+              const right = v !== '' && v === key;
+              const locked = off || cbt;
+              return (
+                <li key={q.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="w-12 text-sm font-medium">{t('questionNo', { n: c + 1 })}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {q.optionKeys.map((k) => {
+                      const K = k.toUpperCase();
+                      const picked = v === K;
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          aria-pressed={picked}
+                          aria-label={t('optionAria', { key: K, n: c + 1 })}
+                          disabled={locked}
+                          onClick={() => setCell(s, q.id, picked ? '' : K)}
+                          className={cn(
+                            'focus-visible:ring-ring/50 size-11 rounded-md border text-sm font-semibold outline-none focus-visible:ring-2 disabled:cursor-not-allowed sm:size-9',
+                            K === key && 'border-emerald-500/70',
+                            picked &&
+                              (right
+                                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'border-rose-400 bg-rose-500/15 text-rose-700 dark:text-rose-300'),
+                            locked && !picked && 'opacity-60',
+                          )}
+                        >
+                          {K}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="text-muted-foreground text-xs">
+                    {t('keyLabel', { key: q.key ?? '-' })} ·{' '}
+                    {v === '' ? t('blank') : right ? t('correct') : t('incorrect')}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {cbt && mcqs.length > 0 && <p className="text-muted-foreground text-xs">{t('lockedHint')}</p>}
+        {essays.length > 0 && (
+          <ul className="grid gap-3">
+            {essays.map(({ q, c }) => {
+              const text = s.answers[q.id]?.answer;
+              return (
+                <li key={q.id} className="grid gap-2 rounded-xl border p-3 text-sm">
+                  <p className="font-medium">
+                    {t('questionNo', { n: c + 1 })} · {t('essayShort')}
+                  </p>
+                  <RichText text={examQuestionBody(q.id)} />
+                  {text ? (
+                    // Teks siswa: tampil apa adanya (tanpa rumus/gambar), bukan RichText.
+                    <p className="bg-muted/40 rounded-lg border p-3 break-words whitespace-pre-wrap">
+                      {text}
+                    </p>
+                  ) : (
+                    <p className="text-muted-foreground">{t('noAnswerText')}</p>
+                  )}
+                  <EssayScoreInput
+                    id={`detail-${s.studentId}-${q.id}`}
+                    label={t('cellEssay', { name: s.name, n: c + 1 })}
+                    value={row.e.cells[q.id] ?? ''}
+                    max={q.points}
+                    disabled={off}
+                    onChange={(nv) => setCell(s, q.id, nv)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    );
+  };
+  const studentMeta = (row: (typeof rows)[number]) =>
+    `${[row.s.className, row.s.nis].filter(Boolean).join(' · ')} · ${t('detailTotal', {
+      total: row.card.total,
+      max: maxTotal,
+      nilai: row.card.percent ?? '-',
+    })}`;
+  const studentNav = (
+    <div className="bg-popover sticky bottom-0 flex items-center justify-between gap-2 border-t pt-3">
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 sm:h-9"
+        disabled={activeIndex <= 0}
+        onClick={() => go(-1)}
+      >
+        <ChevronLeft className="size-4" aria-hidden /> {t('prevStudent')}
+      </Button>
+      {saveIndicator}
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 sm:h-9"
+        disabled={activeIndex < 0 || activeIndex >= rows.length - 1}
+        onClick={() => go(1)}
+      >
+        {t('nextStudent')} <ChevronRight className="size-4" aria-hidden />
+      </Button>
+    </div>
+  );
 
   return (
     <PageBody>
@@ -400,14 +646,14 @@ export function ScoresView({ id }: { id: string }) {
         <>
           <div className="bg-card grid grid-cols-2 gap-3 rounded-2xl border p-3 sm:grid-cols-3 lg:grid-cols-6">
             {[
-              [t('sumStudents'), students.length],
-              [t('sumEntered'), stats.entered],
-              [t('sumAbsent'), stats.absent],
-              [t('sumAvg'), stats.avg === null ? '-' : stats.avg],
-              [t('sumMin'), stats.min === null ? '-' : stats.min],
-              [t('sumMax'), stats.max === null ? '-' : stats.max],
-            ].map(([label, value]) => (
-              <div key={label}>
+              [t('sumStudents'), students.length, ''],
+              [t('sumEntered'), stats.entered, ''],
+              [t('sumAbsent'), stats.absent, ''],
+              [t('sumAvg'), stats.avg === null ? '-' : stats.avg, ''],
+              [t('sumMin'), stats.min === null ? '-' : stats.min, 'hidden sm:block'],
+              [t('sumMax'), stats.max === null ? '-' : stats.max, 'hidden sm:block'],
+            ].map(([label, value, cls]) => (
+              <div key={label} className={String(cls)}>
                 <p className="text-muted-foreground text-xs">{label}</p>
                 <p className="font-heading text-lg font-semibold tabular-nums">{value}</p>
               </div>
@@ -415,7 +661,7 @@ export function ScoresView({ id }: { id: string }) {
           </div>
 
           {cbtRows.length > 0 && (
-            <p className="text-sm">
+            <p className="text-muted-foreground text-sm">
               {tc('submittedSummary', {
                 done: cbtRows.filter((s) => s.submittedAt).length,
                 total: students.length,
@@ -440,7 +686,7 @@ export function ScoresView({ id }: { id: string }) {
             {(
               [
                 ['summary', t('viewSummary')],
-                ['essay', t('viewEssay')],
+                ['essay', ungraded > 0 ? t('viewEssayCount', { n: ungraded }) : t('viewEssay')],
                 ['sheet', t('viewSheet')],
               ] as [Mode, string][]
             ).map(([m, label]) => (
@@ -449,9 +695,9 @@ export function ScoresView({ id }: { id: string }) {
                 type="button"
                 variant={mode === m ? 'default' : 'outline'}
                 aria-pressed={mode === m}
-                className="h-10 md:h-8"
+                className="h-11 sm:h-9"
                 disabled={m === 'essay' && essayQuestions.length === 0}
-                onClick={() => setModeChoice(m)}
+                onClick={() => chooseMode(m)}
               >
                 {label}
               </Button>
@@ -459,82 +705,94 @@ export function ScoresView({ id }: { id: string }) {
           </fieldset>
 
           {mode === 'summary' && (
-            <>
-              <p className="text-muted-foreground flex items-start gap-2 text-xs">
-                <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                <span>
-                  {t('summaryHint')} {t('blurHelp')}
-                </span>
-              </p>
-              <div className="bg-card overflow-auto rounded-2xl border">
-                <table className="w-full border-separate border-spacing-0 text-sm">
-                  <thead>
-                    <tr className="text-left">
-                      <th className="bg-card sticky left-0 z-10 min-w-40 border-b px-3 py-2 font-medium">
-                        {t('student')}
-                      </th>
-                      <th className="border-b px-3 py-2 font-medium">{t('status')}</th>
-                      <th className="border-b px-3 py-2 text-right font-medium">{t('mcqScore')}</th>
-                      <th className="border-b px-3 py-2 text-right font-medium">{t('essayScore')}</th>
-                      <th className="border-b px-3 py-2 text-right font-medium">
-                        {t('total')}
-                        <div className="text-muted-foreground text-xs font-normal">/ {maxTotal}</div>
-                      </th>
-                      <th className="border-b px-3 py-2 text-right font-medium">{t('nilai')}</th>
-                      <th className="border-b px-3 py-2 font-medium" title={t('blurHelp')}>
-                        {t('blurColumn')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row) => {
-                      const shown = row.touched && !row.e.absent;
-                      return (
-                        <tr key={row.s.studentId} className={cn(row.e.absent && 'bg-muted/40 opacity-80')}>
-                          <td className="bg-card sticky left-0 z-10 border-b px-3 py-1.5">
-                            <button
-                              type="button"
-                              className="focus-visible:ring-ring/50 min-w-0 rounded text-left font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2"
-                              aria-label={t('openDetail', { name: row.s.name })}
-                              onClick={() => setDetailId(row.s.studentId)}
+            <div className="grid gap-4 lg:grid-cols-[20rem_1fr] lg:items-start">
+              <ul
+                aria-label={t('studentList')}
+                className="grid gap-2 lg:max-h-[72vh] lg:gap-0.5 lg:overflow-auto lg:pr-3"
+              >
+                {rows.map((row) => {
+                  const c = row.card;
+                  const active = activeRow?.s.studentId === row.s.studentId;
+                  return (
+                    <li key={row.s.studentId} className="min-w-0">
+                      <button
+                        type="button"
+                        aria-label={t('openDetail', { name: row.s.name })}
+                        aria-current={active ? 'true' : undefined}
+                        onClick={() => openStudent(row.s.studentId)}
+                        className={cn(
+                          'bg-card focus-visible:ring-ring/50 flex min-h-11 w-full items-start justify-between gap-3 rounded-xl border p-3 text-left outline-none focus-visible:ring-2 lg:items-center lg:rounded-lg lg:border-transparent lg:bg-transparent lg:p-2',
+                          row.e.absent && 'opacity-70',
+                          active && 'lg:bg-accent',
+                        )}
+                      >
+                        <span className="flex min-w-0 items-start gap-2">
+                          <span
+                            aria-hidden
+                            className={cn(
+                              'mt-1.5 hidden size-2 shrink-0 rounded-full lg:block',
+                              DOT[statusTone(row)],
+                            )}
+                          />
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium">{row.s.name}</span>
+                            <span className="text-muted-foreground block text-xs">{sub(row.s)}</span>
+                            <span className="mt-1 flex flex-wrap items-center gap-1.5 lg:hidden">
+                              {statusBadge(row)}
+                              {row.readOnly && (
+                                <ToneBadge tone="slate" dot={false}>
+                                  {t('graduatedBadge')}
+                                </ToneBadge>
+                              )}
+                              {blurBadge(row.s)}
+                            </span>
+                            {c.shown && (
+                              <span className="text-muted-foreground mt-1 block text-xs tabular-nums lg:hidden">
+                                {t('mcqScore')} {c.mcq}/{c.mcqMax} · {t('essayScore')} {c.essay}/{c.essayMax}
+                              </span>
+                            )}
+                            {c.ungraded > 0 && (
+                              <span className="mt-1 block text-xs text-amber-700 lg:hidden dark:text-amber-300">
+                                {t('ungradedBadge', { n: c.ungraded })}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          {c.ungraded > 0 && (
+                            <span
+                              title={t('ungradedBadge', { n: c.ungraded })}
+                              className="hidden rounded-full bg-amber-500/15 px-1.5 text-xs text-amber-700 tabular-nums lg:inline dark:text-amber-300"
                             >
-                              {row.s.name}
-                            </button>
-                            {row.readOnly && (
-                              <ToneBadge tone="slate" dot={false} className="ml-2">
-                                {t('graduatedBadge')}
-                              </ToneBadge>
-                            )}
-                            <div className="text-muted-foreground text-xs">
-                              {[multiClass ? row.s.className : null, row.s.nis].filter(Boolean).join(' · ')}
-                            </div>
-                          </td>
-                          <td className="border-b px-3 py-1.5">{statusBadge(row)}</td>
-                          <td className="border-b px-3 py-1.5 text-right tabular-nums">
-                            {shown ? `${row.sum.mcq} / ${row.sum.mcqMax}` : '-'}
-                          </td>
-                          <td className="border-b px-3 py-1.5 text-right tabular-nums">
-                            {shown ? `${row.sum.essay} / ${row.sum.essayMax}` : '-'}
-                            {row.essayPending && (
-                              <div className="text-xs text-amber-700 dark:text-amber-300">
-                                {t('essayUngraded', { n: row.sum.essayPending })}
-                              </div>
-                            )}
-                          </td>
-                          <td className="border-b px-3 py-1.5 text-right font-semibold tabular-nums">
-                            {shown ? row.total : '-'}
-                          </td>
-                          <td className="border-b px-3 py-1.5 text-right font-semibold tabular-nums">
-                            {row.percent ?? '-'}
-                          </td>
-                          <td className="border-b px-3 py-1.5">{blurBadge(row.s) || '-'}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
+                              {c.ungraded}
+                            </span>
+                          )}
+                          <span className="font-heading text-lg font-semibold tabular-nums lg:text-base">
+                            {c.percent ?? '-'}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {isLg && activeRow && (
+                <section className="bg-card grid gap-4 rounded-2xl border p-4" aria-label={activeRow.s.name}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h2 className="font-heading text-lg font-semibold">{activeRow.s.name}</h2>
+                      <p className="text-muted-foreground text-sm">{studentMeta(activeRow)}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {statusBadge(activeRow)}
+                      {blurBadge(activeRow.s)}
+                    </div>
+                  </div>
+                  {studentBody(activeRow)}
+                  {studentNav}
+                </section>
+              )}
+            </div>
           )}
 
           {mode === 'essay' && essayQ && (
@@ -580,9 +838,7 @@ export function ScoresView({ id }: { id: string }) {
                       <div className="min-w-0">
                         <p className="font-medium">
                           {row.s.name}{' '}
-                          <span className="text-muted-foreground text-xs font-normal">
-                            {[multiClass ? row.s.className : null, row.s.nis].filter(Boolean).join(' · ')}
-                          </span>
+                          <span className="text-muted-foreground text-xs font-normal">{sub(row.s)}</span>
                         </p>
                         {row.e.absent ? (
                           <p className="text-muted-foreground mt-1 text-sm">{t('statusAbsent')}</p>
@@ -614,27 +870,54 @@ export function ScoresView({ id }: { id: string }) {
 
           {mode === 'sheet' && (
             <>
-              <p className="text-muted-foreground text-xs">
-                {t('keysHint')} {cbtRows.length > 0 && t('lockedHint')}
+              <p className="text-muted-foreground text-xs sm:hidden">
+                {t('sheetPhoneHint')}{' '}
+                <Link href={`/exams/${id}/scan`} className="text-primary underline underline-offset-2">
+                  {t('scanLink')}
+                </Link>
               </p>
-              <div ref={grid} className="bg-card max-h-[70vh] overflow-auto rounded-2xl border">
+              <p className="text-muted-foreground hidden text-xs sm:block">{t('sheetHint')}</p>
+              {sheetPages > 1 && (
+                <fieldset className="hidden flex-wrap gap-2 sm:flex">
+                  <legend className="sr-only">{t('sheetGroup')}</legend>
+                  {Array.from({ length: sheetPages }, (_, g) => (
+                    <Button
+                      // biome-ignore lint/suspicious/noArrayIndexKey: kelompok soal berurutan tetap.
+                      key={g}
+                      type="button"
+                      size="sm"
+                      variant={g === sheetGroup ? 'default' : 'outline'}
+                      aria-pressed={g === sheetGroup}
+                      onClick={() => setSheetPage(g)}
+                    >
+                      {t('sheetRange', {
+                        from: g * SHEET_GROUP + 1,
+                        to: Math.min(questions.length, (g + 1) * SHEET_GROUP),
+                      })}
+                    </Button>
+                  ))}
+                </fieldset>
+              )}
+              <div
+                ref={grid}
+                className="bg-card hidden max-h-[70vh] overflow-auto rounded-2xl border sm:block"
+              >
                 <table className="w-full border-separate border-spacing-0 text-sm">
                   <thead>
                     <tr>
-                      <th className="bg-card sticky top-0 left-0 z-30 w-40 min-w-40 border-b px-3 py-2 text-left font-medium sm:w-48 sm:min-w-48">
+                      <th className="bg-card sticky top-0 z-10 border-b px-3 py-2 text-left font-medium">
                         {t('student')}
                       </th>
-                      <th className="bg-card sticky top-0 z-30 min-w-28 border-b px-3 py-2 text-right font-medium sm:left-48">
-                        {t('total')} / {t('nilai')}
-                        <div className="text-muted-foreground text-xs font-normal">/ {maxTotal} · 0-100</div>
+                      <th className="bg-card sticky top-0 z-10 w-16 border-b px-2 py-2 text-right font-medium">
+                        {t('nilai')}
                       </th>
-                      {questions.map((q, c) => (
+                      {sheetCols.map(({ q, c }) => (
                         <th
                           key={q.id}
-                          className="bg-card sticky top-0 z-10 min-w-16 border-b px-2 py-2 text-center"
+                          className="bg-card sticky top-0 z-10 w-14 border-b px-1 py-2 text-center"
                         >
                           <div className="font-medium">{t('questionNo', { n: c + 1 })}</div>
-                          <div className="text-muted-foreground text-xs font-normal">
+                          <div className="text-muted-foreground text-[0.7rem] font-normal">
                             {q.type === 'mcq' ? t('mcqShort') : t('essayShort')} · {q.points}
                           </div>
                           {q.type === 'mcq' && (
@@ -644,7 +927,7 @@ export function ScoresView({ id }: { id: string }) {
                           )}
                         </th>
                       ))}
-                      <th className="bg-card sticky top-0 z-10 min-w-36 border-b px-3 py-2 text-left font-medium">
+                      <th className="bg-card sticky top-0 z-10 w-16 border-b px-2 py-2 text-center font-medium">
                         {t('absent')}
                       </th>
                     </tr>
@@ -652,7 +935,6 @@ export function ScoresView({ id }: { id: string }) {
                   <tbody>
                     {rows.map((row, r) => {
                       const cbt = isCbt(row.s);
-                      const rowBg = row.e.absent || row.readOnly ? 'bg-muted' : 'bg-card';
                       return (
                         <tr
                           key={row.s.studentId}
@@ -661,7 +943,7 @@ export function ScoresView({ id }: { id: string }) {
                             row.e.absent && 'opacity-70',
                           )}
                         >
-                          <td className={cn(rowBg, 'sticky left-0 z-20 border-b px-3 py-1.5')}>
+                          <td className="border-b px-3 py-1.5">
                             <div className="flex items-center gap-2">
                               <span className="min-w-0 truncate font-medium">{row.s.name}</span>
                               {row.readOnly && (
@@ -670,30 +952,12 @@ export function ScoresView({ id }: { id: string }) {
                                 </ToneBadge>
                               )}
                             </div>
-                            <div className="text-muted-foreground text-xs">
-                              {[multiClass ? row.s.className : null, row.s.nis].filter(Boolean).join(' · ')}
-                            </div>
-                            {row.s.startedAt && (
-                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
-                                {statusBadge(row)}
-                                {blurBadge(row.s)}
-                              </div>
-                            )}
+                            <div className="text-muted-foreground text-xs">{sub(row.s)}</div>
                           </td>
-                          <td
-                            className={cn(
-                              rowBg,
-                              'z-20 border-b px-3 py-1.5 text-right tabular-nums sm:sticky sm:left-48',
-                            )}
-                          >
-                            <span className="font-semibold">
-                              {row.touched && !row.e.absent ? row.total : '-'}
-                            </span>
-                            {row.percent !== null && (
-                              <div className="text-muted-foreground text-xs">{row.percent}</div>
-                            )}
+                          <td className="border-b px-2 py-1.5 text-right tabular-nums">
+                            <span className="font-semibold">{row.card.percent ?? '-'}</span>
                           </td>
-                          {questions.map((q, c) => {
+                          {sheetCols.map(({ q, c }) => {
                             const v = row.e.cells[q.id] ?? '';
                             const mcq = q.type === 'mcq';
                             // Pilihan ganda hasil CBT hanya dibaca: salah ketik tidak boleh mengubah jawaban murid.
@@ -702,93 +966,66 @@ export function ScoresView({ id }: { id: string }) {
                             const wrong = mcq && v !== '' && !right;
                             const cellKey = `${r}-${c}`;
                             const cellIssue = row.cellIssues[cellKey];
-                            const shownIssue =
-                              cellIssue && (attempted || touchedCells.has(cellKey)) ? cellIssue : undefined;
-                            const over = shownIssue !== undefined;
+                            const over = cellIssue !== undefined && touchedCells.has(cellKey);
                             const errId = `score-${cellKey}`;
                             return (
-                              <td key={q.id} className="border-b px-1.5 py-1.5 text-center align-top">
-                                <div className="flex items-center justify-center gap-0.5">
-                                  <input
-                                    data-cell={`${r}-${c}`}
-                                    // biome-ignore lint/a11y/noAutofocus: guru langsung mengetik di sel pertama.
-                                    autoFocus={r === firstEditable && c === 0 && !locked}
-                                    inputMode={mcq ? 'text' : 'decimal'}
-                                    maxLength={mcq ? 1 : 6}
-                                    disabled={!author || row.e.absent || row.readOnly}
-                                    readOnly={row.readOnly || locked}
-                                    value={v}
-                                    aria-label={t(mcq ? 'cellMcq' : 'cellEssay', {
-                                      name: row.s.name,
-                                      n: c + 1,
-                                    })}
-                                    aria-invalid={over}
-                                    aria-describedby={over ? `${errId}-error` : undefined}
-                                    onKeyDown={(e) => onKey(e, r, c)}
-                                    onFocus={(e) => e.currentTarget.select()}
-                                    onBlur={() =>
-                                      setTouchedCells((prev) =>
-                                        prev.has(cellKey) ? prev : new Set(prev).add(cellKey),
-                                      )
-                                    }
-                                    onChange={(e) => {
-                                      if (locked) return;
-                                      const raw = e.target.value;
-                                      const next = mcq
-                                        ? raw.toUpperCase().slice(-1)
-                                        : raw.replace(/[^0-9.,]/g, '');
-                                      if (
-                                        mcq &&
-                                        next &&
-                                        !q.optionKeys.map((k) => k.toUpperCase()).includes(next)
-                                      )
-                                        return;
-                                      setCell(row.s, q.id, next);
-                                    }}
-                                    className={cn(
-                                      CELL,
-                                      'w-12',
-                                      (row.readOnly || locked) &&
-                                        'bg-muted/60 text-muted-foreground border-dashed',
-                                      right &&
-                                        'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-                                      wrong &&
-                                        'border-rose-400 bg-rose-500/10 text-rose-700 dark:text-rose-300',
-                                      over && 'border-destructive',
-                                    )}
-                                  />
-                                  {!mcq && row.s.answers[q.id]?.answer && (
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="icon"
-                                      tabIndex={-1}
-                                      className="size-6"
-                                      aria-label={tc('viewAnswer', { name: row.s.name, n: c + 1 })}
-                                      onClick={() => setReading({ s: row.s, qid: q.id, n: c + 1 })}
-                                    >
-                                      <MessageSquareText className="size-3.5" />
-                                    </Button>
+                              <td key={q.id} className="border-b px-1 py-1.5 text-center align-top">
+                                <input
+                                  data-cell={cellKey}
+                                  inputMode={mcq ? 'text' : 'decimal'}
+                                  maxLength={mcq ? 1 : 6}
+                                  disabled={!author || row.e.absent || row.readOnly}
+                                  readOnly={row.readOnly || locked}
+                                  value={v}
+                                  aria-label={t(mcq ? 'cellMcq' : 'cellEssay', {
+                                    name: row.s.name,
+                                    n: c + 1,
+                                  })}
+                                  aria-invalid={over}
+                                  aria-describedby={over ? `${errId}-error` : undefined}
+                                  onKeyDown={(e) => onKey(e, r, c)}
+                                  onFocus={(e) => e.currentTarget.select()}
+                                  onBlur={() =>
+                                    setTouchedCells((prev) =>
+                                      prev.has(cellKey) ? prev : new Set(prev).add(cellKey),
+                                    )
+                                  }
+                                  onChange={(e) => {
+                                    if (locked) return;
+                                    const raw = e.target.value;
+                                    const next = mcq
+                                      ? raw.toUpperCase().slice(-1)
+                                      : raw.replace(/[^0-9.,]/g, '');
+                                    if (
+                                      mcq &&
+                                      next &&
+                                      !q.optionKeys.map((k) => k.toUpperCase()).includes(next)
+                                    )
+                                      return;
+                                    setCell(row.s, q.id, next);
+                                  }}
+                                  className={cn(
+                                    SHEET_CELL,
+                                    (row.readOnly || locked) &&
+                                      'bg-muted/60 text-muted-foreground border-dashed',
+                                    right &&
+                                      'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                                    wrong &&
+                                      'border-rose-400 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+                                    over && 'border-destructive',
                                   )}
-                                </div>
-                                <FieldError id={errId} issue={shownIssue} className="mt-1" />
+                                />
+                                {over && <FieldError id={errId} issue={cellIssue} className="mt-1" />}
                               </td>
                             );
                           })}
-                          <td className="border-b px-3 py-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Checkbox
-                                checked={row.e.absent}
-                                disabled={!author || row.readOnly}
-                                aria-label={t('absentLabel', { name: row.s.name })}
-                                onCheckedChange={(v) => patch(row.s, (ed) => ({ ...ed, absent: v === true }))}
-                              />
-                              {row.essayPending && (
-                                <ToneBadge tone="amber" dot={false}>
-                                  {t('essayPending')}
-                                </ToneBadge>
-                              )}
-                            </div>
+                          <td className="border-b px-2 py-1.5 text-center">
+                            <Checkbox
+                              checked={row.e.absent}
+                              disabled={!author || row.readOnly}
+                              aria-label={t('absentLabel', { name: row.s.name })}
+                              onCheckedChange={(v) => patch(row.s, (ed) => ({ ...ed, absent: v === true }))}
+                            />
                           </td>
                         </tr>
                       );
@@ -800,43 +1037,12 @@ export function ScoresView({ id }: { id: string }) {
           )}
 
           {author && (
-            <div className="bg-background/90 sticky bottom-3 z-40 grid gap-2 rounded-xl border p-3 shadow-lg backdrop-blur">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="text-muted-foreground flex min-w-0 flex-1 items-center gap-2 text-sm">
-                  <Info className="size-4 shrink-0" aria-hidden />
-                  <span aria-live="polite">{dirty ? t('dirty') : t('maxTotal', { n: maxTotal })}</span>
-                </div>
-                {error && (
-                  <span role="alert" className="text-destructive text-sm">
-                    {error}
-                  </span>
-                )}
-                {attempted && invalid && (
-                  <span aria-live="polite" className="text-destructive text-sm">
-                    {tv('summary')}
-                  </span>
-                )}
+            <div className="bg-background/90 sticky bottom-3 z-40 grid gap-1.5 rounded-xl border p-3 shadow-lg backdrop-blur">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {saveIndicator}
                 <Button
                   type="button"
-                  variant="ghost"
-                  className="h-10 md:h-8"
-                  disabled={!dirty}
-                  onClick={resetEdits}
-                >
-                  <Undo2 className="size-4" aria-hidden /> {t('discard')}
-                </Button>
-                <Button
-                  type="button"
-                  className="h-10 md:h-8"
-                  disabled={!dirty || save.isPending}
-                  onClick={trySave}
-                >
-                  <Save className="size-4" aria-hidden /> {t('stepSave')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-10 md:h-8"
+                  className="h-11 sm:h-9"
                   disabled={!canSend}
                   aria-describedby="send-block"
                   onClick={() => {
@@ -856,91 +1062,26 @@ export function ScoresView({ id }: { id: string }) {
         </>
       )}
 
-      <Dialog open={!!detail} onOpenChange={(o) => !o && setDetailId(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          {detail && (
+      <Dialog
+        open={!isLg && !!activeRow}
+        onOpenChange={(o) => {
+          if (!o) openStudent(null);
+        }}
+      >
+        <DialogContent className="h-dvh max-h-dvh w-screen max-w-none overflow-y-auto rounded-none p-3 sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-xl sm:p-4">
+          {activeRow && (
             <>
-              <DialogHeader>
-                <DialogTitle>{detail.s.name}</DialogTitle>
-                <DialogDescription>
-                  {[detail.s.className, detail.s.nis].filter(Boolean).join(' · ')} ·{' '}
-                  {t('detailTotal', { total: detail.total, max: maxTotal, nilai: detail.percent ?? '-' })}
-                </DialogDescription>
+              <DialogHeader className="pr-8">
+                <DialogTitle>{activeRow.s.name}</DialogTitle>
+                <DialogDescription>{studentMeta(activeRow)}</DialogDescription>
               </DialogHeader>
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                {statusBadge(detail)}
-                {blurBadge(detail.s)}
+                {statusBadge(activeRow)}
+                {blurBadge(activeRow.s)}
               </div>
-              {author && <p className="text-muted-foreground text-xs">{t('detailSaveHint')}</p>}
-              <ul className="grid gap-3">
-                {questions.map((q, c) => {
-                  const v = detail.e.cells[q.id] ?? '';
-                  if (q.type === 'mcq') {
-                    const right = v !== '' && v === q.key?.toUpperCase();
-                    return (
-                      <li key={q.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                        <span className="w-14 font-medium">{t('questionNo', { n: c + 1 })}</span>
-                        <span>{t('keyLabel', { key: q.key ?? '-' })}</span>
-                        <span>{t('answerLabel', { answer: v || '-' })}</span>
-                        <ToneBadge tone={v === '' ? 'slate' : right ? 'emerald' : 'rose'} dot={false}>
-                          {v === '' ? t('blank') : right ? t('correct') : t('incorrect')}
-                        </ToneBadge>
-                      </li>
-                    );
-                  }
-                  const text = detail.s.answers[q.id]?.answer;
-                  return (
-                    <li key={q.id} className="grid gap-2 rounded-xl border p-3 text-sm">
-                      <p className="font-medium">
-                        {t('questionNo', { n: c + 1 })} · {t('essayShort')}
-                      </p>
-                      <RichText text={examQuestionBody(q.id)} />
-                      {text ? (
-                        <p className="bg-muted/40 rounded-lg border p-3 break-words whitespace-pre-wrap">
-                          {text}
-                        </p>
-                      ) : (
-                        <p className="text-muted-foreground">{t('noAnswerText')}</p>
-                      )}
-                      <EssayScoreInput
-                        id={`detail-${q.id}`}
-                        label={t('cellEssay', { name: detail.s.name, n: c + 1 })}
-                        value={v}
-                        max={q.points}
-                        disabled={!editable(detail)}
-                        onChange={(nv) => setCell(detail.s, q.id, nv)}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
+              {studentBody(activeRow)}
+              {studentNav}
             </>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!reading} onOpenChange={(o) => !o && setReading(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{tc('answerTitle')}</DialogTitle>
-            <DialogDescription>
-              {reading ? tc('answerOf', { name: reading.s.name, n: reading.n }) : ''}
-            </DialogDescription>
-          </DialogHeader>
-          {reading && (
-            <div className="grid gap-3 text-sm">
-              <div>
-                <p className="text-muted-foreground mb-1 text-xs">{tc('questionLabel')}</p>
-                <RichText text={examQuestionBody(reading.qid)} />
-              </div>
-              <div>
-                <p className="text-muted-foreground mb-1 text-xs">{tc('studentAnswer')}</p>
-                {/* Teks siswa: tampil apa adanya (tanpa rumus/gambar), bukan RichText. */}
-                <p className="bg-muted/40 rounded-lg border p-3 break-words whitespace-pre-wrap">
-                  {reading.s.answers[reading.qid]?.answer}
-                </p>
-              </div>
-            </div>
           )}
         </DialogContent>
       </Dialog>
