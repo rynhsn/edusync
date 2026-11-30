@@ -7,6 +7,29 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.10.4] - 2026-12-01
+
+### Diubah
+
+- **Menu samping disusun menurut pekerjaan**: grup Akademik (16 menu) dan Data induk dipecah menjadi Absensi,
+  Pembelajaran, Nilai dan rapor, Ujian dan bank soal, Kesiswaan, dan Data sekolah (di bawah, jarang dibuka). Akun portal
+  pindah ke Pengguna dan akses, Ekspor data ke Data sekolah, Kenaikan kelas dan Kelulusan ke Nilai dan rapor. Menu
+  Laporan (tiket ke tim platform) berganti nama menjadi **Bantuan**. Alamat halaman tidak berubah.
+- **Nama grup menu sama dengan nama modul langganan** (Absensi, Nilai dan rapor, Keuangan sekolah, SPMB, Administrasi,
+  dan seterusnya); katalog memakai "murid" dan modul situs bernama Situs sekolah.
+- **Legger** kini punya menu sendiri di Nilai dan rapor.
+
+### Diperbaiki
+
+- Tab Modul ajar dan Penilaian proses di Perangkat ajar disembunyikan bila modul Nilai dan rapor tidak aktif (sebelumnya
+  tampil tetapi gagal dimuat).
+- Modul Ujian dan bank soal kini tampil dengan namanya di halaman akun yayasan dan konsol platform (bukan kunci `exams`).
+
+### Dihapus
+
+- Modul **SPP dan tagihan** dan **Penilaian non-akademik** dihapus dari katalog bawaan: keduanya tidak mengaktifkan fitur
+  apa pun (SPP dan tagihan sudah ada di Keuangan sekolah).
+
 ## [0.10.3] - 2026-11-30
 
 ### Diubah

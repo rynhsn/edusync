@@ -46,19 +46,10 @@ export const DEFAULT_CATALOG: readonly CatalogItem[] = [
   },
   { kind: 'module', key: 'attendance', name: 'Absensi', priceMonthly: 100_000, sort: 10 },
   { kind: 'module', key: 'grades', name: 'Nilai dan rapor', priceMonthly: 75_000, sort: 11 },
-  {
-    kind: 'module',
-    key: 'assessments',
-    name: 'Penilaian non-akademik',
-    priceMonthly: 50_000,
-    sort: 12,
-    requires: ['grades'],
-  },
   { kind: 'module', key: 'schedule', name: 'Jadwal pelajaran', priceMonthly: 50_000, sort: 13 },
   { kind: 'module', key: 'admissions', name: 'SPMB', priceMonthly: 75_000, sort: 14 },
-  { kind: 'module', key: 'website', name: 'Website sekolah', priceMonthly: 75_000, sort: 15 },
+  { kind: 'module', key: 'website', name: 'Situs sekolah', priceMonthly: 75_000, sort: 15 },
   { kind: 'module', key: 'administration', name: 'Administrasi', priceMonthly: 50_000, sort: 16 },
-  { kind: 'module', key: 'fees', name: 'SPP dan tagihan', priceMonthly: 75_000, sort: 17 },
   { kind: 'module', key: 'tahfidz', name: 'Tahfidz dan ibadah', priceMonthly: 50_000, sort: 18 },
   {
     kind: 'module',
@@ -95,7 +86,6 @@ export const DEFAULT_CATALOG: readonly CatalogItem[] = [
  * yang diatur staf di konsol platform; memilih modul yang bergantung otomatis menambah syaratnya.
  */
 export const MODULE_REQUIRES: Readonly<Record<string, readonly string[]>> = {
-  assessments: ['grades'],
   parent_portal: ['attendance'],
   internship: ['administration'],
   exams: ['grades'],

@@ -31,10 +31,10 @@ describe('harga', () => {
   });
 
   it('syarat modul ditambahkan otomatis dan tidak dihitung dua kali', () => {
-    expect(withRequirements(['assessments']).sort()).toEqual(['assessments', 'grades']);
-    const q = quoteUnit(DEFAULT_CATALOG, { modules: ['assessments', 'grades'], tier: 't300' }, 'monthly');
+    expect(withRequirements(['exams']).sort()).toEqual(['exams', 'grades']);
+    const q = quoteUnit(DEFAULT_CATALOG, { modules: ['exams', 'grades'], tier: 't300' }, 'monthly');
     expect(q.lines.filter((l) => l.key === 'grades')).toHaveLength(1);
-    expect(q.total).toBe(150_000 + 50_000 + 75_000);
+    expect(q.total).toBe(150_000 + 60_000 + 75_000);
   });
 
   it('urutan dan duplikat modul tidak mengubah harga', () => {
@@ -70,27 +70,27 @@ describe('harga', () => {
 
 describe('katalog dinamis', () => {
   const custom = [
-    ...DEFAULT_CATALOG.filter((c) => c.key !== 'assessments'),
-    // Katalog menang atas bawaan: assessments kini bergantung pada administration, bukan grades.
+    ...DEFAULT_CATALOG.filter((c) => c.key !== 'exams'),
+    // Katalog menang atas bawaan: exams kini bergantung pada administration, bukan grades.
     {
       kind: 'module' as const,
-      key: 'assessments',
-      name: 'Penilaian',
-      priceMonthly: 50_000,
-      sort: 12,
+      key: 'exams',
+      name: 'Ujian',
+      priceMonthly: 60_000,
+      sort: 25,
       requires: ['administration'],
     },
   ];
 
   it('syarat dibaca dari katalog dan jatuh ke bawaan bila modul tidak ada di katalog', () => {
-    expect(withRequirements(['assessments'], custom).sort()).toEqual(['administration', 'assessments']);
-    expect(withRequirements(['assessments'], []).sort()).toEqual(['assessments', 'grades']);
-    expect(withRequirements(['assessments']).sort()).toEqual(['assessments', 'grades']);
+    expect(withRequirements(['exams'], custom).sort()).toEqual(['administration', 'exams']);
+    expect(withRequirements(['exams'], []).sort()).toEqual(['exams', 'grades']);
+    expect(withRequirements(['exams']).sort()).toEqual(['exams', 'grades']);
   });
 
   it('daftar syarat kosong di katalog melepas syarat bawaan', () => {
-    const open = custom.map((c) => (c.key === 'assessments' ? { ...c, requires: [] } : c));
-    expect(withRequirements(['assessments'], open)).toEqual(['assessments']);
+    const open = custom.map((c) => (c.key === 'exams' ? { ...c, requires: [] } : c));
+    expect(withRequirements(['exams'], open)).toEqual(['exams']);
   });
 
   it('syarat berantai ditelusuri dan siklus tidak membuat perulangan tak hingga', () => {
@@ -103,8 +103,8 @@ describe('katalog dinamis', () => {
   });
 
   it('harga memakai syarat dari katalog dan pengali tahunan yang diberikan', () => {
-    const q = quoteUnit(custom, { modules: ['assessments'], tier: 't300' }, 'monthly');
-    expect(q.lines.map((l) => l.key)).toEqual(expect.arrayContaining(['administration', 'assessments']));
+    const q = quoteUnit(custom, { modules: ['exams'], tier: 't300' }, 'monthly');
+    expect(q.lines.map((l) => l.key)).toEqual(expect.arrayContaining(['administration', 'exams']));
     expect(q.lines.some((l) => l.key === 'grades')).toBe(false);
     const monthly = quoteUnit(DEFAULT_CATALOG, { modules: ['attendance'], tier: 't300' }, 'monthly').total;
     const yearly = quoteUnit(
@@ -123,7 +123,7 @@ describe('katalog dinamis', () => {
   });
 
   it('requirementMap dan tierLimit', () => {
-    expect(requirementMap(custom).assessments).toEqual(['administration']);
+    expect(requirementMap(custom).exams).toEqual(['administration']);
     expect(requirementMap(DEFAULT_CATALOG).parent_portal).toEqual(['attendance']);
     expect(requirementMap(DEFAULT_CATALOG).attendance).toBeUndefined();
     expect(tierLimit(DEFAULT_CATALOG, 't300')).toBe(300);

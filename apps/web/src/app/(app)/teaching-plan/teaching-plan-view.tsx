@@ -50,7 +50,7 @@ const TAB_LABEL = {
 export function TeachingPlanView() {
   const t = useTranslations('teachingPlan');
   const te = useTranslations();
-  const { school, can } = useSchool();
+  const { school, can, hasModule } = useSchool();
   const header = { header: schoolHeader(school.schoolId) };
   const allowed = can('subject:read');
   const canWrite = can('teaching_plan:write');
@@ -59,18 +59,22 @@ export function TeachingPlanView() {
   const planSettings = usePlanSettings();
   // Tab perencanaan hanya muncul bila sekolah menyalakannya; pengelola kurikulum melihatnya untuk menyalakan sakelar.
   const reviewer = can('teaching_review:manage');
+  // Modul ajar dan penilaian proses memakai route bermodul `grades`; tanpa modul itu hanya CP/TP dan ATP yang tampil.
+  const graded = hasModule('grades');
   const TABS: Tab[] = [
     'outcomes',
     'flows',
-    ...(planSettings.data?.planEnabled || manager ? (['plans'] as const) : []),
+    ...(graded && (planSettings.data?.planEnabled || manager) ? (['plans'] as const) : []),
     // Penilaian proses: pengelola penilaian dan guru bila sakelar hidup; pengelola kurikulum melihatnya untuk menyalakan sakelar.
-    ...(planSettings.data?.reviewEnabled
-      ? reviewer || canWrite
-        ? (['reviews'] as const)
-        : []
-      : manager
-        ? (['reviews'] as const)
-        : []),
+    ...(!graded
+      ? []
+      : planSettings.data?.reviewEnabled
+        ? reviewer || canWrite
+          ? (['reviews'] as const)
+          : []
+        : manager
+          ? (['reviews'] as const)
+          : []),
   ];
   const [tabChoice, setTab] = useState<Tab>('outcomes');
   const tab = TABS.includes(tabChoice) ? tabChoice : 'outcomes';

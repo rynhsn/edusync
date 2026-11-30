@@ -40,6 +40,7 @@ const PRIMARY: Record<string, string> = {
   '/schedule': 'GET /v1/schedule',
   '/grades': 'GET /v1/grading/my-assignments',
   '/report-cards': 'GET /v1/report-cards',
+  '/report-cards/ledger': 'GET /v1/report-cards/ledger',
   '/extracurriculars': 'GET /v1/extracurriculars',
   '/grades/settings': 'PUT /v1/grading/settings',
   '/report-cards/settings': 'PUT /v1/report-cards/settings',

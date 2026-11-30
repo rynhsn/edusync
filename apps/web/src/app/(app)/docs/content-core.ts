@@ -19,7 +19,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Menambah murid baru',
             body: 'Yang wajib diisi hanya nama dan jenis kelamin. NIS dan NISN boleh dikosongkan, tetapi kalau diisi tidak boleh sama dengan murid lain. Data diri lain (tempat lahir, NIK 16 digit angka, agama, alamat, telepon/WA, email) boleh menyusul.',
             steps: [
-              'Buka menu Murid di kelompok Data induk, lalu klik Tambah murid.',
+              'Buka menu Murid di kelompok Kesiswaan, lalu klik Tambah murid.',
               'Isi nama, NIS, NISN, jenis kelamin, tanggal lahir, agama, dan status.',
               'Pilih Kelas bila tahun ajaran aktif sudah punya kelas. Murid baru boleh dibiarkan Tanpa kelas dulu.',
               'Isi kontak dan alamat bila ada, lalu klik Tambah.',
@@ -109,7 +109,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Adding a new student',
             body: 'Only the name and gender are required. NIS and NISN can stay empty, but if filled they must not match another student. The other details (birth place, 16-digit NIK, religion, address, phone/WhatsApp, email) can be added later.',
             steps: [
-              'Open the Students menu in the Master data group, then click Add a student.',
+              'Open the Students menu in the Students group, then click Add a student.',
               'Fill in the name, NIS, NISN, gender, birth date, religion, and status.',
               'Pick a Class if the active academic year already has classes. A new student can stay without a class for now.',
               'Fill in the contact and address if you have them, then click Add.',
@@ -198,7 +198,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Nambihan murid anyar',
             body: 'Nu wajib dieusian ngan ngaran jeung jenis kelamin. NIS jeung NISN meunang kosong, tapi lamun dieusian teu meunang sarua jeung murid séjén. Data diri séjénna (tempat lahir, NIK 16 angka, agama, alamat, telepon/WA, surélék) meunang nyusul.',
             steps: [
-              'Buka menu Murid dina kelompok Data induk, tuluy klik Tambih murid.',
+              'Buka menu Murid dina kelompok Kasiswaan, tuluy klik Tambih murid.',
               'Eusian ngaran, NIS, NISN, jenis kelamin, tanggal lahir, agama, jeung status.',
               'Pilih Kelas lamun taun pangajaran aktip geus boga kelas. Murid anyar meunang dibiarkeun Tanpa kelas heula.',
               'Eusian kontak jeung alamat lamun aya, tuluy klik Tambih.',
@@ -294,7 +294,7 @@ export const CORE_DOCS: DocArticle[] = [
         sections: [
           {
             heading: 'Apa isi halaman Data wali',
-            body: 'Menu Data wali di kelompok Data induk memuat semua wali murid sekolah, tidak hanya wali satu murid. Tiap baris menampilkan nama dan lencana Kelengkapan data, NIK, HP, email, daftar anak beserta kelasnya, dan status akun portal (Aktif, Diundang, atau Belum). Kartu di bagian atas menghitung Total wali, wali yang Belum punya NIK, dan wali yang Belum punya akun portal. NIK lengkap hanya terlihat oleh pengguna yang boleh mengelola data murid; yang lain hanya melihat empat digit terakhir.',
+            body: 'Menu Data wali di kelompok Kesiswaan memuat semua wali murid sekolah, tidak hanya wali satu murid. Tiap baris menampilkan nama dan lencana Kelengkapan data, NIK, HP, email, daftar anak beserta kelasnya, dan status akun portal (Aktif, Diundang, atau Belum). Kartu di bagian atas menghitung Total wali, wali yang Belum punya NIK, dan wali yang Belum punya akun portal. NIK lengkap hanya terlihat oleh pengguna yang boleh mengelola data murid; yang lain hanya melihat empat digit terakhir.',
             href: '/guardians',
           },
           {
@@ -353,7 +353,7 @@ export const CORE_DOCS: DocArticle[] = [
         sections: [
           {
             heading: 'What the Guardians page shows',
-            body: 'The Guardians menu in the Master data group lists every guardian at the school, not just the guardians of one student. Each row shows the name with a Data completeness badge, NIK, phone, email, the children with their classes, and the portal account status (Active, Invited, or None). The cards at the top count Total guardians, guardians with No NIK yet, and guardians with No portal account. The full NIK is visible only to users who can manage student data; everyone else sees just the last four digits.',
+            body: 'The Guardians menu in the Students group lists every guardian at the school, not just the guardians of one student. Each row shows the name with a Data completeness badge, NIK, phone, email, the children with their classes, and the portal account status (Active, Invited, or None). The cards at the top count Total guardians, guardians with No NIK yet, and guardians with No portal account. The full NIK is visible only to users who can manage student data; everyone else sees just the last four digits.',
             href: '/guardians',
           },
           {
@@ -412,7 +412,7 @@ export const CORE_DOCS: DocArticle[] = [
         sections: [
           {
             heading: 'Naon eusi kaca Data wali',
-            body: 'Menu Data wali dina kelompok Data induk ngandung sakabéh wali murid sakola, lain ngan wali hiji murid. Unggal baris nuduhkeun ngaran jeung lencana Kalengkepan data, NIK, HP, surélék, daptar anak jeung kelasna, sarta status akun portal (Aktif, Diondang, atawa Can). Kartu di luhur ngitung Jumlah wali, wali nu Can boga NIK, jeung wali nu Can boga akun portal. NIK lengkep ngan katingali ku pamaké nu meunang ngatur data murid; nu séjén ngan ningali opat angka pamungkas.',
+            body: 'Menu Data wali dina kelompok Kasiswaan ngandung sakabéh wali murid sakola, lain ngan wali hiji murid. Unggal baris nuduhkeun ngaran jeung lencana Kalengkepan data, NIK, HP, surélék, daptar anak jeung kelasna, sarta status akun portal (Aktif, Diondang, atawa Can). Kartu di luhur ngitung Jumlah wali, wali nu Can boga NIK, jeung wali nu Can boga akun portal. NIK lengkep ngan katingali ku pamaké nu meunang ngatur data murid; nu séjén ngan ningali opat angka pamungkas.',
             href: '/guardians',
           },
           {
@@ -486,7 +486,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Mencatat mutasi keluar',
             body: 'Setelah dicatat, status murid berubah menjadi Pindah atau Keluar. Riwayat kelas dan rapor yang sudah final tetap tersimpan. Rapor semester berjalan yang masih draf disimpan sebagai keterangan nilai saat pindah, supaya bisa diberikan kepada sekolah baru.',
             steps: [
-              'Buka menu Mutasi murid di kelompok Data induk, lalu klik Catat mutasi keluar.',
+              'Buka menu Mutasi murid di kelompok Kesiswaan, lalu klik Catat mutasi keluar.',
               'Cari murid dengan nama, NIS, atau NISN, lalu pilih orangnya. Hanya murid yang berstatus Aktif yang muncul.',
               'Isi tanggal mutasi, jenis (pindah sekolah atau putus sekolah), dan alasan.',
               'Isi sekolah tujuan, NPSN sekolah (8 angka, boleh dikosongkan), serta nomor dan tanggal surat pindah bila ada.',
@@ -571,7 +571,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Recording a transfer out',
             body: 'Once recorded, the student status changes to Transferred or Dropped out. The class history and any final report cards stay saved. The current semester report card, if it is still a draft, is saved as a grade statement at departure so it can be given to the new school.',
             steps: [
-              'Open the Student transfers menu in the Master data group, then click Record transfer out.',
+              'Open the Student transfers menu in the Students group, then click Record transfer out.',
               'Search by name, NIS, or NISN and choose the student. Only students with the Active status appear.',
               'Enter the transfer date, the type (moved to another school or dropped out), and the reason.',
               'Enter the new school, the school NPSN (8 digits, may be left empty), and the transfer letter number and date if you have them.',
@@ -659,7 +659,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Nyatet mutasi kaluar',
             body: 'Sanggeus dicatet, status murid robih jadi Pindah atawa Kaluar. Riwayat kelas jeung rapor anu parantos final tetep disimpen. Rapor semester anu keur jalan, upami masih draf, disimpen salaku katerangan nilai nalika pindah, supados bisa dipasihkeun ka sakola anyar.',
             steps: [
-              'Buka ménu Mutasi murid dina kelompok Data induk, terus klik Catet mutasi kaluar.',
+              'Buka ménu Mutasi murid dina kelompok Kasiswaan, terus klik Catet mutasi kaluar.',
               'Golédag murid maké ngaran, NIS, atawa NISN, terus pilih jalmana. Ngan murid status Aktif anu muncul.',
               'Eusian tanggal mutasi, jinis (pindah sakola atawa eureun sakola), jeung alesan.',
               'Eusian sakola tujuan, NPSN sakola (8 angka, tiasa dikosongkeun), jeung nomer sarta tanggal surat pindah upami aya.',
@@ -750,7 +750,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Menambah guru baru',
             body: 'Data guru terdiri dari nama, NIP, dan status Aktif atau Nonaktif. NIP boleh kosong, tetapi kalau diisi tidak boleh sama dengan guru lain. NUPTK (16 digit) juga opsional dan tidak pernah menghalangi penyimpanan, jadi guru honorer yang belum punya NUPTK tetap bisa disimpan; kalau diisi tidak boleh sama dengan guru lain, dan tidak dihitung sebagai data yang kurang. Data diri lain boleh menyusul: NIK (16 digit, tidak boleh sama dengan orang lain di sekolah yang sama), HP/WhatsApp, email, jenis kelamin, tempat dan tanggal lahir, alamat, agama, dan pendidikan terakhir.',
             steps: [
-              'Buka menu Guru di kelompok Data induk.',
+              'Buka menu Guru di kelompok Data sekolah.',
               'Klik Tambah guru.',
               'Isi nama, NIP, dan status, lalu data diri bila ada.',
               'Simpan. Untuk mengubahnya nanti, klik baris guru.',
@@ -818,7 +818,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Adding a new teacher',
             body: 'A teacher record has a name, an NIP, and a status of Active or Inactive. The NIP can stay empty, but if filled it must not match another teacher. The NUPTK (16 digits) is optional too and never blocks saving, so honorary teachers without one can still be saved; if filled it must not match another teacher, and it is not counted as missing data. The other details can be added later: NIK (16 digits, unique within the school), phone/WhatsApp, email, gender, birth place and date, address, religion, and last education.',
             steps: [
-              'Open the Teachers menu in the Master data group.',
+              'Open the Teachers menu in the School data group.',
               'Click Add a teacher.',
               'Fill in the name, NIP, and status, then the personal details if you have them.',
               'Save. To change it later, click the teacher row.',
@@ -886,7 +886,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Nambihan guru anyar',
             body: 'Data guru diwangun ku ngaran, NIP, jeung status Aktip atawa Nonaktip. NIP meunang kosong, tapi lamun dieusian teu meunang sarua jeung guru séjén. NUPTK (16 angka) oge opsional sarta tara nyegah nyimpen, jadi guru honorer nu acan boga NUPTK tetep bisa disimpen; lamun dieusian teu meunang sarua jeung guru séjén, sarta teu diitung data nu kurang. Data diri séjén meunang nyusul: NIK (16 angka, teu meunang sarua jeung nu séjén dina sakola nu sarua), HP/WhatsApp, surélék, jenis kelamin, tempat jeung tanggal lahir, alamat, agama, jeung atikan pamungkas.',
             steps: [
-              'Buka menu Guru dina kelompok Data induk.',
+              'Buka menu Guru dina kelompok Data sakola.',
               'Klik Tambih guru.',
               'Eusian ngaran, NIP, jeung status, tuluy data diri lamun aya.',
               'Simpen. Pikeun ngarobahna engké, klik baris guru.',
@@ -1653,7 +1653,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Melihat rekap kehadiran',
             body: 'Rekap menggabungkan kehadiran di gerbang dan di tiap jam pelajaran. Murid yang hadir di gerbang tetapi alpa di jam pelajaran dihitung sebagai Bolos kelas. Rentang tanggal paling lama 366 hari.',
             steps: [
-              'Buka menu Rekap absensi di kelompok Kehadiran.',
+              'Buka menu Rekap absensi di kelompok Absensi.',
               'Pilih kelas (atau Semua kelas) serta tanggal Dari dan Sampai.',
               'Cari murid, atau periksa jumlah Hadir, Terlambat, Izin, Sakit, Alpa, dan Bolos kelas.',
               'Klik Ekspor Excel atau Ekspor PDF bila perlu.',
