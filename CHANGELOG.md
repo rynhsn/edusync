@@ -7,6 +7,13 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.10.2] - 2026-11-30
+
+### Diperbaiki
+
+- Build web 0.10.1 gagal karena tanda kutip rusak di teks panduan bahasa Inggris (halaman Dokumentasi, Ujian). Rilis ini
+  membawa seluruh isi 0.10.1 ke produksi.
+
 ## [0.10.1] - 2026-11-30
 
 ### Diubah

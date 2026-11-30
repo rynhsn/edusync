@@ -673,7 +673,7 @@ export const EXAM_DOCS: DocArticle[] = [
               'Tick the participating Classes. The classes shown follow the academic year of the chosen semester.',
               'Pick the Delivery: Print, CBT, or CBT and print.',
               'Fill in the Exam date, Start time, and Duration (minutes).',
-              'For CBT, tick Shuffle question order and Shuffle answer option order if needed. The shuffled order differs per student but stays the same when the student reopens the page. Questions are shuffled within their group: multiple choice stays on top and essays below. The printed paper and the scoring page always keep the teacher's order.',
+              'For CBT, tick Shuffle question order and Shuffle answer option order if needed. The shuffled order differs per student but stays the same when the student reopens the page. Questions are shuffled within their group: multiple choice stays on top and essays below. The printed paper and the scoring page always keep the order set by the teacher.',
               'Pick the Status: Draft or Ready, then click Save.',
             ],
             href: '/exams',
