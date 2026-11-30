@@ -348,26 +348,42 @@ export function ExamRoom({ id }: { id: string }) {
     void flush();
   };
 
+  // Server mengirim pilihan ganda lebih dulu lalu uraian; navigasi dikelompokkan per jenis dengan nomor berlanjut.
+  const groups = (['mcq', 'essay'] as const)
+    .map((type) => ({
+      type,
+      items: questions.map((x, i) => ({ x, i })).filter(({ x }) => x.type === type),
+    }))
+    .filter((g) => g.items.length > 0);
+  const groupLabel = (type: 'mcq' | 'essay') => (type === 'mcq' ? t('groupMcq') : t('groupEssay'));
+
   const navigator = (
-    <div className="grid grid-cols-6 gap-2 sm:grid-cols-8 lg:grid-cols-5">
-      {questions.map((x, i) => (
-        <button
-          key={x.id}
-          type="button"
-          aria-label={t('goTo', { n: i + 1 })}
-          aria-current={i === index}
-          onClick={() => go(i)}
-          className={cn(
-            'focus-visible:ring-ring/50 relative h-10 rounded-lg border text-sm font-medium tabular-nums outline-none focus-visible:ring-3',
-            filled(answers[x.id]) ? 'bg-primary text-primary-foreground border-primary' : 'bg-card',
-            i === index && 'ring-foreground ring-2 ring-offset-2 ring-offset-[var(--background)]',
-          )}
-        >
-          {i + 1}
-          {flagged.has(x.id) && (
-            <span aria-hidden className="bg-chart-2 absolute -top-1 -right-1 size-3 rounded-full" />
-          )}
-        </button>
+    <div className="grid gap-4">
+      {groups.map((g) => (
+        <div key={g.type} className="grid gap-2">
+          <p className="text-muted-foreground text-xs font-medium">{groupLabel(g.type)}</p>
+          <div className="grid grid-cols-6 gap-2 sm:grid-cols-8 lg:grid-cols-5">
+            {g.items.map(({ x, i }) => (
+              <button
+                key={x.id}
+                type="button"
+                aria-label={t('goTo', { n: i + 1 })}
+                aria-current={i === index}
+                onClick={() => go(i)}
+                className={cn(
+                  'focus-visible:ring-ring/50 relative h-10 rounded-lg border text-sm font-medium tabular-nums outline-none focus-visible:ring-3',
+                  filled(answers[x.id]) ? 'bg-primary text-primary-foreground border-primary' : 'bg-card',
+                  i === index && 'ring-foreground ring-2 ring-offset-2 ring-offset-[var(--background)]',
+                )}
+              >
+                {i + 1}
+                {flagged.has(x.id) && (
+                  <span aria-hidden className="bg-chart-2 absolute -top-1 -right-1 size-3 rounded-full" />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -409,6 +425,7 @@ export function ExamRoom({ id }: { id: string }) {
         <section className="bg-card grid gap-4 rounded-2xl border p-4 sm:p-6" aria-labelledby="q-heading">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="q-heading" className="font-heading text-lg font-semibold">
+              <span className="text-muted-foreground block text-xs font-medium">{groupLabel(q.type)}</span>
               {t('questionN', { n: index + 1, total: questions.length })}
             </h2>
             <span className="text-muted-foreground text-xs">{t('points', { n: q.points })}</span>

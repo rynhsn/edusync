@@ -61,6 +61,19 @@ export async function rolesByKey(tx: Tx, keys: string[]) {
   }));
 }
 
+/** Peran portal hanya boleh dibuat lewat alur Akun portal, yang sekaligus menautkan akun ke data murid/wali. */
+export const PORTAL_ROLE_KEYS = ['student', 'guardian'];
+
+export function assertNoPortalRoles(keys: string[]) {
+  if (keys.some((k) => PORTAL_ROLE_KEYS.includes(k))) {
+    throw new HttpError(
+      400,
+      'portal_role_not_allowed',
+      'Peran Murid dan Wali tidak bisa diberikan dari menu Anggota. Gunakan menu Akun portal agar akun tertaut ke data murid atau wali.',
+    );
+  }
+}
+
 /** Tidak boleh memberi peran yang izinnya melebihi izin pemberi (mencegah menaikkan diri atau orang lain). */
 export function assertNoEscalation(ctx: TenantContext, roles: { name: string; permissions: string[] }[]) {
   for (const r of roles) {
@@ -184,7 +197,8 @@ export async function memberRoutes(instance: FastifyInstance) {
         summary: 'Tambahkan akun yang sudah terdaftar sebagai anggota sekolah',
         description:
           'Izin: `member:manage`. Akun harus sudah mendaftar (undangan lewat email menyusul). Peran yang diberikan ' +
-          'tidak boleh memiliki izin yang melebihi izin pemberi.',
+          'tidak boleh memiliki izin yang melebihi izin pemberi. Peran portal (`student`, `guardian`) ditolak: 400 ' +
+          '`portal_role_not_allowed`, gunakan Akun portal.',
         headers: schoolHeader,
         body: z.object({ email: z.email().max(254), roles: roleKeys }),
         response: { 201: memberSchema, 400: errorSchema, 404: errorSchema, 409: errorSchema, ...guarded },
@@ -193,6 +207,7 @@ export async function memberRoutes(instance: FastifyInstance) {
     async (request, reply) => {
       const ctx = request.ctx as TenantContext;
       const email = request.body.email.trim().toLowerCase();
+      assertNoPortalRoles(request.body.roles);
       const created = await withTenant(request.server.tenantDb, [ctx.schoolId], async (tx) => {
         const roles = await rolesByKey(tx, request.body.roles);
         assertNoEscalation(ctx, roles);
@@ -241,7 +256,9 @@ export async function memberRoutes(instance: FastifyInstance) {
         summary: 'Ganti seluruh peran seorang anggota',
         description:
           'Izin: `member:manage`. Izin anggota = gabungan semua perannya. Peran yang ditambah atau dicabut tidak boleh ' +
-          'memiliki izin yang melebihi izin pemberi. Sekolah selalu harus punya minimal satu admin aktif.',
+          'memiliki izin yang melebihi izin pemberi. Sekolah selalu harus punya minimal satu admin aktif. Peran portal ' +
+          '(`student`, `guardian`) tidak bisa ditambahkan di sini: 400 `portal_role_not_allowed`, gunakan Akun portal ' +
+          '(mencabut peran itu dari anggota yang sudah memegangnya tetap boleh).',
         headers: schoolHeader,
         params: z.object({ id: z.uuid() }),
         body: z.object({ roles: roleKeys }),
@@ -254,6 +271,8 @@ export async function memberRoutes(instance: FastifyInstance) {
         const { m, held } = await loadMember(tx, request.params.id);
         const next = [...new Set(request.body.roles)];
         const changed = [...next.filter((k) => !held.includes(k)), ...held.filter((k) => !next.includes(k))];
+        // Mencabut peran portal tetap boleh; menambahkannya tidak.
+        assertNoPortalRoles(next.filter((k) => !held.includes(k)));
         const touched = changed.length > 0 ? await rolesByKey(tx, changed) : [];
         assertNoEscalation(ctx, touched);
         if (held.includes('school_admin') && !next.includes('school_admin')) {

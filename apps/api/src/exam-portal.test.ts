@@ -419,6 +419,8 @@ describe('mengerjakan ujian', () => {
       b.questions.map((q: { id: string }) => q.id),
     );
     expect(new Set(a.questions.map((q: { id: string }) => q.id))).toEqual(new Set(ex.q));
+    // Acak per kelompok: pilihan ganda tetap di atas, uraian di bawah.
+    expect(a.questions.map((q: { type: string }) => q.type)).toEqual(['mcq', 'mcq', 'essay']);
     const opts = a.questions[0].options.map((o: { key: string }) => o.key);
     expect(opts).toEqual(b.questions[0].options.map((o: { key: string }) => o.key));
     expect([...opts].sort()).toEqual(['A', 'B', 'C'].slice(0, opts.length));

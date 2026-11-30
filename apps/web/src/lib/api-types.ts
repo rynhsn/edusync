@@ -10730,7 +10730,7 @@ export interface paths {
         put?: never;
         /**
          * Tambahkan akun yang sudah terdaftar sebagai anggota sekolah
-         * @description Izin: `member:manage`. Akun harus sudah mendaftar (undangan lewat email menyusul). Peran yang diberikan tidak boleh memiliki izin yang melebihi izin pemberi.
+         * @description Izin: `member:manage`. Akun harus sudah mendaftar (undangan lewat email menyusul). Peran yang diberikan tidak boleh memiliki izin yang melebihi izin pemberi. Peran portal (`student`, `guardian`) ditolak: 400 `portal_role_not_allowed`, gunakan Akun portal.
          */
         post: {
             parameters: {
@@ -10858,7 +10858,7 @@ export interface paths {
         get?: never;
         /**
          * Ganti seluruh peran seorang anggota
-         * @description Izin: `member:manage`. Izin anggota = gabungan semua perannya. Peran yang ditambah atau dicabut tidak boleh memiliki izin yang melebihi izin pemberi. Sekolah selalu harus punya minimal satu admin aktif.
+         * @description Izin: `member:manage`. Izin anggota = gabungan semua perannya. Peran yang ditambah atau dicabut tidak boleh memiliki izin yang melebihi izin pemberi. Sekolah selalu harus punya minimal satu admin aktif. Peran portal (`student`, `guardian`) tidak bisa ditambahkan di sini: 400 `portal_role_not_allowed`, gunakan Akun portal (mencabut peran itu dari anggota yang sudah memegangnya tetap boleh).
          */
         put: {
             parameters: {
@@ -75636,7 +75636,7 @@ export interface paths {
         put?: never;
         /**
          * Undang seseorang lewat email
-         * @description Izin: `member:manage`. Mengirim tautan yang berlaku 7 hari. Orang yang belum punya akun membuatnya saat menerima. Mengundang email yang sama lagi mencabut undangan lama dan mengirim ulang. Peran yang diberikan tidak boleh memiliki izin yang melebihi izin pengundang. `teacherId` (opsional, perlu izin `teacher:manage`) menautkan guru itu ke akun penerima saat undangan diterima.
+         * @description Izin: `member:manage`. Mengirim tautan yang berlaku 7 hari. Orang yang belum punya akun membuatnya saat menerima. Mengundang email yang sama lagi mencabut undangan lama dan mengirim ulang. Peran yang diberikan tidak boleh memiliki izin yang melebihi izin pengundang. `teacherId` (opsional, perlu izin `teacher:manage`) menautkan guru itu ke akun penerima saat undangan diterima. Peran portal (`student`, `guardian`) ditolak dengan 400 `portal_role_not_allowed`: undang murid/wali lewat Akun portal.
          */
         post: {
             parameters: {

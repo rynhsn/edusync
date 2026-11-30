@@ -24,6 +24,7 @@ const KNOWN = [
   'account_not_found',
   'already_member',
   'last_admin',
+  'portal_role_not_allowed',
   'self_disable',
   'invitation_invalid',
   'already_staff',

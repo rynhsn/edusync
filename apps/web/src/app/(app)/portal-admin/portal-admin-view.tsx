@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, MailPlus, Search, Trash2, UserCheck, UserRoundPlus, UsersRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -42,6 +42,14 @@ export function PortalAdminView() {
   const debounced = useDebounced(q.trim());
   const [student, setStudent] = useState<{ id: string; name: string; className: string | null } | null>(null);
   const [target, setTarget] = useState<InviteTarget | null>(null);
+  const createdRef = useRef(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const resetStudent = () => {
+    setStudent(null);
+    setQ('');
+    // Input pencarian baru dirender setelah state berubah; tunda fokus ke frame berikutnya (dialog juga mengembalikan fokus).
+    setTimeout(() => searchRef.current?.focus(), 50);
+  };
 
   const invites = useQuery({
     queryKey: listKey,
@@ -140,8 +148,8 @@ export function PortalAdminView() {
                 <span className="text-muted-foreground font-normal"> · {student.className}</span>
               )}
             </p>
-            <Button variant="ghost" size="sm" onClick={() => setStudent(null)}>
-              {t('changeStudent')}
+            <Button variant="outline" size="sm" onClick={resetStudent}>
+              <Search className="size-3.5" aria-hidden /> {t('changeStudent')}
             </Button>
           </div>
         ) : (
@@ -154,6 +162,7 @@ export function PortalAdminView() {
               />
               <Input
                 id="pa-search"
+                ref={searchRef}
                 className="pl-9"
                 value={q}
                 placeholder={t('searchPlaceholder')}
@@ -302,8 +311,16 @@ export function PortalAdminView() {
 
       <PortalInviteFlow
         target={target}
-        onClose={() => setTarget(null)}
-        onCreated={() => queryClient.invalidateQueries({ queryKey: listKey })}
+        onClose={() => {
+          setTarget(null);
+          // Setelah tautan dibuat, siap mencari murid berikutnya.
+          if (createdRef.current) resetStudent();
+          createdRef.current = false;
+        }}
+        onCreated={() => {
+          createdRef.current = true;
+          queryClient.invalidateQueries({ queryKey: listKey });
+        }}
       />
     </PageBody>
   );

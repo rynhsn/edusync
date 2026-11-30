@@ -21,7 +21,7 @@ import type { Env } from '../env';
 import { errorSchema, HttpError } from '../http-error';
 import { requirePermission, requireUser, type TenantContext } from '../identity/guards';
 import { schoolOrigin } from '../origins';
-import { assertNoEscalation, rolesByKey } from './members';
+import { assertNoEscalation, assertNoPortalRoles, rolesByKey } from './members';
 
 const INVITATION_DAYS = 7;
 const schoolHeader = z.object({ 'x-school-id': z.uuid().describe('Sekolah yang sedang dipakai') });
@@ -91,7 +91,8 @@ export async function invitationRoutes(instance: FastifyInstance, options: { env
           `Izin: \`member:manage\`. Mengirim tautan yang berlaku ${INVITATION_DAYS} hari. Orang yang belum punya akun ` +
           'membuatnya saat menerima. Mengundang email yang sama lagi mencabut undangan lama dan mengirim ulang. ' +
           'Peran yang diberikan tidak boleh memiliki izin yang melebihi izin pengundang. `teacherId` (opsional, perlu izin ' +
-          '`teacher:manage`) menautkan guru itu ke akun penerima saat undangan diterima.',
+          '`teacher:manage`) menautkan guru itu ke akun penerima saat undangan diterima. Peran portal (`student`, ' +
+          '`guardian`) ditolak dengan 400 `portal_role_not_allowed`: undang murid/wali lewat Akun portal.',
         headers: schoolHeader,
         body: z.object({ email: z.email().max(254), roles: roleKeys, teacherId: z.uuid().optional() }),
         response: { 201: invitationSchema, 400: errorSchema, 409: errorSchema, ...guarded },
@@ -101,6 +102,7 @@ export async function invitationRoutes(instance: FastifyInstance, options: { env
       const ctx = request.ctx as TenantContext;
       const email = request.body.email.trim().toLowerCase();
       const roleList = [...new Set(request.body.roles)];
+      assertNoPortalRoles(roleList);
       const token = randomBytes(32).toString('base64url');
       const expiresAt = new Date(Date.now() + INVITATION_DAYS * 86_400_000);
 

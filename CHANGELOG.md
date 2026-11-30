@@ -7,6 +7,29 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.10.1] - 2026-11-30
+
+### Diubah
+
+- **Input nilai ujian dirombak**: tampilan **Ringkasan** (per siswa: status, skor PG, skor uraian dengan "x belum dinilai",
+  jumlah poin, nilai 0-100, keluar tab; klik nama untuk detail kunci, jawaban, benar/salah, dan menilai esai), **Koreksi
+  uraian** (satu soal esai, jawaban semua siswa berurutan, Enter pindah siswa), dan **Lembar** (kunci di kepala kolom, kolom
+  nama dan total tetap, pilihan ganda hasil CBT hanya baca). Alur jelas: **1. Simpan** lalu **2. Kirim ke buku nilai**, dengan
+  alasan bila tombol kirim nonaktif. "Keluar tab" diberi penjelasan.
+- **Acak soal CBT per kelompok**: pilihan ganda selalu tampil di atas dan uraian di bawah; bila acak aktif, soal diacak hanya
+  di dalam kelompoknya. Navigasi soal di halaman ujian siswa dikelompokkan "Pilihan ganda" dan "Uraian". Lembar cetak dan
+  halaman penilaian tetap memakai urutan buatan guru.
+- **Akun portal**: setelah tautan undangan dibuat, pilihan murid dikosongkan agar bisa langsung mengundang murid berikutnya;
+  tombol **Ganti murid** lebih jelas.
+
+### Diperbaiki
+
+- Pesan "Ada perubahan yang belum disimpan" muncul padahal tidak ada perubahan: status berubah kini dihitung dari selisih
+  nyata terhadap data server, dan hanya sel yang berubah yang dikirim. Mencentang Tidak hadir tidak lagi mengosongkan sel.
+- Peran **Murid** dan **Wali** tidak lagi bisa diberikan dari menu Anggota (undangan, tambah anggota, ubah peran) karena
+  akunnya tidak tertaut ke data murid/wali. API menolak dengan 400 `portal_role_not_allowed`; gunakan **Akun portal**.
+  Mencabut peran itu dari anggota lama tetap boleh.
+
 ## [0.10.0] - 2026-11-30
 
 ### Ditambahkan

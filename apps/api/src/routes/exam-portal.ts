@@ -215,7 +215,12 @@ export async function portalExamsRoutes(instance: FastifyInstance) {
       .from(examQuestion)
       .where(eq(examQuestion.examId, found.e.id))
       .orderBy(asc(examQuestion.sort), asc(examQuestion.id));
-    const ordered = found.e.shuffleQuestions ? shuffled(qs, at.id, (q) => q.id) : qs;
+    // Pilihan ganda selalu di kelompok atas, uraian di bawah; acak hanya di dalam kelompoknya sendiri.
+    const group = (type: 'mcq' | 'essay') => {
+      const g = qs.filter((q) => q.type === type);
+      return found.e.shuffleQuestions ? shuffled(g, at.id, (q) => q.id) : g;
+    };
+    const ordered = [...group('mcq'), ...group('essay')];
     const saved = await tx.select().from(examAnswer).where(eq(examAnswer.attemptId, at.id));
     const answers: Record<string, string | null> = {};
     for (const a of saved) answers[a.examQuestionId] = a.answer;

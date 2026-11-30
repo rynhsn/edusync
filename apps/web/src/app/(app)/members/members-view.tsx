@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Mail, MailPlus, Pencil, Search, UserCheck, Users, UsersRound, UserX } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -40,6 +41,9 @@ import {
   validateInvite,
 } from './members-validation';
 
+/** Peran portal dibuat lewat Akun portal (menautkan akun ke murid/wali), bukan dari daftar anggota. */
+const PORTAL_ROLES = ['student', 'guardian'];
+
 interface RoleOption {
   key: string;
   name: string;
@@ -74,21 +78,25 @@ function RolePicker({
       aria-describedby={describedBy}
       className="flex flex-wrap gap-x-4 gap-y-2 outline-none"
     >
-      {roles.map((r) => {
-        const checked = value.includes(r.key);
-        const id = `${idPrefix}-${r.key}`;
-        return (
-          <label key={r.key} htmlFor={id} className="flex items-center gap-2 text-sm">
-            <Checkbox
-              id={id}
-              checked={checked}
-              disabled={!canGrant(r)}
-              onCheckedChange={() => onChange(checked ? value.filter((k) => k !== r.key) : [...value, r.key])}
-            />
-            {label(r)}
-          </label>
-        );
-      })}
+      {roles
+        .filter((r) => !PORTAL_ROLES.includes(r.key))
+        .map((r) => {
+          const checked = value.includes(r.key);
+          const id = `${idPrefix}-${r.key}`;
+          return (
+            <label key={r.key} htmlFor={id} className="flex items-center gap-2 text-sm">
+              <Checkbox
+                id={id}
+                checked={checked}
+                disabled={!canGrant(r)}
+                onCheckedChange={() =>
+                  onChange(checked ? value.filter((k) => k !== r.key) : [...value, r.key])
+                }
+              />
+              {label(r)}
+            </label>
+          );
+        })}
     </div>
   );
 }
@@ -289,6 +297,15 @@ export function MembersView() {
                   describedBy={inviteValidation.issue('roles') ? 'member-roles-error' : undefined}
                 />
                 <FieldError id={inviteValidation.idOf('roles')} issue={inviteValidation.issue('roles')} />
+                <p className="text-muted-foreground text-xs">
+                  {t('portalHint')}{' '}
+                  <Link
+                    href="/portal-admin"
+                    className="text-primary font-medium underline underline-offset-2"
+                  >
+                    {t('portalLink')}
+                  </Link>
+                </p>
               </fieldset>
             </FormDialog>
           )

@@ -310,6 +310,26 @@ describe('undangan lewat email', () => {
     expect((await accept(second, await login(target.email))).statusCode).toBe(200);
   });
 
+  it('peran portal (student/guardian) ditolak lewat undangan, tambah anggota, dan ganti peran', async () => {
+    const admin = await makeUser('admin-portal-role');
+    await join(admin.id, schoolId, ['school_admin']);
+    const cookie = await login(admin.email);
+    for (const key of ['student', 'guardian']) {
+      const res = await invite(cookie, { email: `p-${key}-${run}@example.test`, roles: ['teacher', key] });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error.code).toBe('portal_role_not_allowed');
+    }
+    const target = await makeUser('target-portal-role');
+    const targetMember = await join(target.id, schoolId, ['teacher']);
+    const add = await call('POST', '/v1/members', cookie, { email: target.email, roles: ['student'] });
+    expect(add.statusCode).toBe(400);
+    const put = await call('PUT', `/v1/members/${targetMember}/roles`, cookie, {
+      roles: ['teacher', 'guardian'],
+    });
+    expect(put.statusCode).toBe(400);
+    expect(put.json().error.code).toBe('portal_role_not_allowed');
+  });
+
   it('pencabutan, undangan kedaluwarsa, anggota yang sudah ada, dan kenaikan izin ditolak', async () => {
     const admin = await makeUser('admin-undang3');
     await join(admin.id, schoolId, ['school_admin']);
