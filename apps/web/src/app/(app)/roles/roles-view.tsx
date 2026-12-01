@@ -1,6 +1,6 @@
 'use client';
 
-import { PERMISSIONS } from '@edusync/contracts';
+import { PERMISSIONS, type Permission } from '@edusync/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronDown,
@@ -38,6 +38,7 @@ import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { highImpactKey } from '@/lib/high-impact-permissions';
 import { cn } from '@/lib/utils';
+import { dependentsToRemove, inactiveModule, tick, untick } from './permission-deps';
 import { ROLE_ORDER, type RoleField, validateRole } from './roles-validation';
 
 interface Draft {
@@ -99,8 +100,23 @@ function RoleForm({
   v: FormValidation<RoleField>;
 }) {
   const t = useTranslations('rolesPage');
-  const { can } = useSchool();
+  const { can, hasModule } = useSchool();
   const labels = useLabels();
+  const [added, setAdded] = useState<string[]>([]);
+  const [pendingRemove, setPendingRemove] = useState<{ perm: Permission; deps: Permission[] } | null>(null);
+
+  const toggle = (p: Permission, checked: boolean) => {
+    if (!checked) {
+      const r = tick(draft.permissions, p);
+      setAdded(r.added);
+      onChange({ ...draft, permissions: r.permissions });
+      return;
+    }
+    const deps = dependentsToRemove(draft.permissions, p);
+    setAdded([]);
+    if (deps.length > 0) setPendingRemove({ perm: p, deps });
+    else onChange({ ...draft, permissions: untick(draft.permissions, p) });
+  };
 
   return (
     <div className="grid gap-4">
@@ -135,11 +151,12 @@ function RoleForm({
                   const checked = draft.permissions.includes(p);
                   const id = `${idPrefix}-${p}`;
                   const wasChecked = original.includes(p);
+                  const inactive = inactiveModule(p as Permission, hasModule);
                   return (
                     <label
                       key={p}
                       htmlFor={id}
-                      className="flex items-center gap-2 text-sm"
+                      className={cn('flex items-center gap-2 text-sm', inactive && 'opacity-60')}
                       title={labels.full(p)}
                     >
                       <Checkbox
@@ -147,16 +164,12 @@ function RoleForm({
                         aria-label={labels.full(p)}
                         checked={checked}
                         disabled={!can(p) && checked === wasChecked}
-                        onCheckedChange={() =>
-                          onChange({
-                            ...draft,
-                            permissions: checked
-                              ? draft.permissions.filter((x) => x !== p)
-                              : [...draft.permissions, p],
-                          })
-                        }
+                        onCheckedChange={() => toggle(p as Permission, checked)}
                       />
                       {labels.action(a)}
+                      {inactive && (
+                        <span className="text-muted-foreground text-xs italic">{t('moduleInactive')}</span>
+                      )}
                       {highImpactKey(p) && (
                         <ToneBadge tone="amber" dot={false} className="px-2 py-0.5">
                           {t('highImpact.badge')}
@@ -178,7 +191,27 @@ function RoleForm({
           ))}
         </div>
         <FieldError id={v.idOf('permissions')} issue={v.issue('permissions')} />
+        {added.length > 0 && (
+          <p role="status" className="text-xs text-sky-700 dark:text-sky-400">
+            {t('requiredAdded', { list: added.map((p) => labels.full(p)).join(', ') })}
+          </p>
+        )}
       </fieldset>
+      <ConfirmDialog
+        open={!!pendingRemove}
+        onOpenChange={(o) => !o && setPendingRemove(null)}
+        destructive
+        title={t('removeDepsTitle', { name: pendingRemove ? labels.full(pendingRemove.perm) : '' })}
+        description={t('removeDepsBody', {
+          list: pendingRemove?.deps.map((p) => labels.full(p)).join(', ') ?? '',
+        })}
+        confirmLabel={t('removeDepsConfirm')}
+        onConfirm={async () => {
+          if (pendingRemove)
+            onChange({ ...draft, permissions: untick(draft.permissions, pendingRemove.perm) });
+          setPendingRemove(null);
+        }}
+      />
     </div>
   );
 }

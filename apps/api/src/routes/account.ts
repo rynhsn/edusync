@@ -39,6 +39,7 @@ const foundationSchema = z.object({
       suspendedNote: z.string().nullable().describe('Alasan yang ditulis staf platform; null untuk tagihan'),
       suspendedAt: iso.nullable(),
       tier: z.string(),
+      preset: z.string().nullable().describe('Paket (bundle) yang dipilih unit; null = harga per modul'),
       modules: z.array(z.string()),
       scheduled: z.object({ removeModules: z.array(z.string()), tier: z.string().nullable() }).nullable(),
     }),
@@ -61,6 +62,13 @@ const foundationSchema = z.object({
 const changeInput = z.object({
   modules: z.array(z.string().min(1)).max(40),
   tier: z.string().min(1),
+  preset: z
+    .string()
+    .max(40)
+    .nullish()
+    .describe(
+      'Kunci paket (opsional). Semua modul paket harus ikut dipilih; harga paket menggantikan modul inti + isinya.',
+    ),
 });
 
 const newUnitInput = changeInput.extend({
@@ -79,6 +87,9 @@ const changeQuoteSchema = z.object({
   currentTier: z.string(),
   tierNow: z.boolean(),
   tierNext: z.boolean(),
+  preset: z.string().nullable(),
+  currentPreset: z.string().nullable(),
+  presetNow: z.string().nullable(),
   lines: z.array(lineSchema),
   total: z.number().int(),
   fraction: z.number(),

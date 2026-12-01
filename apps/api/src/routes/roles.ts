@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { PERMISSIONS, slugify } from '@edusync/contracts';
+import { PERMISSIONS, slugify, withPermissionRequirements } from '@edusync/contracts';
 import { and, auditLog, eq, memberRole, role, rolePermission, withTenant } from '@edusync/db';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -39,7 +39,8 @@ export async function roleRoutes(instance: FastifyInstance) {
         summary: 'Buat peran kustom',
         description:
           'Izin: `role:manage`. Hanya izin yang dimiliki pembuat yang boleh dimasukkan (tidak ada kenaikan izin). ' +
-          'Peran kustom dapat diberikan ke anggota seperti peran bawaan.',
+          'Peran kustom dapat diberikan ke anggota seperti peran bawaan. Izin yang dibutuhkan izin terpilih ' +
+          '(mis. `grade:input` butuh `class:read`) ditambahkan otomatis; respons memuat daftar lengkapnya.',
         headers: schoolHeader,
         body,
         response: { 201: roleSchema, 400: errorSchema, 403: errorSchema, 401: errorSchema },
@@ -47,7 +48,7 @@ export async function roleRoutes(instance: FastifyInstance) {
     },
     async (request, reply) => {
       const ctx = request.ctx as TenantContext;
-      const permissions = [...new Set(request.body.permissions)];
+      const permissions: string[] = withPermissionRequirements(request.body.permissions);
       const missing = permissions.filter((p) => !ctx.permissions.has(p));
       if (missing.length > 0) {
         throw new HttpError(403, 'forbidden', 'Anda tidak dapat memberi izin yang tidak Anda miliki.');
@@ -92,7 +93,8 @@ export async function roleRoutes(instance: FastifyInstance) {
         summary: 'Ubah izin (dan nama) sebuah peran',
         description:
           'Izin: `role:manage`. Berlaku segera untuk semua pemegang peran. Izin yang ditambah atau dicabut harus ' +
-          'termasuk izin pengubah. Nama hanya bisa diubah pada peran kustom. Peran Admin sekolah tidak bisa diubah.',
+          'termasuk izin pengubah. Nama hanya bisa diubah pada peran kustom. Peran Admin sekolah tidak bisa diubah. ' +
+          'Izin yang dibutuhkan izin terpilih ditambahkan otomatis; respons memuat daftar lengkapnya.',
         headers: schoolHeader,
         params: z.object({ id: z.uuid() }),
         body,
@@ -101,7 +103,7 @@ export async function roleRoutes(instance: FastifyInstance) {
     },
     async (request) => {
       const ctx = request.ctx as TenantContext;
-      const next: string[] = [...new Set(request.body.permissions)];
+      const next: string[] = withPermissionRequirements(request.body.permissions);
       return withTenant(request.server.tenantDb, [ctx.schoolId], async (tx) => {
         const [r] = await tx.select().from(role).where(eq(role.id, request.params.id));
         if (!r) throw new HttpError(404, 'not_found', 'Peran tidak ditemukan.');

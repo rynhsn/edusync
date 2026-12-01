@@ -22,6 +22,18 @@ export function useLiveSnapshot(schoolId: string) {
   });
 }
 
+export function useLiveClasses(schoolId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['live', 'classes', schoolId],
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET('/v1/live/classes', { params: { header: schoolHeader(schoolId) }, signal })),
+    enabled,
+    refetchInterval: 20_000,
+    refetchIntervalInBackground: false,
+    retry: 1,
+  });
+}
+
 /** Status kehadiran tab. */
 function subscribeVisibility(cb: () => void) {
   document.addEventListener('visibilitychange', cb);

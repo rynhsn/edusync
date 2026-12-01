@@ -1,3 +1,4 @@
+import { isCoreModule } from '@edusync/contracts';
 import { and, asc, auditLog, catalogItem, eq, planPreset, type Tx } from '@edusync/db';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -22,6 +23,7 @@ const itemSchema = z.object({
   active: z.boolean(),
   requires: z.array(z.string()).describe('Kunci modul syarat (hanya modul)'),
   maxStudents: z.number().int().nullable().describe('Batas murid aktif (hanya tingkat); null = tanpa batas'),
+  priceFactor: z.number().describe('Pengali harga seluruh unit (hanya tingkat); 1 = tanpa pengali'),
 });
 const itemBody = z.object({
   name: z.string().trim().min(1).max(80),
@@ -40,6 +42,15 @@ const itemBody = z.object({
     .nullable()
     .optional()
     .describe('Batas murid aktif untuk tingkat; null = tanpa batas. Tidak diisi = tidak diubah'),
+  priceFactor: z
+    .number()
+    .min(0.01)
+    .max(99)
+    .multipleOf(0.01)
+    .optional()
+    .describe(
+      'Pengali harga unit untuk tingkat (mis. 1,6 = harga unit x1,6; maks 2 desimal). Tidak diisi = tidak diubah',
+    ),
 });
 const planSchema = z.object({
   key: z.string(),
@@ -49,6 +60,11 @@ const planSchema = z.object({
   tier: z.string(),
   sort: z.number().int(),
   active: z.boolean(),
+  priceMonthly: z
+    .number()
+    .int()
+    .nullable()
+    .describe('Harga paket per bulan; null = hanya pilihan cepat tanpa diskon'),
 });
 const planBody = z.object({
   name: z.string().trim().min(1).max(40),
@@ -56,6 +72,16 @@ const planBody = z.object({
   modules: z.array(z.string().min(1).max(40)).max(40),
   tier: z.string().min(1).max(40),
   sort: z.number().int().min(0).max(1000),
+  priceMonthly: z
+    .number()
+    .int()
+    .min(0)
+    .max(100_000_000)
+    .nullable()
+    .default(null)
+    .describe(
+      'Harga paket per bulan (pengganti modul inti + isinya, sebelum pengali tingkat); null = tanpa diskon',
+    ),
 });
 const ok = z.object({ ok: z.literal(true) });
 const tag = ['Platform'];
@@ -68,10 +94,17 @@ const guarded = { 401: errorSchema, 403: errorSchema };
 async function assertItemRules(
   tx: Tx,
   item: { kind: string; key: string },
-  rules: { requires?: string[] | undefined; maxStudents?: number | null | undefined },
+  rules: {
+    requires?: string[] | undefined;
+    maxStudents?: number | null | undefined;
+    priceFactor?: number | undefined;
+  },
 ) {
   if (rules.maxStudents != null && item.kind !== 'tier') {
     throw new HttpError(400, 'invalid_selection', 'Batas murid hanya untuk tingkat murid.');
+  }
+  if (rules.priceFactor !== undefined && item.kind !== 'tier') {
+    throw new HttpError(400, 'invalid_selection', 'Pengali harga hanya untuk tingkat murid.');
   }
   const requires = rules.requires;
   if (!requires) return;
@@ -102,6 +135,8 @@ async function assertItemRules(
 async function assertPlanContent(tx: Tx, modules: string[], tier: string) {
   const items = await tx.select().from(catalogItem);
   const known = (kind: string) => new Set(items.filter((i) => i.kind === kind).map((i) => i.key));
+  if (modules.some(isCoreModule))
+    throw new HttpError(400, 'invalid_selection', 'Modul inti selalu aktif; jangan dimasukkan ke paket.');
   const unknown = modules.filter((m) => !known('module').has(m));
   if (unknown.length > 0)
     throw new HttpError(400, 'invalid_selection', `Modul tidak ada di katalog: ${unknown.join(', ')}.`);
@@ -152,12 +187,20 @@ export async function platformCatalogRoutes(instance: FastifyInstance) {
     },
     async (request, reply) => {
       const staffId = request.userId as string;
-      const { requires, maxStudents, ...base } = request.body;
+      const { requires, maxStudents, priceFactor, ...base } = request.body;
+      if (isCoreModule(base.key)) {
+        throw new HttpError(400, 'invalid_selection', 'Modul inti tidak dijual terpisah.');
+      }
       const created = await db().transaction(async (tx) => {
-        await assertItemRules(tx, base, { requires, maxStudents });
+        await assertItemRules(tx, base, { requires, maxStudents, priceFactor });
         const [row] = await tx
           .insert(catalogItem)
-          .values({ ...base, requires: requires ?? [], maxStudents: maxStudents ?? null })
+          .values({
+            ...base,
+            requires: requires ?? [],
+            maxStudents: maxStudents ?? null,
+            priceFactor: priceFactor ?? 1,
+          })
           .onConflictDoNothing()
           .returning();
         if (!row) throw new HttpError(409, 'conflict', 'Kunci itu sudah ada di katalog.');
@@ -182,8 +225,9 @@ export async function platformCatalogRoutes(instance: FastifyInstance) {
         tags: tag,
         summary: 'Ubah harga, nama, urutan, atau status sebuah item katalog',
         description:
-          'Staf platform (admin). Harga baru berlaku untuk pendaftaran dan tagihan perpanjangan berikutnya; invoice yang ' +
-          'sudah dibuat tidak berubah. Modul inti (`base`) tidak boleh dinonaktifkan.',
+          'Harga baru berlaku untuk pendaftaran dan tagihan perpanjangan berikutnya; invoice yang ' +
+          'sudah dibuat tidak berubah. Modul inti (`base`) tidak boleh dinonaktifkan; modul inti produk (jadwal, pengumuman) ' +
+          'tidak boleh diaktifkan lagi (409). `priceFactor` hanya untuk tingkat murid: pengali atas harga seluruh unit.',
         params: z.object({ kind: z.enum(['base', 'module', 'tier']), key: z.string() }),
         body: itemBody.extend({ active: z.boolean() }),
         response: { 200: itemSchema, 400: errorSchema, 404: errorSchema, 409: errorSchema, ...guarded },
@@ -194,6 +238,9 @@ export async function platformCatalogRoutes(instance: FastifyInstance) {
       if (kind === 'base' && !request.body.active) {
         throw new HttpError(409, 'conflict', 'Modul inti tidak dapat dinonaktifkan.');
       }
+      if (kind === 'module' && isCoreModule(key) && request.body.active) {
+        throw new HttpError(409, 'conflict', 'Modul inti selalu aktif dan tidak dijual terpisah.');
+      }
       const staffId = request.userId as string;
       return db().transaction(async (tx) => {
         const [before] = await tx
@@ -201,14 +248,15 @@ export async function platformCatalogRoutes(instance: FastifyInstance) {
           .from(catalogItem)
           .where(and(eq(catalogItem.kind, kind), eq(catalogItem.key, key)));
         if (!before) throw new HttpError(404, 'not_found', 'Item katalog tidak ditemukan.');
-        const { requires, maxStudents, ...base } = request.body;
-        await assertItemRules(tx, { kind, key }, { requires, maxStudents });
+        const { requires, maxStudents, priceFactor, ...base } = request.body;
+        await assertItemRules(tx, { kind, key }, { requires, maxStudents, priceFactor });
         const [row] = await tx
           .update(catalogItem)
           .set({
             ...base,
             ...(requires !== undefined ? { requires } : {}),
             ...(maxStudents !== undefined ? { maxStudents } : {}),
+            ...(priceFactor !== undefined ? { priceFactor } : {}),
           })
           .where(and(eq(catalogItem.kind, kind), eq(catalogItem.key, key)))
           .returning();
@@ -224,6 +272,7 @@ export async function platformCatalogRoutes(instance: FastifyInstance) {
               active: before.active,
               requires: before.requires,
               maxStudents: before.maxStudents,
+              priceFactor: before.priceFactor,
             },
             after: request.body,
           },
@@ -241,7 +290,8 @@ export async function platformCatalogRoutes(instance: FastifyInstance) {
         tags: tag,
         summary: 'Buat paket',
         description:
-          'Staf platform (admin). Paket adalah pilihan cepat di halaman daftar; harganya tetap dihitung dari katalog.',
+          'Staf platform (admin). Paket adalah pilihan cepat di halaman daftar. Bila `priceMonthly` diisi, harga itu menggantikan ' +
+          'modul inti + modul isi paket (modul lain tetap per harga modul), lalu dikali pengali tingkat murid; null = tanpa diskon.',
         body: planBody.extend({ key: keySchema }),
         response: { 201: planSchema, 400: errorSchema, 409: errorSchema, ...guarded },
       },

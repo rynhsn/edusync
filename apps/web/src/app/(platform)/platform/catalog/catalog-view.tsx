@@ -31,6 +31,8 @@ interface ItemDraft {
   requires: string[];
   /** Batas siswa aktif sebagai teks; kosong = tanpa batas (hanya tingkat). */
   maxStudents: string;
+  /** Pengali harga unit sebagai teks (koma atau titik desimal), hanya tingkat. */
+  priceFactor: string;
 }
 interface PlanDraft {
   name: string;
@@ -39,6 +41,8 @@ interface PlanDraft {
   tier: string;
   sort: string;
   active: boolean;
+  /** Harga paket per bulan; kosong = tanpa diskon paket. */
+  priceMonthly: string;
 }
 
 const KIND_KEY = { base: 'kindBase', module: 'kindModule', tier: 'kindTier' } as const;
@@ -46,8 +50,15 @@ const num = (v: string) => Math.max(0, Math.round(Number(v) || 0));
 /** Batas siswa: kosong = null (tanpa batas), selain itu bilangan bulat minimal 1. */
 const limit = (v: string) => (v.trim() === '' ? null : Math.max(1, Math.round(Number(v) || 1)));
 /** Bidang aturan yang dikirim menurut jenis item: syarat untuk modul, batas siswa untuk tingkat. */
-const rulesOf = (kind: Kind, d: Pick<ItemDraft, 'requires' | 'maxStudents'>) =>
-  kind === 'module' ? { requires: d.requires } : kind === 'tier' ? { maxStudents: limit(d.maxStudents) } : {};
+const factor = (v: string) =>
+  Math.min(99, Math.max(0.01, Math.round((Number(v.replace(',', '.')) || 1) * 100) / 100));
+const planPrice = (v: string) => (v.trim() === '' ? null : num(v));
+const rulesOf = (kind: Kind, d: Pick<ItemDraft, 'requires' | 'maxStudents' | 'priceFactor'>) =>
+  kind === 'module'
+    ? { requires: d.requires }
+    : kind === 'tier'
+      ? { maxStudents: limit(d.maxStudents), priceFactor: factor(d.priceFactor) }
+      : {};
 
 function ItemFields({
   idPrefix,
@@ -79,15 +90,28 @@ function ItemFields({
           onChange={(e) => onChange({ ...draft, name: e.target.value })}
         />
       </div>
-      <div className="grid content-start gap-2">
-        <Label htmlFor={`${idPrefix}-price`}>{t('price')}</Label>
-        <Input
-          id={`${idPrefix}-price`}
-          inputMode="numeric"
-          value={draft.priceMonthly}
-          onChange={(e) => onChange({ ...draft, priceMonthly: e.target.value })}
-        />
-      </div>
+      {kind === 'tier' ? (
+        <div className="grid content-start gap-2">
+          <Label htmlFor={`${idPrefix}-factor`}>{t('priceFactor')}</Label>
+          <Input
+            id={`${idPrefix}-factor`}
+            inputMode="decimal"
+            value={draft.priceFactor}
+            onChange={(e) => onChange({ ...draft, priceFactor: e.target.value })}
+          />
+          <p className="text-muted-foreground text-xs">{t('priceFactorHint')}</p>
+        </div>
+      ) : (
+        <div className="grid content-start gap-2">
+          <Label htmlFor={`${idPrefix}-price`}>{t('price')}</Label>
+          <Input
+            id={`${idPrefix}-price`}
+            inputMode="numeric"
+            value={draft.priceMonthly}
+            onChange={(e) => onChange({ ...draft, priceMonthly: e.target.value })}
+          />
+        </div>
+      )}
       <div className="grid content-start gap-2">
         <Label htmlFor={`${idPrefix}-sort`}>{t('sort')}</Label>
         <Input
@@ -191,6 +215,17 @@ function PlanFields({
           />
         </div>
         <div className="grid content-start gap-2 sm:col-span-3">
+          <Label htmlFor={`${prefix}-bprice`}>{t('bundlePrice')}</Label>
+          <Input
+            id={`${prefix}-bprice`}
+            inputMode="numeric"
+            placeholder={t('bundlePricePlaceholder')}
+            value={draft.priceMonthly}
+            onChange={(e) => onChange({ ...draft, priceMonthly: e.target.value })}
+          />
+          <p className="text-muted-foreground text-xs">{t('bundlePriceHint')}</p>
+        </div>
+        <div className="grid content-start gap-2 sm:col-span-3">
           <Label htmlFor={`${prefix}-desc`}>{t('description')}</Label>
           <Input
             id={`${prefix}-desc`}
@@ -277,6 +312,7 @@ export function CatalogView() {
     active: true,
     requires: [] as string[],
     maxStudents: '',
+    priceFactor: '1',
   });
   const [itemError, setItemError] = useState<string | null>(null);
   const [editingPlan, setEditingPlan] = useState<({ key: string } & PlanDraft) | null>(null);
@@ -288,6 +324,7 @@ export function CatalogView() {
     tier: 't300',
     sort: '50',
     active: true,
+    priceMonthly: '',
   });
   const [planError, setPlanError] = useState<string | null>(null);
 
@@ -343,6 +380,7 @@ export function CatalogView() {
             tier: v.tier,
             sort: num(v.sort),
             active: v.active,
+            priceMonthly: planPrice(v.priceMonthly),
           },
         }),
       ),
@@ -363,6 +401,7 @@ export function CatalogView() {
             modules: newPlan.modules,
             tier: newPlan.tier,
             sort: num(newPlan.sort),
+            priceMonthly: planPrice(newPlan.priceMonthly),
           },
         }),
       ),
@@ -418,6 +457,7 @@ export function CatalogView() {
                     priceMonthly: '0',
                     requires: [],
                     maxStudents: '',
+                    priceFactor: '1',
                   });
                 }}
                 onSubmit={() => addItem.mutateAsync()}
@@ -465,7 +505,14 @@ export function CatalogView() {
                 error={planError}
                 onOpenChange={() => {
                   setPlanError(null);
-                  setNewPlan({ ...newPlan, key: '', name: '', description: '', modules: [] });
+                  setNewPlan({
+                    ...newPlan,
+                    key: '',
+                    name: '',
+                    description: '',
+                    modules: [],
+                    priceMonthly: '',
+                  });
                 }}
                 onSubmit={() => addPlan.mutateAsync()}
               >
@@ -511,6 +558,16 @@ export function CatalogView() {
                     {!p.active && <Badge variant="destructive">{t('inactive')}</Badge>}
                   </div>
                   <p className="text-muted-foreground text-sm">{p.description}</p>
+                  <p className="mt-1 text-sm tabular-nums">
+                    {p.priceMonthly == null ? (
+                      <span className="text-muted-foreground">{t('noBundlePrice')}</span>
+                    ) : (
+                      <>
+                        {money.format(p.priceMonthly)}{' '}
+                        <span className="text-muted-foreground text-xs">{t('perMonth')}</span>
+                      </>
+                    )}
+                  </p>
                 </div>
                 {canEdit && (
                   <div className="flex gap-1">
@@ -528,6 +585,7 @@ export function CatalogView() {
                           tier: p.tier,
                           sort: String(p.sort),
                           active: p.active,
+                          priceMonthly: p.priceMonthly == null ? '' : String(p.priceMonthly),
                         });
                       }}
                     >
@@ -607,8 +665,14 @@ export function CatalogView() {
                     ) : null}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {money.format(i.priceMonthly)}{' '}
-                    <span className="text-muted-foreground text-xs">{t('perMonth')}</span>
+                    {i.kind === 'tier' ? (
+                      <span>{t('factorValue', { factor: String(i.priceFactor).replace('.', ',') })}</span>
+                    ) : (
+                      <>
+                        {money.format(i.priceMonthly)}{' '}
+                        <span className="text-muted-foreground text-xs">{t('perMonth')}</span>
+                      </>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge variant={i.active ? 'secondary' : 'destructive'}>
@@ -632,6 +696,7 @@ export function CatalogView() {
                             active: i.active,
                             requires: i.requires,
                             maxStudents: i.maxStudents == null ? '' : String(i.maxStudents),
+                            priceFactor: String(i.priceFactor).replace('.', ','),
                           });
                         }}
                       >

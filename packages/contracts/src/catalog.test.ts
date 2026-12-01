@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bundleSavings,
+  CORE_MODULES,
   DEFAULT_CATALOG,
+  DEFAULT_PRESETS,
+  formatFactor,
+  isCoreModule,
   QuoteError,
   quoteUnit,
   quoteUnits,
@@ -21,7 +26,24 @@ describe('harga', () => {
 
   it('menambah modul dan tingkat siswa', () => {
     const q = quoteUnit(DEFAULT_CATALOG, { modules: ['attendance', 'grades'], tier: 't800' }, 'monthly');
-    expect(q.total).toBe(150_000 + 100_000 + 100_000 + 75_000);
+    // (inti 150.000 + absensi 100.000 + nilai 100.000) x 1,6
+    expect(q.total).toBe(350_000 * 1.6);
+    expect(q.lines.map((l) => l.amount)).toEqual([150_000, 100_000, 100_000, 210_000]);
+    expect(q.lines.at(-1)?.name).toBe('Pengali 301 sampai 800 murid ×1,6');
+  });
+
+  it('pengali tingkat 801-1.500 murid dan tahunan menjaga total bilangan bulat', () => {
+    const q = quoteUnit(DEFAULT_CATALOG, { modules: ['attendance'], tier: 't1500' }, 'yearly');
+    expect(q.total).toBe(250_000 * 2.5 * 10);
+    expect(Number.isInteger(q.total)).toBe(true);
+    expect(q.lines.map((l) => l.amount)).toEqual([1_500_000, 1_000_000, 3_750_000]);
+  });
+
+  it('pengali dibulatkan ke rupiah terdekat', () => {
+    const cat = DEFAULT_CATALOG.map((c) => (c.key === 't800' ? { ...c, priceFactor: 1.33 } : c));
+    const q = quoteUnit(cat, { modules: ['tahfidz'], tier: 't800' }, 'monthly');
+    expect(q.total).toBe(Math.round(200_000 * 1.33));
+    expect(formatFactor(1.33)).toBe('1,33');
   });
 
   it('tahunan membayar 10 bulan', () => {
@@ -34,7 +56,7 @@ describe('harga', () => {
     expect(withRequirements(['exams']).sort()).toEqual(['exams', 'grades']);
     const q = quoteUnit(DEFAULT_CATALOG, { modules: ['exams', 'grades'], tier: 't300' }, 'monthly');
     expect(q.lines.filter((l) => l.key === 'grades')).toHaveLength(1);
-    expect(q.total).toBe(150_000 + 60_000 + 75_000);
+    expect(q.total).toBe(150_000 + 100_000 + 75_000);
   });
 
   it('urutan dan duplikat modul tidak mengubah harga', () => {
@@ -63,8 +85,125 @@ describe('harga', () => {
       ],
       'monthly',
     );
-    expect(q.total).toBe(150_000 + 100_000 + (150_000 + 100_000 + 50_000 + 50_000));
+    expect(q.total).toBe(250_000 + (150_000 + 50_000 + 75_000) * 1.6);
     expect(q.lines.every((l) => l.name.startsWith('SMP IT') || l.name.startsWith('SMK'))).toBe(true);
+  });
+});
+
+describe('modul inti', () => {
+  it('jadwal dan pengumuman adalah modul inti, tidak dijual dan tidak ditagih', () => {
+    expect([...CORE_MODULES]).toEqual(['schedule', 'announcements']);
+    expect(isCoreModule('schedule')).toBe(true);
+    expect(isCoreModule('attendance')).toBe(false);
+    expect(DEFAULT_CATALOG.some((c) => isCoreModule(c.key))).toBe(false);
+    const q = quoteUnit(DEFAULT_CATALOG, { modules: ['schedule', 'announcements'], tier: 't300' }, 'monthly');
+    expect(q.total).toBe(150_000);
+  });
+});
+
+describe('paket (bundle)', () => {
+  const presets = DEFAULT_PRESETS;
+  const opts = { presets };
+
+  it('harga paket menggantikan modul inti dan isinya, modul lain per harga modul', () => {
+    const q = quoteUnit(
+      DEFAULT_CATALOG,
+      {
+        modules: ['attendance', 'parent_portal', 'grades', 'exams', 'finance'],
+        tier: 't300',
+        preset: 'akademik',
+      },
+      'monthly',
+      undefined,
+      opts,
+    );
+    expect(q.total).toBe(399_000 + 100_000);
+    expect(q.lines.map((l) => l.name)).toEqual(['Paket Akademik', 'Keuangan sekolah']);
+  });
+
+  it('pengali tingkat berlaku atas total paket + tambahan (Akademik + Keuangan, 500 murid)', () => {
+    const sel = {
+      modules: ['grades', 'exams', 'finance', 'parent_portal'],
+      tier: 't800',
+      preset: 'akademik',
+    };
+    const m = quoteUnit(DEFAULT_CATALOG, sel, 'monthly', undefined, opts);
+    expect(m.lines.map((l) => l.amount)).toEqual([399_000, 100_000, 299_400]);
+    expect(m.total).toBe(798_400);
+    const y = quoteUnit(DEFAULT_CATALOG, sel, 'yearly', undefined, opts);
+    expect(y.total).toBe(7_984_000);
+  });
+
+  it('paket Dasar dan Lengkap', () => {
+    const dasar = quoteUnit(
+      DEFAULT_CATALOG,
+      { modules: ['attendance', 'parent_portal'], tier: 't300', preset: 'dasar' },
+      'monthly',
+      undefined,
+      opts,
+    );
+    expect(dasar.total).toBe(249_000);
+    const all = DEFAULT_PRESETS.find((p) => p.key === 'lengkap')?.modules ?? [];
+    const full = quoteUnit(
+      DEFAULT_CATALOG,
+      { modules: all, tier: 't300', preset: 'lengkap' },
+      'monthly',
+      undefined,
+      opts,
+    );
+    expect(full.total).toBe(699_000);
+  });
+
+  it('menolak paket tak dikenal atau yang modulnya tidak dipilih; lenient mengabaikannya', () => {
+    expect(() =>
+      quoteUnit(
+        DEFAULT_CATALOG,
+        { modules: ['attendance'], tier: 't300', preset: 'akademik' },
+        'monthly',
+        undefined,
+        opts,
+      ),
+    ).toThrow(QuoteError);
+    expect(() =>
+      quoteUnit(DEFAULT_CATALOG, { modules: [], tier: 't300', preset: 'nope' }, 'monthly', undefined, opts),
+    ).toThrow(QuoteError);
+    const lenient = quoteUnit(
+      DEFAULT_CATALOG,
+      { modules: ['attendance'], tier: 't300', preset: 'akademik' },
+      'monthly',
+      undefined,
+      { presets, lenientPreset: true },
+    );
+    expect(lenient.total).toBe(250_000);
+  });
+
+  it('paket tanpa harga tidak memberi diskon', () => {
+    const free = [{ key: 'x', name: 'X', modules: ['attendance'], priceMonthly: null }];
+    const q = quoteUnit(
+      DEFAULT_CATALOG,
+      { modules: ['attendance'], tier: 't300', preset: 'x' },
+      'monthly',
+      undefined,
+      { presets: free },
+    );
+    expect(q.total).toBe(250_000);
+  });
+
+  it('hemat paket = harga satuan inti + modul dikurangi harga paket', () => {
+    const find = (k: string) => DEFAULT_PRESETS.find((p) => p.key === k) as (typeof DEFAULT_PRESETS)[number];
+    expect(bundleSavings(DEFAULT_CATALOG, find('dasar'))).toBe(150_000 + 100_000 + 50_000 - 249_000);
+    expect(bundleSavings(DEFAULT_CATALOG, find('akademik'))).toBe(
+      150_000 + 100_000 + 50_000 + 100_000 + 75_000 - 399_000,
+    );
+    expect(bundleSavings(DEFAULT_CATALOG, { ...find('dasar'), priceMonthly: null })).toBe(0);
+  });
+
+  it('paket bawaan konsisten dengan katalog: modul semuanya dijual dan syaratnya ikut di dalam paket', () => {
+    const sellable = new Set(DEFAULT_CATALOG.filter((c) => c.kind === 'module').map((c) => c.key));
+    for (const p of DEFAULT_PRESETS) {
+      expect(p.modules.every((m) => sellable.has(m))).toBe(true);
+      expect(withRequirements(p.modules, DEFAULT_CATALOG).sort()).toEqual([...p.modules].sort());
+    }
   });
 });
 

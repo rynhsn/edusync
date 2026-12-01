@@ -6,6 +6,7 @@ import { School } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import { BackLink } from '@/components/back-link';
+import { useLineLabel } from '@/components/bundle-cards';
 import { EducationProfileSelect } from '@/components/education-profile-select';
 import { PageBody, PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -20,20 +21,25 @@ import { useConfig } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { SlugField, type SlugStatus } from '../register/slug-field';
 import { goPay, useAccount } from './account-context';
-import { PlanPicker } from './plan-picker';
+import { PlanPicker, type PlanSelection, useCatalogItems } from './plan-picker';
 
 export function UnitNewView() {
   const t = useTranslations('account');
   const te = useTranslations();
   const tr = useTranslations('register');
-  const { foundation: f, money, date, moduleLabel, tierLabel } = useAccount();
+  const { foundation: f, money, date, moduleLabel } = useAccount();
+  const { items } = useCatalogItems();
+  const lineLabel = useLineLabel(
+    items.filter((i) => i.kind === 'tier').map((i) => i.key),
+    moduleLabel,
+  );
   const config = useConfig();
 
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [slugState, setSlugState] = useState<SlugStatus | undefined>();
-  const [plan, setPlan] = useState<{ modules: string[]; tier: string }>({ modules: [], tier: 't300' });
+  const [plan, setPlan] = useState<PlanSelection>({ modules: [], tier: 't300', preset: null });
   const onStatus = useCallback((_id: string, s: SlugStatus) => setSlugState(s), []);
 
   const [educationProfile, setEducationProfile] = useState('');
@@ -49,7 +55,7 @@ export function UnitNewView() {
   const key = [...plan.modules].sort().join(',');
 
   const quote = useQuery({
-    queryKey: ['unit-quote', f.id, name.trim(), slug, npsn, educationProfile, key, plan.tier],
+    queryKey: ['unit-quote', f.id, name.trim(), slug, npsn, educationProfile, key, plan.tier, plan.preset],
     enabled: ready,
     retry: false,
     queryFn: async () =>
@@ -142,7 +148,13 @@ export function UnitNewView() {
                 {tr('educationProfileHint')}
               </p>
             </div>
-            <PlanPicker idPrefix="new" modules={plan.modules} tier={plan.tier} onChange={setPlan} />
+            <PlanPicker
+              idPrefix="new"
+              modules={plan.modules}
+              tier={plan.tier}
+              preset={plan.preset}
+              onChange={setPlan}
+            />
           </CardContent>
         </Card>
 
@@ -163,13 +175,7 @@ export function UnitNewView() {
                 <ul className="divide-y rounded-xl border text-sm">
                   {q.lines.map((l) => (
                     <li key={l.key} className="flex items-center justify-between gap-3 px-3 py-2">
-                      <span>
-                        {l.key === 'core'
-                          ? te('modules.core')
-                          : tierLabel(l.key) === l.key
-                            ? moduleLabel(l.key)
-                            : tierLabel(l.key)}
-                      </span>
+                      <span>{lineLabel(l)}</span>
                       <span className="tabular-nums">{money(l.amount)}</span>
                     </li>
                   ))}

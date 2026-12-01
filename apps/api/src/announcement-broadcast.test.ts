@@ -286,7 +286,8 @@ describe('izin, modul, dan keadaan pengumuman', () => {
       {},
       noAnnouncementsId,
     );
-    expect(noAnn.statusCode).toBe(403);
+    // Pengumuman = modul inti (selalu aktif): tanpa entitlement tidak lagi 403, pengumuman sekolah lain tak ditemukan.
+    expect(noAnn.statusCode).toBe(404);
     expect(
       (await call('POST', `/v1/announcements/${id}/broadcast/preview`, otherCookie, {}, otherId)).statusCode,
     ).toBe(404);

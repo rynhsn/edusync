@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { DEFAULT_CATALOG } from '@edusync/contracts';
+import { CORE_MODULES, DEFAULT_CATALOG } from '@edusync/contracts';
 import { describe, expect, it } from 'vitest';
 import { SCHOOL_DOCS } from '../app/(app)/docs/content';
 import { PLATFORM_DOCS } from '../app/(platform)/platform/docs/content';
@@ -7,7 +7,10 @@ import { DOC_ARTICLES } from '../app/account/docs/content';
 import type { DocArticle, DocLocale } from './docs-types';
 
 const LOCALES: DocLocale[] = ['id', 'en', 'su'];
-const MODULES = new Set(DEFAULT_CATALOG.filter((c) => c.kind === 'module').map((c) => c.key));
+const MODULES = new Set<string>([
+  ...CORE_MODULES,
+  ...DEFAULT_CATALOG.filter((c) => c.kind === 'module').map((c) => c.key),
+]);
 const appRoot = new URL('../app/', import.meta.url);
 
 /** Halaman ada bila folder rutenya punya page.tsx (rute dinamis seperti /x/[id] tidak dipakai sebagai tautan dokumentasi). */

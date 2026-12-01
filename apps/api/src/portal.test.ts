@@ -919,7 +919,8 @@ describe('portal: modul nonaktif', () => {
       grades: false,
       finance: false,
       tahfidz: false,
-      announcements: false,
+      // Pengumuman adalah modul inti: selalu tampil walau tanpa entitlement.
+      announcements: true,
     });
     const sid = ids.partialStudent;
     const o = (
@@ -930,7 +931,8 @@ describe('portal: modul nonaktif', () => {
     expect(o.grades).toMatchObject({ available: false, recentScores: [] });
     expect(o.reportCards).toMatchObject({ available: false, items: [] });
     expect(o.tahfidz).toMatchObject({ available: false, ayahs: 0 });
-    expect(o.announcements).toMatchObject({ available: false, items: [] });
+    // Pengumuman adalah modul inti: tersedia walau tanpa entitlement.
+    expect(o.announcements).toMatchObject({ available: true, items: [] });
 
     for (const p of ['grades', 'invoices', 'report-cards', 'tahfidz']) {
       const res = await call('GET', `/v1/portal/children/${sid}/${p}`, partialCookie, undefined, partialId);

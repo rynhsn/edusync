@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { isPermission, PERMISSIONS, SYSTEM_ROLES } from './permissions';
+import {
+  dependentsOf,
+  isPermission,
+  PERMISSION_MODULE,
+  PERMISSION_REQUIRES,
+  PERMISSIONS,
+  type Permission,
+  SYSTEM_ROLES,
+  withPermissionRequirements,
+} from './permissions';
 
 describe('katalog izin', () => {
   it('semua izin peran bawaan ada di katalog', () => {
@@ -211,5 +220,53 @@ describe('izin penilaian proses pembelajaran', () => {
     for (const role of ['treasurer', 'operator', 'teacher', 'guardian', 'student'] as const) {
       expect(has(role, 'teaching_review:manage')).toBe(false);
     }
+  });
+});
+
+describe('syarat izin', () => {
+  it('semua kunci dan nilai adalah izin nyata, tanpa siklus', () => {
+    for (const [k, v] of Object.entries(PERMISSION_REQUIRES)) {
+      expect(isPermission(k)).toBe(true);
+      for (const r of v ?? []) {
+        expect(isPermission(r)).toBe(true);
+        expect(withPermissionRequirements([r])).not.toContain(undefined);
+        expect(dependentsOf(k as Permission)).not.toContain(r);
+      }
+    }
+  });
+  it('penutupan bersifat transitif', () => {
+    const c = withPermissionRequirements(['exam:manage']);
+    expect(c).toEqual(
+      expect.arrayContaining([
+        'exam:author',
+        'exam:read',
+        'subject:read',
+        'class:read',
+        'academic_year:read',
+      ]),
+    );
+    expect(withPermissionRequirements(['message:broadcast'])).toEqual(
+      expect.arrayContaining(['message:send', 'message:read']),
+    );
+    expect(withPermissionRequirements(['report_card:read_all'])).toEqual(
+      expect.arrayContaining(['grade:read_all', 'grade:read', 'report_card:read']),
+    );
+  });
+  it('dependentsOf adalah kebalikan transitif', () => {
+    expect(dependentsOf('class:read')).toEqual(expect.arrayContaining(['grade:input', 'student:read']));
+    expect(dependentsOf('exam:manage')).toEqual([]);
+  });
+  it('setiap peran bawaan sudah tertutup', () => {
+    for (const [key, role] of Object.entries(SYSTEM_ROLES)) {
+      expect({ key, perms: [...withPermissionRequirements(role.permissions)].sort() }).toEqual({
+        key,
+        perms: [...role.permissions].sort(),
+      });
+    }
+  });
+  it('izin inti tidak dipetakan ke modul', () => {
+    expect(PERMISSION_MODULE['schedule:read']).toBeUndefined();
+    expect(PERMISSION_MODULE['announcement:read']).toBeUndefined();
+    expect(PERMISSION_MODULE['grade:input']).toBe('grades');
   });
 });

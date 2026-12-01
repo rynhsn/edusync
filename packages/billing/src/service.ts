@@ -25,6 +25,7 @@ import {
   isNull,
   loadBillingSettings,
   loadCatalog,
+  loadPresets,
   lt,
   member,
   payment,
@@ -190,7 +191,10 @@ export async function createRegistration(
   const settings = await loadBillingSettings(db);
   let quote: ReturnType<typeof quoteUnits>;
   try {
-    quote = quoteUnits(catalog, input.units, input.period, { yearlyMonths: settings.yearlyMonths });
+    quote = quoteUnits(catalog, input.units, input.period, {
+      yearlyMonths: settings.yearlyMonths,
+      presets: await loadPresets(db),
+    });
   } catch (error) {
     if (error instanceof QuoteError) throw new DomainError(400, 'invalid_selection', error.message);
     throw error;
@@ -401,6 +405,7 @@ export async function activateRegistration(
         slug: unit.slug,
         name: unit.name,
         studentTier: unit.tier,
+        planPreset: unit.preset ?? null,
         npsn: unit.npsn ?? null,
         educationProfile: unit.educationProfile ?? null,
       })

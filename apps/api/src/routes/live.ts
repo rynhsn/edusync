@@ -1,3 +1,4 @@
+import { CORE_MODULES } from '@edusync/contracts';
 import {
   academicYear,
   and,
@@ -33,7 +34,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { closureOn } from '../attendance-lib';
 import { jakarta, weekdayOf } from '../gate';
-import { requireTenant, type TenantContext } from '../identity/guards';
+import { requireModule, requirePermission, requireTenant, type TenantContext } from '../identity/guards';
 import { lessonTakerCounts } from '../lesson-roster-lib';
 import { type PeriodSlot, periodState, startOfJakartaDay } from '../live-lib';
 import { scheduleAppliesOn } from '../schedule-lib';
@@ -88,6 +89,28 @@ const snapshotSchema = z.object({
   extracurricular: z.object({ sessionsToday: z.number().int() }).nullable(),
 });
 
+const classesSchema = z.object({
+  date: z.string(),
+  time: z.string(),
+  closed: closedSchema,
+  classes: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      level: z.string(),
+      total: z.number().int(),
+      present: z.number().int(),
+      late: z.number().int(),
+      excused: z.number().int(),
+      sick: z.number().int(),
+      absent: z.number().int(),
+      notYet: z.number().int(),
+      lesson: z.object({ subjectName: z.string(), periodNumber: z.number().int() }).nullable(),
+      unfilled: z.number().int(),
+    }),
+  ),
+});
+
 const eventsSchema = z.object({
   events: z.array(
     z.object({
@@ -105,6 +128,43 @@ const eventsSchema = z.object({
 const laterOf = (a: Date, b: Date) => (a.getTime() >= b.getTime() ? a : b);
 
 /**
+ * Sel jadwal hari ini (tahun ajaran aktif) yang sudah mulai tetapi belum punya satu pun catatan absensi jam.
+ * Mapel pilihan: sel tanpa satu pun murid pengambil tidak pernah bisa terisi, jadi tidak dihitung.
+ */
+async function unfilledCells(tx: Tx, date: string, time: string) {
+  const cells = await tx
+    .select({
+      id: scheduleEntry.id,
+      classId: scheduleEntry.classId,
+      subjectId: scheduleEntry.subjectId,
+      semesterId: scheduleEntry.semesterId,
+      academicYearId: scheduleEntry.academicYearId,
+    })
+    .from(scheduleEntry)
+    .innerJoin(
+      academicYear,
+      and(eq(academicYear.id, scheduleEntry.academicYearId), eq(academicYear.isActive, true)),
+    )
+    .innerJoin(lessonPeriod, eq(lessonPeriod.id, scheduleEntry.periodId))
+    .where(
+      and(
+        eq(scheduleEntry.weekday, weekdayOf(date)),
+        scheduleAppliesOn(date),
+        lte(lessonPeriod.startsAt, time),
+        sql`not exists (select 1 from lesson_attendance la where la.schedule_entry_id = ${scheduleEntry.id} and la.date = ${date}::date)`,
+      ),
+    );
+  if (cells.length === 0) return cells;
+  const [marked] = await tx
+    .select({ id: classSubjectParticipation.id })
+    .from(classSubjectParticipation)
+    .limit(1);
+  if (!marked) return cells;
+  const takers = await lessonTakerCounts(tx, cells, date);
+  return cells.filter((c) => takers.get(c.id) !== 0);
+}
+
+/**
  * Dashboard hidup "Sekolah Hidup": ringkasan hari ini dan aliran tap gerbang. Siapa pun anggota sekolah boleh memanggil;
  * tiap bagian hanya diisi bila modulnya aktif dan pengguna punya izinnya.
  */
@@ -119,7 +179,7 @@ export async function liveRoutes(instance: FastifyInstance) {
       .select({ key: entitlement.moduleKey })
       .from(entitlement)
       .where(gt(entitlement.validUntil, new Date()));
-    return new Set(rows.map((r) => r.key));
+    return new Set([...rows.map((r) => r.key), ...CORE_MODULES]);
   };
 
   app.get(
@@ -226,50 +286,7 @@ export async function liveRoutes(instance: FastifyInstance) {
                 .orderBy(asc(lessonPeriod.number), asc(classRoom.name))
                 .limit(MAX_RUNNING)
             : [];
-          const unfilledWhere = and(
-            eq(scheduleEntry.weekday, weekday),
-            scheduleAppliesOn(date),
-            lte(lessonPeriod.startsAt, time),
-            sql`not exists (select 1 from lesson_attendance la where la.schedule_entry_id = ${scheduleEntry.id} and la.date = ${date}::date)`,
-          );
-          const [unfilled] = teaching
-            ? await tx
-                .select({ n: count() })
-                .from(scheduleEntry)
-                .innerJoin(
-                  academicYear,
-                  and(eq(academicYear.id, scheduleEntry.academicYearId), eq(academicYear.isActive, true)),
-                )
-                .innerJoin(lessonPeriod, eq(lessonPeriod.id, scheduleEntry.periodId))
-                .where(unfilledWhere)
-            : [{ n: 0 }];
-          let unfilledCount = unfilled?.n ?? 0;
-          // Mapel pilihan: sel yang tak punya satu pun murid pengambil tidak pernah bisa terisi, jadi tidak dihitung belum diisi.
-          if (teaching && unfilledCount > 0) {
-            const [marked] = await tx
-              .select({ id: classSubjectParticipation.id })
-              .from(classSubjectParticipation)
-              .limit(1);
-            if (marked) {
-              const cells = await tx
-                .select({
-                  id: scheduleEntry.id,
-                  classId: scheduleEntry.classId,
-                  subjectId: scheduleEntry.subjectId,
-                  semesterId: scheduleEntry.semesterId,
-                  academicYearId: scheduleEntry.academicYearId,
-                })
-                .from(scheduleEntry)
-                .innerJoin(
-                  academicYear,
-                  and(eq(academicYear.id, scheduleEntry.academicYearId), eq(academicYear.isActive, true)),
-                )
-                .innerJoin(lessonPeriod, eq(lessonPeriod.id, scheduleEntry.periodId))
-                .where(unfilledWhere);
-              const takers = await lessonTakerCounts(tx, cells, date);
-              unfilledCount = cells.filter((c) => takers.get(c.id) !== 0).length;
-            }
-          }
+          const unfilledCount = teaching ? (await unfilledCells(tx, date, time)).length : 0;
           lessons = {
             running,
             currentPeriod: state.currentPeriod,
@@ -342,6 +359,113 @@ export async function liveRoutes(instance: FastifyInstance) {
         return { date, time, closed, attendance, lessons, finance, messaging, extracurricular };
       });
     },
+  );
+
+  app.get(
+    '/v1/live/classes',
+    {
+      onRequest: [requirePermission('attendance:read'), requireModule('attendance')],
+      schema: {
+        tags: tag,
+        summary: 'Ringkasan hidup per kelas hari ini',
+        description:
+          'Izin: `attendance:read` (modul `attendance`). Denah kelas di dashboard. Satu baris per kelas di tahun ajaran aktif (urut tingkat lalu nama): kehadiran ' +
+          'harian hari ini dihitung seperti `attendance` pada `/v1/live/snapshot` tetapi per kelas, `lesson` = jam yang ' +
+          'sedang berlangsung di kelas itu (null bila tidak ada), `unfilled` = sel jadwal kelas itu yang sudah mulai ' +
+          'tetapi belum diabsen (aturan sama dengan `lessons.unfilled`). Pada hari libur/Minggu `lesson` null dan ' +
+          '`unfilled` 0. Hanya agregat; aman dipanggil berkala.',
+        headers: schoolHeader,
+        response: { 200: classesSchema, ...guarded },
+      },
+    },
+    async (request) =>
+      tenant(request, async (tx) => {
+        const { date, time } = jakarta(new Date());
+        const closed = (await closureOn(tx, date)) as z.infer<typeof closedSchema>;
+        const weekday = weekdayOf(date);
+        const teaching = weekday <= 6 && !closed;
+
+        const rooms = await tx
+          .select({ id: classRoom.id, name: classRoom.name, level: classRoom.level })
+          .from(classRoom)
+          .innerJoin(
+            academicYear,
+            and(eq(academicYear.id, classRoom.academicYearId), eq(academicYear.isActive, true)),
+          )
+          .orderBy(asc(classRoom.level), asc(classRoom.name));
+
+        const st = dailyAttendance.status;
+        const nStatus = (v: string) => sql<number>`count(*) filter (where ${st} = ${v})::int`;
+        const counts = await tx
+          .select({
+            classId: enrollment.classId,
+            total: sql<number>`count(*)::int`,
+            present: nStatus('present'),
+            late: nStatus('late'),
+            excused: nStatus('excused'),
+            sick: nStatus('sick'),
+            absent: nStatus('absent'),
+            notYet: sql<number>`count(*) filter (where ${st} is null)::int`,
+          })
+          .from(enrollment)
+          .innerJoin(
+            academicYear,
+            and(eq(academicYear.id, enrollment.academicYearId), eq(academicYear.isActive, true)),
+          )
+          .innerJoin(student, eq(student.id, enrollment.studentId))
+          .leftJoin(
+            dailyAttendance,
+            and(eq(dailyAttendance.studentId, student.id), eq(dailyAttendance.date, date)),
+          )
+          .where(and(isNull(student.deletedAt), eq(student.status, 'active')))
+          .groupBy(enrollment.classId);
+        const countOf = new Map(counts.map((c) => [c.classId, c]));
+
+        const running = teaching
+          ? await tx
+              .select({
+                classId: scheduleEntry.classId,
+                subjectName: subject.name,
+                periodNumber: lessonPeriod.number,
+              })
+              .from(scheduleEntry)
+              .innerJoin(
+                academicYear,
+                and(eq(academicYear.id, scheduleEntry.academicYearId), eq(academicYear.isActive, true)),
+              )
+              .innerJoin(subject, eq(subject.id, scheduleEntry.subjectId))
+              .innerJoin(lessonPeriod, eq(lessonPeriod.id, scheduleEntry.periodId))
+              .where(
+                and(
+                  eq(scheduleEntry.weekday, weekday),
+                  scheduleAppliesOn(date),
+                  lte(lessonPeriod.startsAt, time),
+                  gt(lessonPeriod.endsAt, time),
+                ),
+              )
+              .orderBy(asc(subject.name))
+          : [];
+        const lessonOf = new Map<string, { subjectName: string; periodNumber: number }>();
+        for (const r of running) if (!lessonOf.has(r.classId)) lessonOf.set(r.classId, r);
+
+        const unfilledOf = new Map<string, number>();
+        if (teaching)
+          for (const c of await unfilledCells(tx, date, time))
+            unfilledOf.set(c.classId, (unfilledOf.get(c.classId) ?? 0) + 1);
+
+        const empty = { total: 0, present: 0, late: 0, excused: 0, sick: 0, absent: 0, notYet: 0 };
+        const classes = rooms.map((r) => {
+          const { classId: _, ...c } = countOf.get(r.id) ?? { classId: r.id, ...empty };
+          const l = lessonOf.get(r.id);
+          return {
+            ...r,
+            ...c,
+            lesson: l ? { subjectName: l.subjectName, periodNumber: l.periodNumber } : null,
+            unfilled: unfilledOf.get(r.id) ?? 0,
+          };
+        });
+        return { date, time, closed, classes };
+      }),
   );
 
   app.get(

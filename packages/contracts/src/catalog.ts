@@ -12,50 +12,77 @@ export type BillingPeriod = (typeof BILLING_PERIODS)[number];
 /** Bawaan: bayar tahunan = 10 bulan (hemat 2 bulan). Nilai berlaku ada di pengaturan platform 'billing'. */
 export const YEARLY_MONTHS = 10;
 
+/**
+ * Modul inti: selalu aktif untuk setiap sekolah dan tidak dijual terpisah (sudah termasuk di harga "Modul inti").
+ * Absensi per jam butuh sel jadwal, dan portal/situs mengandalkan pengumuman. Semua pengecekan entitlement
+ * memperlakukan kunci ini sebagai aktif; pakai isCoreModule() alih-alih membandingkan kunci sendiri.
+ */
+export const CORE_MODULES = ['schedule', 'announcements'] as const;
+export const isCoreModule = (key: string) => (CORE_MODULES as readonly string[]).includes(key);
+
 export interface CatalogItem {
   kind: 'base' | 'module' | 'tier';
   key: string;
   name: string;
-  /** Rupiah per bulan per unit. */
+  /** Rupiah per bulan per unit. Untuk kind=tier tidak dipakai (harga memakai priceFactor). */
   priceMonthly: number;
   sort: number;
   /** Kunci modul yang menjadi syarat (hanya kind=module). Tidak ada = pakai bawaan MODULE_REQUIRES. */
   requires?: readonly string[];
   /** Batas siswa aktif (hanya kind=tier); null/tidak ada = tanpa batas. */
   maxStudents?: number | null;
+  /** Pengali harga bulanan seluruh unit (hanya kind=tier); tidak ada = 1. */
+  priceFactor?: number;
+}
+
+/** Paket (bundle): harga tetap pengganti modul inti + modul isinya. priceMonthly null = pilihan cepat tanpa diskon. */
+export interface BundlePreset {
+  key: string;
+  name: string;
+  modules: readonly string[];
+  priceMonthly: number | null;
 }
 
 export const DEFAULT_CATALOG: readonly CatalogItem[] = [
-  { kind: 'base', key: 'core', name: 'Modul inti (sampai 300 murid)', priceMonthly: 150_000, sort: 0 },
-  { kind: 'tier', key: 't300', name: 'Sampai 300 murid', priceMonthly: 0, sort: 1, maxStudents: 300 },
+  { kind: 'base', key: 'core', name: 'Modul inti', priceMonthly: 150_000, sort: 0 },
+  {
+    kind: 'tier',
+    key: 't300',
+    name: 'Sampai 300 murid',
+    priceMonthly: 0,
+    sort: 1,
+    maxStudents: 300,
+    priceFactor: 1,
+  },
   {
     kind: 'tier',
     key: 't800',
     name: '301 sampai 800 murid',
-    priceMonthly: 100_000,
+    priceMonthly: 0,
     sort: 2,
     maxStudents: 800,
+    priceFactor: 1.6,
   },
   {
     kind: 'tier',
     key: 't1500',
     name: '801 sampai 1.500 murid',
-    priceMonthly: 250_000,
+    priceMonthly: 0,
     sort: 3,
     maxStudents: 1500,
+    priceFactor: 2.5,
   },
   { kind: 'module', key: 'attendance', name: 'Absensi', priceMonthly: 100_000, sort: 10 },
-  { kind: 'module', key: 'grades', name: 'Nilai dan rapor', priceMonthly: 75_000, sort: 11 },
-  { kind: 'module', key: 'schedule', name: 'Jadwal pelajaran', priceMonthly: 50_000, sort: 13 },
+  { kind: 'module', key: 'grades', name: 'Nilai dan rapor', priceMonthly: 100_000, sort: 11 },
   { kind: 'module', key: 'admissions', name: 'SPMB', priceMonthly: 75_000, sort: 14 },
-  { kind: 'module', key: 'website', name: 'Situs sekolah', priceMonthly: 75_000, sort: 15 },
+  { kind: 'module', key: 'website', name: 'Situs sekolah', priceMonthly: 50_000, sort: 15 },
   { kind: 'module', key: 'administration', name: 'Administrasi', priceMonthly: 50_000, sort: 16 },
   { kind: 'module', key: 'tahfidz', name: 'Tahfidz dan ibadah', priceMonthly: 50_000, sort: 18 },
   {
     kind: 'module',
     key: 'internship',
     name: 'PKL dan prakerin',
-    priceMonthly: 50_000,
+    priceMonthly: 75_000,
     sort: 19,
     requires: ['administration'],
   },
@@ -67,17 +94,45 @@ export const DEFAULT_CATALOG: readonly CatalogItem[] = [
     sort: 20,
     requires: ['attendance'],
   },
-  { kind: 'module', key: 'announcements', name: 'Pengumuman dan agenda', priceMonthly: 25_000, sort: 21 },
-  { kind: 'module', key: 'extracurricular', name: 'Ekstrakurikuler', priceMonthly: 50_000, sort: 22 },
-  { kind: 'module', key: 'finance', name: 'Keuangan sekolah', priceMonthly: 75_000, sort: 23 },
-  { kind: 'module', key: 'messaging', name: 'Notifikasi WhatsApp', priceMonthly: 40_000, sort: 24 },
+  { kind: 'module', key: 'extracurricular', name: 'Ekstrakurikuler', priceMonthly: 40_000, sort: 22 },
+  { kind: 'module', key: 'finance', name: 'Keuangan sekolah', priceMonthly: 100_000, sort: 23 },
+  { kind: 'module', key: 'messaging', name: 'Notifikasi WhatsApp', priceMonthly: 50_000, sort: 24 },
   {
     kind: 'module',
     key: 'exams',
     name: 'Ujian dan bank soal',
-    priceMonthly: 60_000,
+    priceMonthly: 75_000,
     sort: 25,
     requires: ['grades'],
+  },
+];
+
+/** Paket bawaan (harga paket menggantikan modul inti + isinya; tingkat murid tetap menjadi pengali). */
+export const DEFAULT_PRESETS: readonly (BundlePreset & { description: string; sort: number })[] = [
+  {
+    key: 'dasar',
+    name: 'Dasar',
+    description: 'Absensi dan portal wali.',
+    modules: ['attendance', 'parent_portal'],
+    priceMonthly: 249_000,
+    sort: 1,
+  },
+  {
+    key: 'akademik',
+    name: 'Akademik',
+    description: 'Absensi, portal wali, nilai dan rapor, serta ujian.',
+    modules: ['attendance', 'parent_portal', 'grades', 'exams'],
+    priceMonthly: 399_000,
+    sort: 2,
+  },
+  {
+    key: 'lengkap',
+    name: 'Lengkap',
+    description:
+      'Semua modul. PKL dan prakerin hanya bermakna untuk SMK; harga paket sama untuk semua sekolah.',
+    modules: DEFAULT_CATALOG.filter((c) => c.kind === 'module').map((c) => c.key),
+    priceMonthly: 699_000,
+    sort: 3,
   },
 ];
 
@@ -132,11 +187,17 @@ export function tierLimit(catalog: readonly CatalogItem[], tier: string): number
 export interface QuoteOptions {
   /** Pengali bayar tahunan (bulan). Bawaan YEARLY_MONTHS. */
   yearlyMonths?: number;
+  /** Paket yang dikenal; dibutuhkan bila ada unit yang memilih `preset`. */
+  presets?: readonly BundlePreset[];
+  /** Perpanjangan: paket yang hilang atau tak lagi cocok diabaikan (harga per modul) alih-alih ditolak. */
+  lenientPreset?: boolean;
 }
 
 export interface UnitSelection {
   modules: readonly string[];
   tier: string;
+  /** Kunci paket (opsional). Semua modul paket harus ada di `modules`. */
+  preset?: string | null | undefined;
 }
 
 export interface QuoteLine {
@@ -155,7 +216,29 @@ export interface Quote {
 
 export class QuoteError extends Error {}
 
-/** Hitung harga satu unit. Menolak modul atau tingkat yang tidak ada di katalog. */
+/**
+ * Hemat paket per bulan (sebelum pengali tingkat): modul inti + semua modul isi paket beserta syaratnya dengan harga
+ * satuan, dikurangi harga paket. 0 bila paket tanpa harga atau tidak lebih murah.
+ */
+export function bundleSavings(catalog: readonly CatalogItem[], preset: BundlePreset): number {
+  if (preset.priceMonthly === null) return 0;
+  const core = catalog.find((c) => c.kind === 'base' && c.key === 'core')?.priceMonthly ?? 0;
+  const modules = [...new Set(withRequirements(preset.modules, catalog))].filter((m) => !isCoreModule(m));
+  const separate = modules.reduce(
+    (sum, m) => sum + (catalog.find((c) => c.kind === 'module' && c.key === m)?.priceMonthly ?? 0),
+    core,
+  );
+  return Math.max(0, separate - preset.priceMonthly);
+}
+
+/** Faktor tampil gaya Indonesia: 1.6 menjadi "1,6". */
+export const formatFactor = (f: number) => String(f).replace('.', ',');
+
+/**
+ * Hitung harga satu unit: (modul inti atau harga paket, ditambah modul di luar paket) x pengali tingkat murid.
+ * Modul inti (CORE_MODULES) tidak ditagih terpisah. Pengali menjadi satu baris sendiri supaya tagihan mudah dibaca;
+ * total tetap bilangan bulat rupiah. Menolak modul, tingkat, atau paket yang tidak ada di katalog.
+ */
 export function quoteUnit(
   catalog: readonly CatalogItem[],
   selection: UnitSelection,
@@ -172,21 +255,44 @@ export function quoteUnit(
   const prefix = label ? `${label}: ` : '';
   const base = find('base', 'core');
   const tier = find('tier', selection.tier);
-  const lines: QuoteLine[] = [
-    { key: `${prefix}core`, name: `${prefix}${base.name}`, amount: base.priceMonthly * months },
-  ];
-  if (tier.priceMonthly > 0) {
+  const modules = [...new Set(withRequirements(selection.modules, catalog))].filter((m) => !isCoreModule(m));
+
+  let bundle: BundlePreset | undefined;
+  if (selection.preset) {
+    const found = options.presets?.find((p) => p.key === selection.preset);
+    const covers = found?.modules.every((m) => isCoreModule(m) || modules.includes(m)) ?? false;
+    if (found && covers && found.priceMonthly !== null) bundle = found;
+    else if (!options.lenientPreset) {
+      if (!found) throw new QuoteError(`paket tidak dikenal: ${selection.preset}`);
+      if (!covers) throw new QuoteError(`paket ${found.name} memuat modul yang tidak dipilih`);
+    }
+  }
+
+  const lines: QuoteLine[] = bundle
+    ? [
+        {
+          key: `${prefix}preset:${bundle.key}`,
+          name: `${prefix}Paket ${bundle.name}`,
+          amount: bundle.priceMonthly ?? 0,
+        },
+      ]
+    : [{ key: `${prefix}core`, name: `${prefix}${base.name}`, amount: base.priceMonthly }];
+  for (const key of modules.sort()) {
+    if (bundle?.modules.includes(key)) continue;
+    const m = find('module', key);
+    lines.push({ key: `${prefix}${m.key}`, name: `${prefix}${m.name}`, amount: m.priceMonthly });
+  }
+  const factor = tier.priceFactor ?? 1;
+  const subtotal = lines.reduce((sum, l) => sum + l.amount, 0);
+  if (factor !== 1) {
     lines.push({
       key: `${prefix}${tier.key}`,
-      name: `${prefix}${tier.name}`,
-      amount: tier.priceMonthly * months,
+      name: `${prefix}Pengali ${tier.name} ×${formatFactor(factor)}`,
+      amount: Math.round(subtotal * factor) - subtotal,
     });
   }
-  for (const key of [...new Set(withRequirements(selection.modules, catalog))].sort()) {
-    const m = find('module', key);
-    lines.push({ key: `${prefix}${m.key}`, name: `${prefix}${m.name}`, amount: m.priceMonthly * months });
-  }
-  return { period, months, lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
+  const priced = lines.map((l) => ({ ...l, amount: l.amount * months }));
+  return { period, months, lines: priced, total: priced.reduce((sum, l) => sum + l.amount, 0) };
 }
 
 /** Harga beberapa unit dalam satu invoice. */
@@ -273,6 +379,13 @@ export const registrationInput = z.object({
         educationProfile: educationProfileKeySchema,
         modules: z.array(z.string().min(1)).max(40),
         tier: z.string().min(1),
+        preset: z
+          .string()
+          .max(40)
+          .nullish()
+          .describe(
+            'Kunci paket (opsional); semua modul paket harus ikut dipilih. Harga paket menggantikan modul inti + isinya.',
+          ),
       }),
     )
     .min(1)

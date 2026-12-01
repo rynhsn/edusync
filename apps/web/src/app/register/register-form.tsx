@@ -2,9 +2,9 @@
 
 import {
   type CatalogItem,
+  formatFactor,
   NPSN_LENGTH,
   QuoteError,
-  type QuoteLine,
   quoteUnits,
   slugify,
   withRequirements,
@@ -14,6 +14,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
+import { BundleCards, type BundleOption, useLineLabel } from '@/components/bundle-cards';
 import { EducationProfileSelect } from '@/components/education-profile-select';
 import { PasswordInput } from '@/components/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -26,6 +27,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, api, unwrap } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
+import { applyBundle, keepBundle, sellablePresets } from '@/lib/bundle-logic';
 import { errorKey } from '@/lib/errors';
 import { checkPasswords } from '@/lib/password';
 import { useConfig } from '@/lib/site';
@@ -41,6 +43,8 @@ interface Unit {
   educationProfile: string;
   modules: string[];
   tier: string;
+  /** Paket (bundle) terpilih; null = harga per modul. */
+  preset: string | null;
 }
 
 const newUnit = (): Unit => ({
@@ -52,6 +56,7 @@ const newUnit = (): Unit => ({
   educationProfile: '',
   modules: [],
   tier: 't300',
+  preset: null,
 });
 
 export function RegisterForm() {
@@ -102,6 +107,17 @@ export function RegisterForm() {
   );
   const modules = items.filter((i) => i.kind === 'module');
   const tiers = items.filter((i) => i.kind === 'tier');
+  const bundles: BundleOption[] = useMemo(
+    () =>
+      sellablePresets(catalog.data?.plans ?? []).map(({ key, name, description, modules, priceMonthly }) => ({
+        key,
+        name,
+        description,
+        modules,
+        priceMonthly,
+      })),
+    [catalog.data],
+  );
 
   const money = useMemo(
     () =>
@@ -121,15 +137,15 @@ export function RegisterForm() {
     try {
       return quoteUnits(
         items,
-        units.map((u) => ({ name: u.name || '…', modules: u.modules, tier: u.tier })),
+        units.map((u) => ({ name: u.name || '…', modules: u.modules, tier: u.tier, preset: u.preset })),
         period,
-        yearlyMonths ? { yearlyMonths } : {},
+        { ...(yearlyMonths ? { yearlyMonths } : {}), presets: bundles },
       );
     } catch (e) {
       if (e instanceof QuoteError) return null;
       throw e;
     }
-  }, [items, units, period, yearlyMonths]);
+  }, [items, units, period, yearlyMonths, bundles]);
 
   // Pratinjau hanya berlaku bila jumlahnya masih sama dengan yang dihitung server; selain itu perlu dicek ulang.
   const coupon = couponInfo && quote && couponInfo.subtotal === quote.total ? couponInfo : null;
@@ -159,13 +175,13 @@ export function RegisterForm() {
     }
   }
 
-  const lineLabel = (line: QuoteLine) => {
-    const [prefix, key] = line.key.includes(': ')
-      ? [line.key.split(': ')[0], line.key.split(': ')[1]]
-      : ['', line.key];
-    const base = key === 'core' ? tm('core') : tierName(key ?? '', moduleName(key ?? '', line.name));
-    return prefix ? `${prefix}: ${base}` : base;
-  };
+  const lineLabel = useLineLabel(
+    tiers.map((x) => x.key),
+    (key) => moduleName(key, items.find((i) => i.key === key)?.name ?? key),
+  );
+  /** Ubah modul sebuah unit; paket gugur bila salah satu modul isinya dilepas. */
+  const setModules = (id: string, preset: string | null, next: string[]) =>
+    update(id, { modules: next, preset: keepBundle(next, preset, bundles, items) });
 
   const update = (id: string, patch: Partial<Unit>) =>
     setUnits((list) => list.map((u) => (u.id === id ? { ...u, ...patch } : u)));
@@ -254,6 +270,7 @@ export function RegisterForm() {
               educationProfile: u.educationProfile,
               modules: u.modules,
               tier: u.tier,
+              ...(u.preset ? { preset: u.preset } : {}),
             })),
             ...(couponCode.trim() ? { couponCode: couponCode.trim() } : {}),
           },
@@ -498,35 +515,21 @@ export function RegisterForm() {
                       </div>
                     </div>
 
-                    {(catalog.data.plans?.length ?? 0) > 0 && (
-                      <div className="grid content-start gap-2">
-                        <p className="text-sm font-medium">{t('plansTitle')}</p>
-                        <div className="flex flex-wrap gap-2">
-                          {catalog.data.plans.map((plan) => {
-                            const picked =
-                              plan.tier === unit.tier &&
-                              plan.modules.length === unit.modules.length &&
-                              plan.modules.every((m) => unit.modules.includes(m));
-                            return (
-                              <Button
-                                key={plan.key}
-                                type="button"
-                                size="sm"
-                                variant={picked ? 'default' : 'outline'}
-                                aria-pressed={picked}
-                                title={plan.description}
-                                onClick={() =>
-                                  update(unit.id, { modules: [...plan.modules], tier: plan.tier })
-                                }
-                              >
-                                {plan.name}
-                              </Button>
-                            );
-                          })}
-                        </div>
-                        <p className="text-muted-foreground text-xs">{t('plansNote')}</p>
-                      </div>
-                    )}
+                    <BundleCards
+                      idPrefix={unit.id}
+                      bundles={bundles}
+                      items={items}
+                      selected={unit.preset}
+                      money={(n) => money.format(n)}
+                      moduleName={(key) => moduleName(key, items.find((i) => i.key === key)?.name ?? key)}
+                      onSelect={(key) => {
+                        const picked = bundles.find((b) => b.key === key);
+                        update(unit.id, {
+                          preset: picked ? picked.key : null,
+                          modules: picked ? applyBundle(unit.modules, picked, items) : unit.modules,
+                        });
+                      }}
+                    />
 
                     <fieldset className="grid content-start gap-2">
                       <legend className="text-sm font-medium">{t('modulesTitle')}</legend>
@@ -548,11 +551,11 @@ export function RegisterForm() {
                                 checked={checked}
                                 disabled={extra.includes(m.key)}
                                 onCheckedChange={(next) =>
-                                  update(unit.id, {
-                                    modules: next
-                                      ? [...unit.modules, m.key]
-                                      : unit.modules.filter((x) => x !== m.key),
-                                  })
+                                  setModules(
+                                    unit.id,
+                                    unit.preset,
+                                    next ? [...unit.modules, m.key] : unit.modules.filter((x) => x !== m.key),
+                                  )
                                 }
                               />
                               <span className="flex-1">{moduleName(m.key, m.name)}</span>
@@ -580,7 +583,9 @@ export function RegisterForm() {
                         {tiers.map((tier) => (
                           <option key={tier.key} value={tier.key}>
                             {tierName(tier.key, tier.name)}
-                            {tier.priceMonthly > 0 ? ` (+${money.format(tier.priceMonthly)})` : ''}
+                            {(tier.priceFactor ?? 1) !== 1
+                              ? ` (×${formatFactor(tier.priceFactor ?? 1)})`
+                              : ''}
                           </option>
                         ))}
                       </SelectField>

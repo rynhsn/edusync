@@ -1,4 +1,4 @@
-import { SYSTEM_ROLES } from '@edusync/contracts';
+import { SYSTEM_ROLES, withPermissionRequirements } from '@edusync/contracts';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Db, Tx } from './client';
 import { member, memberRole, role, rolePermission } from './schema';
@@ -81,7 +81,8 @@ export async function loadMemberAccess(ex: Executor, userId: string, schoolId: s
     .where(eq(memberRole.memberId, m.id));
   return {
     memberId: m.id,
-    permissions: new Set(rows.map((r) => r.permission)),
+    // Peran lama yang disimpan sebelum aturan syarat izin tetap utuh: syaratnya dilengkapi saat dibaca.
+    permissions: new Set<string>(withPermissionRequirements(rows.map((r) => r.permission))),
     roles: [...new Set(rows.map((r) => r.roleKey))],
   };
 }

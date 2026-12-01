@@ -202,8 +202,8 @@ afterAll(async () => {
 describe('modul dan izin', () => {
   it('modul harus aktif, sesi wajib, izin diperiksa', async () => {
     const blocked = await call('GET', '/v1/announcements', noModuleCookie, undefined, noModuleId);
-    expect(blocked.statusCode).toBe(403);
-    expect(code(blocked)).toBe('module_disabled');
+    // Pengumuman adalah modul inti: aktif walau sekolah tidak punya entitlement; situs sekolah tetap modul berbayar.
+    expect(blocked.statusCode).toBe(200);
     expect((await call('GET', '/v1/site/profile', noModuleCookie, undefined, noModuleId)).statusCode).toBe(
       403,
     );
@@ -313,7 +313,7 @@ describe('CRUD pengumuman', () => {
   it('pengumuman dari sekolah lain tak terlihat', async () => {
     const a = await create({ title: `Rahasia ${run}` });
     const other = await call('GET', `/v1/announcements/${a.id}`, noModuleCookie, undefined, noModuleId);
-    expect(other.statusCode).toBe(403); // modul nonaktif di sekolah itu
+    expect(other.statusCode).toBe(404); // milik sekolah lain (modul inti aktif di mana pun)
   });
 });
 

@@ -45,6 +45,8 @@ export const school = pgTable(
       .default('active'),
     timezone: text('timezone').notNull().default('Asia/Jakarta'),
     studentTier: text('student_tier').notNull().default('t300'),
+    /** Paket (plan_preset.key) yang dipilih unit; kosong = harga per modul. Dipakai saat perpanjangan. */
+    planPreset: text('plan_preset'),
     /** NPSN 8 digit. Wajib saat mendaftar; sekolah lama boleh kosong. Unik di seluruh platform bila terisi. */
     npsn: text('npsn'),
     /** Jenjang unit (`ref_education_profile.key`): satu unit satu jenjang. Kosong pada sekolah lama yang belum dipetakan. */
@@ -285,6 +287,8 @@ export const catalogItem = pgTable(
     requires: jsonb('requires').$type<string[]>().notNull().default([]),
     /** Batas siswa aktif (hanya untuk kind=tier); kosong = tanpa batas. */
     maxStudents: integer('max_students'),
+    /** Pengali harga bulanan seluruh unit (hanya untuk kind=tier); 1 = tanpa pengali. */
+    priceFactor: numeric('price_factor', { precision: 4, scale: 2, mode: 'number' }).notNull().default(1),
   },
   (t) => [primaryKey({ columns: [t.kind, t.key] })],
 );
@@ -306,6 +310,7 @@ export const registration = pgTable(
           slug: string;
           modules: string[];
           tier: string;
+          preset?: string | null | undefined;
           npsn?: string;
           educationProfile?: string;
         }[]
@@ -1707,6 +1712,8 @@ export const planPreset = pgTable('plan_preset', {
   tier: text('tier').notNull().default('t300'),
   sort: integer('sort').notNull().default(0),
   active: boolean('active').notNull().default(true),
+  /** Harga paket per bulan (pengganti modul inti + isinya, sebelum pengali tingkat); null = hanya pilihan cepat tanpa diskon. */
+  priceMonthly: integer('price_monthly'),
 });
 
 /** Pengaturan platform (mis. penyedia pembayaran). Nilai rahasia disimpan terenkripsi. Hanya peran platform. */
@@ -4901,7 +4908,12 @@ export const changeOrder = pgTable(
     schoolId: uuid('school_id').references(() => school.id),
     /** upgrade: modul tambahan dan tingkat baru; downgrade: modul yang dilepas dan tingkat baru (opsional). */
     payload: jsonb('payload')
-      .$type<{ addModules?: string[]; removeModules?: string[]; tier?: string }>()
+      .$type<{
+        addModules?: string[];
+        removeModules?: string[];
+        tier?: string;
+        preset?: string | null | undefined;
+      }>()
       .notNull(),
     status: text('status', { enum: ['pending_payment', 'scheduled', 'applied', 'canceled'] }).notNull(),
     invoiceId: uuid('invoice_id').references(() => invoice.id),

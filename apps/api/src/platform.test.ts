@@ -328,8 +328,8 @@ describe('siklus langganan', () => {
 
     expect(await createRenewalInvoices(app.platformDb, provider)).toBeGreaterThanOrEqual(1);
     const inv = await renewalInvoice(f.foundationId);
-    // SMP: inti + absensi. SMK: inti + tingkat 800 + PKL + administrasi (syarat PKL).
-    expect(inv?.amount).toBe(150_000 + 100_000 + (150_000 + 100_000 + 50_000 + 50_000));
+    // SMP: inti + absensi. SMK (tingkat 800, pengali 1,6): (inti + PKL 75.000 + administrasi 50.000 sebagai syarat PKL) x 1,6.
+    expect(inv?.amount).toBe(150_000 + 100_000 + (150_000 + 75_000 + 50_000) * 1.6);
     expect(inv?.status).toBe('open');
 
     const before = (

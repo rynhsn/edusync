@@ -1,4 +1,4 @@
-import { isFinalLevel } from '@edusync/contracts';
+import { isCoreModule, isFinalLevel } from '@edusync/contracts';
 import {
   academicYear,
   and,
@@ -283,6 +283,7 @@ export async function yearForDate(tx: Tx, date: string, studentId: string | null
 
 /** Modul berbayar aktif untuk sekolah (di dalam transaksi tenant). */
 export async function moduleActive(tx: Tx, moduleKey: string): Promise<boolean> {
+  if (isCoreModule(moduleKey)) return true;
   const rows = await tx
     .select({ key: entitlement.moduleKey })
     .from(entitlement)

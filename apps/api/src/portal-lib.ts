@@ -1,6 +1,7 @@
 import {
   averageOfFinals,
   ayahPercent,
+  CORE_MODULES,
   componentCounts,
   coverageFromMask,
   coverageMask,
@@ -91,7 +92,7 @@ export async function sectionFlags(tx: Tx): Promise<SectionFlags> {
     .select({ key: entitlement.moduleKey })
     .from(entitlement)
     .where(gt(entitlement.validUntil, new Date()));
-  const active = new Set(rows.map((r) => r.key));
+  const active = new Set([...rows.map((r) => r.key), ...CORE_MODULES]);
   return {
     attendance: active.has(PORTAL_SECTIONS.attendance),
     grades: active.has(PORTAL_SECTIONS.grades),

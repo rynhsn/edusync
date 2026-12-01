@@ -1,16 +1,30 @@
 'use client';
 
-import { BookHeart, ChevronRight, ClipboardCheck, Coins, Sparkles, Star } from 'lucide-react';
+import {
+  BookHeart,
+  ChevronRight,
+  ClipboardCheck,
+  Clock,
+  Coins,
+  Crown,
+  Flame,
+  Medal,
+  Sparkles,
+  Star,
+  Target,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
 import { useSchool } from '@/components/app-shell';
+import { Confetti, firstTime } from '@/components/confetti';
 import { RoleWelcome } from '@/components/role-welcome';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
 import { formatRupiah } from '@/lib/money';
-import type { PortalMe } from '@/lib/portal-api';
+import type { PortalMe, PortalOverview } from '@/lib/portal-api';
 import { AnnouncementsList } from './announcements-list';
-import { attendanceTone, dayPart } from './logic';
+import { attendanceTone, type BadgeKey, childBadges, dayPart } from './logic';
 import { useOverview, usePortalMe } from './queries';
 import { CardsSkeleton, ChildAvatar, EmptyState, Ring } from './ui-bits';
 
@@ -37,6 +51,57 @@ function Stat({
         {value}
       </p>
     </div>
+  );
+}
+
+const BADGE_LOOK: Record<BadgeKey, { icon: typeof Star; hue: number }> = {
+  streak: { icon: Flame, hue: 35 },
+  onTime: { icon: Clock, hue: 190 },
+  diligent: { icon: Medal, hue: 80 },
+  tahfidzStreak: { icon: BookHeart, hue: 150 },
+  juz: { icon: Crown, hue: 60 },
+  tahfidzTarget: { icon: Target, hue: 330 },
+  topScore: { icon: Star, hue: 280 },
+};
+
+/** Deretan lencana yang diraih; konfeti sekali saat kumpulan lencana berubah di peramban ini. */
+function BadgeRow({ childId, overview }: { childId: string; overview: PortalOverview }) {
+  const t = useTranslations('portal');
+  const badges = childBadges(overview);
+  const signature = badges.map((b) => b.key).join(',');
+  const [party, setParty] = useState(false);
+  useEffect(() => {
+    if (signature && firstTime(`edusync:badges:${childId}:${signature}`)) setParty(true);
+  }, [childId, signature]);
+
+  if (badges.length === 0)
+    return <p className="text-muted-foreground bg-muted/50 rounded-xl px-3 py-2 text-xs">{t('badgeHint')}</p>;
+  return (
+    <>
+      <Confetti fire={party} />
+      <ul className="flex flex-wrap gap-1.5" aria-label={t('badgesTitle')}>
+        {badges.map((b, i) => {
+          const { icon: Icon, hue } = BADGE_LOOK[b.key];
+          return (
+            <li
+              key={b.key}
+              style={{ '--h': hue, animationDelay: `${i * 90}ms` } as React.CSSProperties}
+              className="flex animate-[pb-pop_.45s_ease-out_both] items-center gap-1 rounded-full bg-[oklch(0.93_0.06_var(--h))] py-1 pr-2.5 pl-1 text-xs font-semibold text-[oklch(0.4_0.12_var(--h))] shadow-[0_2px_0_oklch(0.82_0.08_var(--h))] motion-reduce:animate-none dark:bg-[oklch(0.36_0.08_var(--h))] dark:text-[oklch(0.94_0.05_var(--h))] dark:shadow-[0_2px_0_oklch(0.26_0.05_var(--h))]"
+            >
+              <span className="grid size-5 place-items-center rounded-full bg-white/70 dark:bg-black/20">
+                <Icon className="size-3" aria-hidden />
+              </span>
+              {t(`badge_${b.key}`, { count: b.count ?? 0 })}
+            </li>
+          );
+        })}
+      </ul>
+      <style>
+        {
+          '@keyframes pb-pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:none;opacity:1}}'
+        }
+      </style>
+    </>
   );
 }
 
@@ -107,6 +172,8 @@ function ChildCard({ child }: { child: PortalMe['children'][number] }) {
           />
         </div>
       )}
+
+      {o && <BadgeRow childId={child.id} overview={o} />}
 
       <span className="text-primary flex items-center justify-end gap-0.5 text-sm font-medium">
         {t('openChild')}

@@ -7,6 +7,37 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.11.0] - 2026-12-01
+
+### Ditambahkan
+
+- **Paket langganan**: Dasar (Absensi + Portal wali dan murid) Rp249.000, Akademik (+ Nilai dan rapor, Ujian) Rp399.000,
+  dan Lengkap (semua modul) Rp699.000 per bulan, dengan tanda "Hemat Rp…" di pendaftaran dan ganti paket. Staf dapat
+  mengubah harga paket di konsol.
+- **Notifikasi WhatsApp** dijual sebagai modul (Rp50.000 per bulan).
+- **Denah kelas hidup** menggantikan peta sekolah di beranda: tiap kelas tampil sebagai ruangan yang kursinya terisi saat
+  murid datang, lampu menyala saat ada pelajaran, tanda "!" bila absen jam belum diisi, dan papan juara tepat waktu.
+  Endpoint baru `GET /v1/live/classes`.
+- **Misi hari ini** di beranda sekolah (semua murid tercatat datang, 90% tepat waktu, absen kelas terisi) dengan bintang
+  dan konfeti; tampilan standar beranda berupa ubin warna-warni.
+- **Lencana di portal** murid dan wali (hadir beruntun, tepat waktu, setoran beruntun, juz tuntas, nilai bintang).
+- **Izin peran saling melengkapi**: mencentang satu izin otomatis menambah izin yang dibutuhkannya (misalnya Input nilai
+  menambah Lihat kelas, murid, mapel, dan nilai); mencabut izin dasar meminta konfirmasi; izin modul yang belum dilanggan
+  ditandai. API melengkapi syarat izin saat menyimpan peran, dan peran lama dilengkapi saat izin dimuat.
+
+### Diubah
+
+- **Jadwal pelajaran dan Pengumuman menjadi bagian modul inti** (selalu aktif, tidak dijual terpisah).
+- **Harga modul baru**: Absensi, Nilai dan rapor, dan Keuangan sekolah Rp100.000; Ujian dan bank soal, SPMB, serta PKL dan
+  prakerin Rp75.000; Situs sekolah, Administrasi, Tahfidz dan ibadah, Portal wali dan murid Rp50.000; Ekstrakurikuler
+  Rp40.000.
+- **Tingkat jumlah murid menjadi pengali harga**: 301-800 murid ×1,6 dan 801-1.500 murid ×2,5 (sebelumnya tambahan
+  tetap). Perpanjangan berikutnya memakai harga dan pengali baru.
+
+### Dihapus
+
+- Paket lama (starter, standard, pro) dinonaktifkan; peta sekolah ilustrasi lama dihapus.
+
 ## [0.10.4] - 2026-12-01
 
 ### Diubah

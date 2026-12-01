@@ -1,4 +1,10 @@
-import { DEFAULT_CATALOG, PERMISSIONS, SYSTEM_ROLES, type SystemRoleKey } from '@edusync/contracts';
+import {
+  DEFAULT_CATALOG,
+  isCoreModule,
+  PERMISSIONS,
+  SYSTEM_ROLES,
+  type SystemRoleKey,
+} from '@edusync/contracts';
 import {
   assignRoles,
   entitlement,
@@ -290,7 +296,9 @@ describe('katalog route', () => {
 
   it('modul yang dirujuk route semuanya ada di katalog modul', () => {
     const catalog = new Set(DEFAULT_CATALOG.filter((c) => c.kind === 'module').map((c) => c.key));
-    const unknown = [...new Set(eps.flatMap((e) => e.modules))].filter((m) => !catalog.has(m));
+    const unknown = [...new Set(eps.flatMap((e) => e.modules))].filter(
+      (m) => !catalog.has(m) && !isCoreModule(m),
+    );
     expect(unknown).toEqual([]);
   });
 

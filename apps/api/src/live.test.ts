@@ -521,6 +521,41 @@ describe('/v1/live/snapshot', () => {
   });
 });
 
+describe('/v1/live/classes', () => {
+  it('satu baris per kelas tahun aktif: kehadiran, jam berjalan, dan jam belum diabsen per kelas', async () => {
+    await app.platformDb
+      .insert(classRoom)
+      .values({ schoolId, academicYearId: ids.year, name: '8B', level: '8' });
+    const res = await get('/v1/live/classes', adminCookie);
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.date).toBe(today);
+    expect(body.classes.map((c: { name: string }) => c.name)).toEqual(['7A', '8B']);
+    const [a, b] = body.classes;
+    expect(a).toMatchObject({ id: ids.cls, level: '7', total: 4, present: 1, late: 1, sick: 1, notYet: 1 });
+    expect(b).toMatchObject({ total: 0, notYet: 0, lesson: null, unfilled: 0 });
+    if (weekday > 6) {
+      expect(a).toMatchObject({ lesson: null, unfilled: 0 });
+      return;
+    }
+    // Jam 1 berjalan sampai 23:59 dan sudah diabsen pada tes snapshot; jam 2 baru mulai pukul 23:59.
+    const inPeriod1 = body.time < '23:59';
+    expect(a.lesson).toEqual(inPeriod1 ? { subjectName: 'Matematika', periodNumber: 1 } : null);
+    expect(a.unfilled).toBe(inPeriod1 ? 0 : 1);
+  });
+
+  it('butuh attendance:read dan modul absensi; sekolah lain hanya melihat kelasnya sendiri', async () => {
+    expect((await get('/v1/live/classes', treasurerCookie)).statusCode).toBe(403);
+    expect((await get('/v1/live/classes', teacherCookie)).statusCode).toBe(200);
+    expect((await get('/v1/live/classes', noModuleCookie, noModuleId)).json().error.code).toBe(
+      'module_disabled',
+    );
+    const o = (await get('/v1/live/classes', otherCookie, otherId)).json();
+    expect(o.classes).toHaveLength(1);
+    expect(o.classes[0]).toMatchObject({ name: '7A', total: 1, notYet: 1 });
+  });
+});
+
 describe('/v1/live/events', () => {
   it('tanpa after: tap 10 menit terakhir, urut naik, dengan kelas dan arah', async () => {
     const r = await events('');

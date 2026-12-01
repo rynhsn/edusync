@@ -65,6 +65,7 @@ export async function ownedFoundations(db: Db, userId: string) {
           suspendedNote: s.suspendedNote,
           suspendedAt: s.suspendedAt,
           tier: s.studentTier,
+          preset: s.planPreset,
           scheduled: (() => {
             const o = orders.find((x) => x.schoolId === s.id && x.status === 'scheduled');
             return o ? { removeModules: o.payload.removeModules ?? [], tier: o.payload.tier ?? null } : null;

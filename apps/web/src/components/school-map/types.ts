@@ -46,7 +46,3 @@ export interface LiveEvent {
 }
 
 export type BuildingKind = 'gate' | 'classes' | 'teachers' | 'office' | 'field' | 'mail';
-
-export type SkyPhase = 'night' | 'morning' | 'noon' | 'evening';
-
-export type Pt = readonly [number, number];

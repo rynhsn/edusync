@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { DEFAULT_CATALOG, PERMISSIONS, SYSTEM_ROLES } from '@edusync/contracts';
+import { CORE_MODULES, DEFAULT_CATALOG, PERMISSIONS, SYSTEM_ROLES } from '@edusync/contracts';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -125,7 +125,10 @@ describe('menu samping vs izin route', () => {
 
   it('izin dan modul menu valid menurut katalog', () => {
     const perms = new Set<string>(PERMISSIONS);
-    const modules = new Set(DEFAULT_CATALOG.filter((c) => c.kind === 'module').map((c) => c.key));
+    const modules = new Set<string>([
+      ...CORE_MODULES,
+      ...DEFAULT_CATALOG.filter((c) => c.kind === 'module').map((c) => c.key),
+    ]);
     for (const i of items) {
       if (i.permission) expect(perms.has(i.permission), `${i.href} izin`).toBe(true);
       if (i.orPermission) expect(perms.has(i.orPermission), `${i.href} orPermission`).toBe(true);

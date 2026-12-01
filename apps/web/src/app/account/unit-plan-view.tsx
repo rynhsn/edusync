@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { BackLink } from '@/components/back-link';
+import { useLineLabel } from '@/components/bundle-cards';
 import { PageBody, PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ import { EmptyPanel } from '@/components/ui-kit';
 import { ApiError, api, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { goPay, useAccount } from './account-context';
-import { PlanPicker } from './plan-picker';
+import { PlanPicker, type PlanSelection, useCatalogItems } from './plan-picker';
 
 export function UnitPlanView({ schoolId }: { schoolId: string }) {
   const t = useTranslations('account');
@@ -26,21 +27,26 @@ export function UnitPlanView({ schoolId }: { schoolId: string }) {
   const { foundations, money, date, moduleLabel, tierLabel } = useAccount();
   const unit = foundations.flatMap((f) => f.schools).find((s) => s.id === schoolId);
 
-  const [plan, setPlan] = useState<{ modules: string[]; tier: string } | null>(null);
+  const { items } = useCatalogItems();
+  const lineLabel = useLineLabel(
+    items.filter((i) => i.kind === 'tier').map((i) => i.key),
+    moduleLabel,
+  );
+  const [plan, setPlan] = useState<PlanSelection | null>(null);
   useEffect(() => {
-    if (unit && !plan) setPlan({ modules: unit.modules, tier: unit.tier });
+    if (unit && !plan) setPlan({ modules: unit.modules, tier: unit.tier, preset: unit.preset });
   }, [unit, plan]);
 
   const key = plan ? [...plan.modules].sort().join(',') : '';
   const quote = useQuery({
-    queryKey: ['change-quote', schoolId, key, plan?.tier],
+    queryKey: ['change-quote', schoolId, key, plan?.tier, plan?.preset],
     enabled: Boolean(plan),
     retry: false,
     queryFn: async () =>
       unwrap(
         await api.POST('/v1/account/units/{schoolId}/change-quote', {
           params: { path: { schoolId } },
-          body: plan as { modules: string[]; tier: string },
+          body: plan as PlanSelection,
         }),
       ),
   });
@@ -51,7 +57,7 @@ export function UnitPlanView({ schoolId }: { schoolId: string }) {
       unwrap(
         await api.POST('/v1/account/units/{schoolId}/change', {
           params: { path: { schoolId } },
-          body: plan as { modules: string[]; tier: string },
+          body: plan as PlanSelection,
         }),
       ),
     onSuccess: async (r) => {
@@ -100,6 +106,7 @@ export function UnitPlanView({ schoolId }: { schoolId: string }) {
                 idPrefix="plan"
                 modules={plan.modules}
                 tier={plan.tier}
+                preset={plan.preset}
                 active={unit.modules}
                 onChange={setPlan}
               />
@@ -129,7 +136,7 @@ export function UnitPlanView({ schoolId }: { schoolId: string }) {
                     <ul className="divide-y rounded-xl border text-sm">
                       {nowLines.map((l) => (
                         <li key={l.key} className="flex items-center justify-between gap-3 px-3 py-2">
-                          <span>{tierLabel(l.key) === l.key ? moduleLabel(l.key) : tierLabel(l.key)}</span>
+                          <span>{lineLabel(l)}</span>
                           <span className="tabular-nums">{money(l.amount)}</span>
                         </li>
                       ))}

@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type BundlePreset,
   type CatalogItem,
+  isCoreModule,
   QuoteError,
   type QuoteLine,
   quoteUnit,
   slugSchema,
+  type UnitSelection,
   withRequirements,
 } from '@edusync/contracts';
 import {
@@ -22,6 +25,7 @@ import {
   invoice,
   loadBillingSettings,
   loadCatalog,
+  loadPresets,
   member,
   registration,
   school,
@@ -64,14 +68,29 @@ async function ownedFoundationSub(db: Db | Tx, userId: string, foundationId: str
   return sub;
 }
 
-const priceOf = (catalog: readonly CatalogItem[], kind: CatalogItem['kind'], key: string) =>
-  catalog.find((c) => c.kind === kind && c.key === key)?.priceMonthly ?? 0;
-const nameOf = (catalog: readonly CatalogItem[], kind: CatalogItem['kind'], key: string) =>
-  catalog.find((c) => c.kind === kind && c.key === key)?.name ?? key;
+/** Pecah selisih dua penawaran per baris (kunci sama): baris baru/naik positif, baris hilang/turun negatif (kredit). */
+function diffLines(before: readonly QuoteLine[], after: readonly QuoteLine[], fraction: number): QuoteLine[] {
+  const out: QuoteLine[] = [];
+  for (const l of after) {
+    const old = before.find((b) => b.key === l.key)?.amount ?? 0;
+    if (l.amount !== old)
+      out.push({ key: l.key, name: l.name, amount: Math.round((l.amount - old) * fraction) });
+  }
+  for (const l of before) {
+    if (!after.some((a) => a.key === l.key)) {
+      out.push({ key: l.key, name: `Kredit: ${l.name}`, amount: -Math.round(l.amount * fraction) });
+    }
+  }
+  return out.filter((l) => l.amount !== 0);
+}
 
-function validate(catalog: readonly CatalogItem[], modules: string[], tier: string) {
+function validate(
+  catalog: readonly CatalogItem[],
+  presets: readonly BundlePreset[],
+  selection: UnitSelection,
+) {
   try {
-    quoteUnit(catalog, { modules, tier }, 'monthly');
+    quoteUnit(catalog, selection, 'monthly', undefined, { presets });
   } catch (error) {
     if (error instanceof QuoteError) throw new DomainError(400, 'invalid_selection', error.message);
     throw error;
@@ -89,18 +108,26 @@ export interface ChangePreview {
   /** Kenaikan tingkat berlaku sekarang; penurunan dijadwalkan. */
   tierNow: boolean;
   tierNext: boolean;
+  /** Paket yang dituju (null = tanpa paket) dan paket yang berlaku sekarang. */
+  preset: string | null;
+  currentPreset: string | null;
+  /** Paket yang berlaku segera setelah perubahan (yang termurah bagi pelanggan antara paket lama dan baru). */
+  presetNow: string | null;
   lines: QuoteLine[];
   total: number;
   fraction: number;
   periodEnd: Date;
 }
 
-/** Hitung perubahan paket satu unit tanpa menyimpan apa pun. Harga selalu dari katalog server. */
+/**
+ * Hitung perubahan paket satu unit tanpa menyimpan apa pun. Harga selalu dari katalog server. Penambahan modul dan
+ * kenaikan pengali berlaku sekarang (selisih harga, prorata sisa periode); pelepasan dan penurunan dijadwalkan.
+ */
 export async function previewChange(
   db: Db | Tx,
   userId: string,
   schoolId: string,
-  input: { modules: string[]; tier: string },
+  input: { modules: string[]; tier: string; preset?: string | null | undefined },
   now = new Date(),
 ): Promise<ChangePreview> {
   const [sch] = await db.select().from(school).where(eq(school.id, schoolId));
@@ -109,39 +136,60 @@ export async function previewChange(
 
   const active = await loadCatalog(db);
   const all = await loadCatalog(db, { includeInactive: true });
+  const activePresets = await loadPresets(db);
+  const allPresets = await loadPresets(db, { includeInactive: true });
   const settings = await loadBillingSettings(db);
-  const target = [...new Set(withRequirements(input.modules, active))];
-  validate(active, target, input.tier);
+  const target = [...new Set(withRequirements(input.modules, active))].filter((m) => !isCoreModule(m));
+  const presetKey = input.preset ?? null;
+  validate(active, activePresets, { modules: target, tier: input.tier, preset: presetKey });
 
   const current = (
     await db
       .select({ key: entitlement.moduleKey })
       .from(entitlement)
       .where(and(eq(entitlement.schoolId, schoolId), gt(entitlement.validUntil, now)))
-  ).map((e) => e.key);
+  )
+    .map((e) => e.key)
+    .filter((m) => !isCoreModule(m));
   const addModules = target.filter((m) => !current.includes(m)).sort();
   const removeModules = current.filter((m) => !target.includes(m)).sort();
 
-  const months = sub.period === 'yearly' ? settings.yearlyMonths : 1;
-  const fraction = remainingFraction(sub.currentPeriodStart, sub.currentPeriodEnd, now);
-  const delta = priceOf(all, 'tier', input.tier) - priceOf(all, 'tier', sch.studentTier);
+  const opts = { yearlyMonths: settings.yearlyMonths, presets: allPresets, lenientPreset: true };
+  const factorOf = (tier: string) => all.find((c) => c.kind === 'tier' && c.key === tier)?.priceFactor ?? 1;
   const tierDiffers = input.tier !== sch.studentTier;
-  const tierNow = tierDiffers && delta >= 0;
-  const tierNext = tierDiffers && delta < 0;
+  const factorDelta = factorOf(input.tier) - factorOf(sch.studentTier);
+  const tierNow = tierDiffers && factorDelta >= 0;
+  const tierNext = tierDiffers && factorDelta < 0;
+  const currentPreset = sch.planPreset ?? null;
+  const presetDiffers = presetKey !== currentPreset;
 
-  if (addModules.length === 0 && removeModules.length === 0 && !tierDiffers) {
+  if (addModules.length === 0 && removeModules.length === 0 && !tierDiffers && !presetDiffers) {
     throw new DomainError(400, 'no_change', 'Tidak ada perubahan paket.');
   }
 
-  const prorate = (monthly: number) => Math.round(monthly * months * fraction);
-  const lines: QuoteLine[] = addModules.map((m) => ({
-    key: m,
-    name: nameOf(all, 'module', m),
-    amount: prorate(priceOf(all, 'module', m)),
-  }));
-  if (tierNow && delta > 0) {
-    lines.push({ key: input.tier, name: nameOf(all, 'tier', input.tier), amount: prorate(delta) });
-  }
+  // Keadaan "sekarang": modul lama + tambahan, pengali naik langsung, paket yang paling murah bagi pelanggan.
+  const nowModules = [...new Set([...current, ...addModules])];
+  const nowTier = tierNow ? input.tier : sch.studentTier;
+  const period = sub.period;
+  const quoteOf = (preset: string | null) =>
+    quoteUnit(all, { modules: nowModules, tier: nowTier, preset }, period, undefined, opts);
+  const before = quoteUnit(
+    all,
+    { modules: current, tier: sch.studentTier, preset: currentPreset },
+    period,
+    undefined,
+    opts,
+  );
+  const options = [...new Set([currentPreset, presetKey])].map((p) => ({ preset: p, quote: quoteOf(p) }));
+  options.sort((x, y) => x.quote.total - y.quote.total);
+  const best = options[0] as (typeof options)[number];
+
+  const fraction = remainingFraction(sub.currentPeriodStart, sub.currentPeriodEnd, now);
+  const lines = diffLines(before.lines, best.quote.lines, fraction);
+  const total = Math.max(
+    0,
+    lines.reduce((sum, l) => sum + l.amount, 0),
+  );
   return {
     schoolId,
     foundationId: sch.foundationId,
@@ -151,8 +199,11 @@ export async function previewChange(
     currentTier: sch.studentTier,
     tierNow,
     tierNext,
-    lines,
-    total: lines.reduce((sum, l) => sum + l.amount, 0),
+    preset: presetKey,
+    currentPreset,
+    presetNow: best.preset,
+    lines: total === 0 ? [] : lines,
+    total,
     fraction,
     periodEnd: sub.currentPeriodEnd,
   };
@@ -165,6 +216,7 @@ async function applyNow(
   schoolId: string,
   addModules: string[],
   tier: string | undefined,
+  preset: string | null | undefined,
 ) {
   for (const moduleKey of addModules) {
     await tx
@@ -176,6 +228,8 @@ async function applyNow(
       });
   }
   if (tier) await tx.update(school).set({ studentTier: tier }).where(eq(school.id, schoolId));
+  if (preset !== undefined)
+    await tx.update(school).set({ planPreset: preset }).where(eq(school.id, schoolId));
 }
 
 export interface ChangeResult {
@@ -194,7 +248,7 @@ export async function createChange(
   provider: PaymentProvider,
   account: { id: string; name: string; email: string },
   schoolId: string,
-  input: { modules: string[]; tier: string },
+  input: { modules: string[]; tier: string; preset?: string | null | undefined },
 ): Promise<ChangeResult> {
   const settings = await loadBillingSettings(db);
   const orderId = `upg-${randomUUID()}`;
@@ -229,14 +283,19 @@ export async function createChange(
       );
 
     const nextTier = preview.tierNext ? preview.tier : undefined;
-    const scheduled = preview.removeModules.length > 0 || nextTier !== undefined;
+    const scheduled =
+      preview.removeModules.length > 0 || nextTier !== undefined || preview.presetNow !== preview.preset;
     if (scheduled) {
       await tx.insert(changeOrder).values({
         foundationId: preview.foundationId,
         userId: account.id,
         kind: 'downgrade',
         schoolId,
-        payload: { removeModules: preview.removeModules, ...(nextTier ? { tier: nextTier } : {}) },
+        payload: {
+          removeModules: preview.removeModules,
+          ...(nextTier ? { tier: nextTier } : {}),
+          preset: preview.preset,
+        },
         status: 'scheduled',
       });
       // Tagihan perpanjangan yang sudah terbit memuat paket lama; batalkan agar diterbitkan ulang.
@@ -254,11 +313,12 @@ export async function createChange(
     }
 
     const nowTier = preview.tierNow ? preview.tier : undefined;
-    if (preview.addModules.length === 0 && !nowTier) {
+    const nowPreset = preview.presetNow !== preview.currentPreset ? preview.presetNow : undefined;
+    if (preview.addModules.length === 0 && !nowTier && nowPreset === undefined) {
       return { scheduled, invoiceId: null, amount: 0, appliedNow: false };
     }
     if (preview.total === 0) {
-      await applyNow(tx, sub!, schoolId, preview.addModules, nowTier);
+      await applyNow(tx, sub!, schoolId, preview.addModules, nowTier, nowPreset);
       return { scheduled, invoiceId: null, amount: 0, appliedNow: true };
     }
     const [inv] = await tx
@@ -277,7 +337,11 @@ export async function createChange(
       userId: account.id,
       kind: 'upgrade',
       schoolId,
-      payload: { addModules: preview.addModules, ...(nowTier ? { tier: nowTier } : {}) },
+      payload: {
+        addModules: preview.addModules,
+        ...(nowTier ? { tier: nowTier } : {}),
+        ...(nowPreset !== undefined ? { preset: nowPreset } : {}),
+      },
       status: 'pending_payment',
       invoiceId: inv!.id,
     });
@@ -351,7 +415,14 @@ export async function applyUpgradeOrder(
     .for('update');
   if (!sub) return 'needs_review';
 
-  await applyNow(tx, sub, order.schoolId, order.payload.addModules ?? [], order.payload.tier);
+  await applyNow(
+    tx,
+    sub,
+    order.schoolId,
+    order.payload.addModules ?? [],
+    order.payload.tier,
+    order.payload.preset,
+  );
   await tx.update(invoice).set({ status: 'paid', paidAt: new Date() }).where(eq(invoice.id, inv.id));
   await tx.update(changeOrder).set({ status: 'applied' }).where(eq(changeOrder.id, order.id));
   await tx.insert(auditLog).values({
@@ -376,6 +447,7 @@ export interface NewUnitInput {
   educationProfile: string;
   modules: string[];
   tier: string;
+  preset?: string | null | undefined;
 }
 
 export async function previewNewUnit(
@@ -393,7 +465,10 @@ export async function previewNewUnit(
   }
   let quote: ReturnType<typeof quoteUnit>;
   try {
-    quote = quoteUnit(catalog, input, sub.period, undefined, { yearlyMonths: settings.yearlyMonths });
+    quote = quoteUnit(catalog, input, sub.period, undefined, {
+      yearlyMonths: settings.yearlyMonths,
+      presets: await loadPresets(db),
+    });
   } catch (error) {
     if (error instanceof QuoteError) throw new DomainError(400, 'invalid_selection', error.message);
     throw error;
@@ -475,6 +550,7 @@ export async function createNewUnit(
             educationProfile: input.educationProfile,
             modules: preview.modules,
             tier: input.tier,
+            ...(input.preset ? { preset: input.preset } : {}),
           },
         ],
         expiresAt,
@@ -545,6 +621,7 @@ export async function activateNewUnit(
         slug: unit.slug,
         name: unit.name,
         studentTier: unit.tier,
+        planPreset: unit.preset ?? null,
         npsn: unit.npsn ?? null,
         educationProfile: unit.educationProfile ?? null,
       })

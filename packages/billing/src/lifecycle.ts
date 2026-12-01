@@ -13,6 +13,7 @@ import {
   isNull,
   loadBillingSettings,
   loadCatalog,
+  loadPresets,
   lt,
   school,
   sql,
@@ -93,6 +94,12 @@ export async function applyRenewal(
       }
       if (order.payload.tier) {
         await tx.update(school).set({ studentTier: order.payload.tier }).where(eq(school.id, order.schoolId));
+      }
+      if (order.payload.preset !== undefined) {
+        await tx
+          .update(school)
+          .set({ planPreset: order.payload.preset })
+          .where(eq(school.id, order.schoolId));
       }
       await tx.update(changeOrder).set({ status: 'applied' }).where(eq(changeOrder.id, order.id));
     }
@@ -182,6 +189,7 @@ export async function createRenewalInvoice(
       return {
         name: s.name,
         tier: plan?.tier ?? s.studentTier,
+        preset: plan?.preset !== undefined ? plan.preset : s.planPreset,
         modules: ents
           .filter((e) => e.schoolId === s.id && !plan?.removeModules?.includes(e.moduleKey))
           .map((e) => e.moduleKey),
@@ -189,6 +197,8 @@ export async function createRenewalInvoice(
     });
     const quote = quoteUnits(await loadCatalog(db, { includeInactive: true }), units, sub.period, {
       yearlyMonths: settings.yearlyMonths,
+      presets: await loadPresets(db, { includeInactive: true }),
+      lenientPreset: true,
     });
 
     const [first] = await tx

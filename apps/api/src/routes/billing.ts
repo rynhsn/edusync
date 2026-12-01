@@ -124,7 +124,9 @@ export async function billingRoutes(instance: FastifyInstance, options: { env: E
         tags: ['Billing'],
         summary: 'Katalog modul dan harga',
         description:
-          'Publik. Harga per unit per bulan dalam Rupiah. Bayar tahunan dihitung sebanyak `yearlyMonths` bulan.',
+          'Publik. Harga per unit per bulan dalam Rupiah. Harga unit = (modul inti, atau harga paket `plans[].priceMonthly` ' +
+          'sebagai pengganti modul inti + isinya, ditambah modul lain) x `priceFactor` tingkat murid. Jadwal pelajaran dan ' +
+          'pengumuman adalah modul inti (selalu aktif, tidak dijual). Bayar tahunan dihitung sebanyak `yearlyMonths` bulan.',
         response: {
           200: z.object({
             currency: z.literal('IDR'),
@@ -137,6 +139,11 @@ export async function billingRoutes(instance: FastifyInstance, options: { env: E
                 description: z.string(),
                 modules: z.array(z.string()),
                 tier: z.string(),
+                priceMonthly: z
+                  .number()
+                  .int()
+                  .nullable()
+                  .describe('Harga paket per bulan (pengganti modul inti + isinya); null = tanpa diskon'),
               }),
             ),
             items: z.array(
@@ -147,6 +154,7 @@ export async function billingRoutes(instance: FastifyInstance, options: { env: E
                 priceMonthly: z.number().int(),
                 requires: z.array(z.string()),
                 maxStudents: z.number().int().nullable(),
+                priceFactor: z.number().describe('Pengali harga unit (hanya tingkat murid); 1 untuk lainnya'),
               }),
             ),
           }),
@@ -165,14 +173,22 @@ export async function billingRoutes(instance: FastifyInstance, options: { env: E
             .from(planPreset)
             .where(eq(planPreset.active, true))
             .orderBy(asc(planPreset.sort))
-        ).map(({ key, name, description, modules, tier }) => ({ key, name, description, modules, tier })),
-        items: catalog.map(({ kind, key, name, priceMonthly, requires, maxStudents }) => ({
+        ).map(({ key, name, description, modules, tier, priceMonthly }) => ({
+          key,
+          name,
+          description,
+          modules,
+          tier,
+          priceMonthly,
+        })),
+        items: catalog.map(({ kind, key, name, priceMonthly, requires, maxStudents, priceFactor }) => ({
           kind,
           key,
           name,
           priceMonthly,
           requires: [...(requires ?? [])],
           maxStudents: maxStudents ?? null,
+          priceFactor: priceFactor ?? 1,
         })),
       };
     },

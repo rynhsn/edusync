@@ -991,7 +991,7 @@ export interface paths {
         };
         /**
          * Katalog modul dan harga
-         * @description Publik. Harga per unit per bulan dalam Rupiah. Bayar tahunan dihitung sebanyak `yearlyMonths` bulan.
+         * @description Publik. Harga per unit per bulan dalam Rupiah. Harga unit = (modul inti, atau harga paket `plans[].priceMonthly` sebagai pengganti modul inti + isinya, ditambah modul lain) x `priceFactor` tingkat murid. Jadwal pelajaran dan pengumuman adalah modul inti (selalu aktif, tidak dijual). Bayar tahunan dihitung sebanyak `yearlyMonths` bulan.
          */
         get: {
             parameters: {
@@ -1021,6 +1021,8 @@ export interface paths {
                                 description: string;
                                 modules: string[];
                                 tier: string;
+                                /** @description Harga paket per bulan (pengganti modul inti + isinya); null = tanpa diskon */
+                                priceMonthly: number | null;
                             }[];
                             items: {
                                 /** @enum {string} */
@@ -1030,6 +1032,8 @@ export interface paths {
                                 priceMonthly: number;
                                 requires: string[];
                                 maxStudents: number | null;
+                                /** @description Pengali harga unit (hanya tingkat murid); 1 untuk lainnya */
+                                priceFactor: number;
                             }[];
                         };
                     };
@@ -1120,6 +1124,8 @@ export interface paths {
                             educationProfile: string;
                             modules: string[];
                             tier: string;
+                            /** @description Kunci paket (opsional); semua modul paket harus ikut dipilih. Harga paket menggantikan modul inti + isinya. */
+                            preset?: string | null;
                         }[];
                         /** @description Kode kupon (opsional, tidak peduli huruf besar/kecil). Galat: invalid_coupon. */
                         couponCode?: string;
@@ -2631,6 +2637,8 @@ export interface paths {
                                 requires: string[];
                                 /** @description Batas murid aktif (hanya tingkat); null = tanpa batas */
                                 maxStudents: number | null;
+                                /** @description Pengali harga seluruh unit (hanya tingkat); 1 = tanpa pengali */
+                                priceFactor: number;
                             }[];
                             plans: {
                                 key: string;
@@ -2640,6 +2648,8 @@ export interface paths {
                                 tier: string;
                                 sort: number;
                                 active: boolean;
+                                /** @description Harga paket per bulan; null = hanya pilihan cepat tanpa diskon */
+                                priceMonthly: number | null;
                             }[];
                         };
                     };
@@ -2712,6 +2722,8 @@ export interface paths {
                         requires?: string[];
                         /** @description Batas murid aktif untuk tingkat; null = tanpa batas. Tidak diisi = tidak diubah */
                         maxStudents?: number | null;
+                        /** @description Pengali harga unit untuk tingkat (mis. 1,6 = harga unit x1,6; maks 2 desimal). Tidak diisi = tidak diubah */
+                        priceFactor?: number;
                         /** @enum {string} */
                         kind: "module" | "tier";
                         key: string;
@@ -2737,6 +2749,8 @@ export interface paths {
                             requires: string[];
                             /** @description Batas murid aktif (hanya tingkat); null = tanpa batas */
                             maxStudents: number | null;
+                            /** @description Pengali harga seluruh unit (hanya tingkat); 1 = tanpa pengali */
+                            priceFactor: number;
                         };
                     };
                 };
@@ -2814,7 +2828,7 @@ export interface paths {
         get?: never;
         /**
          * Ubah harga, nama, urutan, atau status sebuah item katalog
-         * @description Staf platform (admin). Harga baru berlaku untuk pendaftaran dan tagihan perpanjangan berikutnya; invoice yang sudah dibuat tidak berubah. Modul inti (`base`) tidak boleh dinonaktifkan.
+         * @description Harga baru berlaku untuk pendaftaran dan tagihan perpanjangan berikutnya; invoice yang sudah dibuat tidak berubah. Modul inti (`base`) tidak boleh dinonaktifkan; modul inti produk (jadwal, pengumuman) tidak boleh diaktifkan lagi (409). `priceFactor` hanya untuk tingkat murid: pengali atas harga seluruh unit.
          */
         put: {
             parameters: {
@@ -2836,6 +2850,8 @@ export interface paths {
                         requires?: string[];
                         /** @description Batas murid aktif untuk tingkat; null = tanpa batas. Tidak diisi = tidak diubah */
                         maxStudents?: number | null;
+                        /** @description Pengali harga unit untuk tingkat (mis. 1,6 = harga unit x1,6; maks 2 desimal). Tidak diisi = tidak diubah */
+                        priceFactor?: number;
                         active: boolean;
                     };
                 };
@@ -2859,6 +2875,8 @@ export interface paths {
                             requires: string[];
                             /** @description Batas murid aktif (hanya tingkat); null = tanpa batas */
                             maxStudents: number | null;
+                            /** @description Pengali harga seluruh unit (hanya tingkat); 1 = tanpa pengali */
+                            priceFactor: number;
                         };
                     };
                 };
@@ -2952,7 +2970,7 @@ export interface paths {
         put?: never;
         /**
          * Buat paket
-         * @description Staf platform (admin). Paket adalah pilihan cepat di halaman daftar; harganya tetap dihitung dari katalog.
+         * @description Staf platform (admin). Paket adalah pilihan cepat di halaman daftar. Bila `priceMonthly` diisi, harga itu menggantikan modul inti + modul isi paket (modul lain tetap per harga modul), lalu dikali pengali tingkat murid; null = tanpa diskon.
          */
         post: {
             parameters: {
@@ -2970,6 +2988,11 @@ export interface paths {
                         modules: string[];
                         tier: string;
                         sort: number;
+                        /**
+                         * @description Harga paket per bulan (pengganti modul inti + isinya, sebelum pengali tingkat); null = tanpa diskon
+                         * @default null
+                         */
+                        priceMonthly?: number | null;
                         key: string;
                     };
                 };
@@ -2989,6 +3012,8 @@ export interface paths {
                             tier: string;
                             sort: number;
                             active: boolean;
+                            /** @description Harga paket per bulan; null = hanya pilihan cepat tanpa diskon */
+                            priceMonthly: number | null;
                         };
                     };
                 };
@@ -3086,6 +3111,11 @@ export interface paths {
                         modules: string[];
                         tier: string;
                         sort: number;
+                        /**
+                         * @description Harga paket per bulan (pengganti modul inti + isinya, sebelum pengali tingkat); null = tanpa diskon
+                         * @default null
+                         */
+                        priceMonthly?: number | null;
                         active: boolean;
                     };
                 };
@@ -3105,6 +3135,8 @@ export interface paths {
                             tier: string;
                             sort: number;
                             active: boolean;
+                            /** @description Harga paket per bulan; null = hanya pilihan cepat tanpa diskon */
+                            priceMonthly: number | null;
                         };
                     };
                 };
@@ -9746,6 +9778,8 @@ export interface paths {
                                     /** Format: date-time */
                                     suspendedAt: string | null;
                                     tier: string;
+                                    /** @description Paket (bundle) yang dipilih unit; null = harga per modul */
+                                    preset: string | null;
                                     modules: string[];
                                     scheduled: {
                                         removeModules: string[];
@@ -9824,6 +9858,8 @@ export interface paths {
                     "application/json": {
                         modules: string[];
                         tier: string;
+                        /** @description Kunci paket (opsional). Semua modul paket harus ikut dipilih; harga paket menggantikan modul inti + isinya. */
+                        preset?: string | null;
                     };
                 };
             };
@@ -9841,6 +9877,9 @@ export interface paths {
                             currentTier: string;
                             tierNow: boolean;
                             tierNext: boolean;
+                            preset: string | null;
+                            currentPreset: string | null;
+                            presetNow: string | null;
                             lines: {
                                 key: string;
                                 name: string;
@@ -9944,6 +9983,8 @@ export interface paths {
                     "application/json": {
                         modules: string[];
                         tier: string;
+                        /** @description Kunci paket (opsional). Semua modul paket harus ikut dipilih; harga paket menggantikan modul inti + isinya. */
+                        preset?: string | null;
                     };
                 };
             };
@@ -10069,6 +10110,8 @@ export interface paths {
                     "application/json": {
                         modules: string[];
                         tier: string;
+                        /** @description Kunci paket (opsional). Semua modul paket harus ikut dipilih; harga paket menggantikan modul inti + isinya. */
+                        preset?: string | null;
                         name: string;
                         slug: string;
                         /** @description NPSN 8 angka (wajib). Galat: invalid_npsn, npsn_taken. */
@@ -10190,6 +10233,8 @@ export interface paths {
                     "application/json": {
                         modules: string[];
                         tier: string;
+                        /** @description Kunci paket (opsional). Semua modul paket harus ikut dipilih; harga paket menggantikan modul inti + isinya. */
+                        preset?: string | null;
                         name: string;
                         slug: string;
                         /** @description NPSN 8 angka (wajib). Galat: invalid_npsn, npsn_taken. */
@@ -10569,7 +10614,7 @@ export interface paths {
         put?: never;
         /**
          * Buat peran kustom
-         * @description Izin: `role:manage`. Hanya izin yang dimiliki pembuat yang boleh dimasukkan (tidak ada kenaikan izin). Peran kustom dapat diberikan ke anggota seperti peran bawaan.
+         * @description Izin: `role:manage`. Hanya izin yang dimiliki pembuat yang boleh dimasukkan (tidak ada kenaikan izin). Peran kustom dapat diberikan ke anggota seperti peran bawaan. Izin yang dibutuhkan izin terpilih (mis. `grade:input` butuh `class:read`) ditambahkan otomatis; respons memuat daftar lengkapnya.
          */
         post: {
             parameters: {
@@ -11103,7 +11148,7 @@ export interface paths {
         get?: never;
         /**
          * Ubah izin (dan nama) sebuah peran
-         * @description Izin: `role:manage`. Berlaku segera untuk semua pemegang peran. Izin yang ditambah atau dicabut harus termasuk izin pengubah. Nama hanya bisa diubah pada peran kustom. Peran Admin sekolah tidak bisa diubah.
+         * @description Izin: `role:manage`. Berlaku segera untuk semua pemegang peran. Izin yang ditambah atau dicabut harus termasuk izin pengubah. Nama hanya bisa diubah pada peran kustom. Peran Admin sekolah tidak bisa diubah. Izin yang dibutuhkan izin terpilih ditambahkan otomatis; respons memuat daftar lengkapnya.
          */
         put: {
             parameters: {
@@ -50050,6 +50095,102 @@ export interface paths {
                             extracurricular: {
                                 sessionsToday: number;
                             } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ringkasan hidup per kelas hari ini
+         * @description Izin: `attendance:read` (modul `attendance`). Denah kelas di dashboard. Satu baris per kelas di tahun ajaran aktif (urut tingkat lalu nama): kehadiran harian hari ini dihitung seperti `attendance` pada `/v1/live/snapshot` tetapi per kelas, `lesson` = jam yang sedang berlangsung di kelas itu (null bila tidak ada), `unfilled` = sel jadwal kelas itu yang sudah mulai tetapi belum diabsen (aturan sama dengan `lessons.unfilled`). Pada hari libur/Minggu `lesson` null dan `unfilled` 0. Hanya agregat; aman dipanggil berkala.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            time: string;
+                            closed: {
+                                /** @enum {string} */
+                                type: "holiday" | "break";
+                                title: string;
+                            } | null;
+                            classes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                level: string;
+                                total: number;
+                                present: number;
+                                late: number;
+                                excused: number;
+                                sick: number;
+                                absent: number;
+                                notYet: number;
+                                lesson: {
+                                    subjectName: string;
+                                    periodNumber: number;
+                                } | null;
+                                unfilled: number;
+                            }[];
                         };
                     };
                 };

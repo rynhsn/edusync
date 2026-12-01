@@ -179,7 +179,7 @@ describe('tingkatkan paket / tambah modul', () => {
 
   it('bukan pemilik tidak bisa melihat atau mengubah unit', async () => {
     const res = await post(stranger.cookie, `/v1/account/units/${schoolId}/change`, {
-      modules: ['attendance', 'grades', 'schedule'],
+      modules: ['attendance', 'grades', 'finance'],
       tier: 't300',
     });
     expect(res.statusCode).toBe(404);
@@ -194,7 +194,7 @@ describe('tingkatkan paket / tambah modul', () => {
 
   it('naik berlaku setelah bayar, idempoten saat webhook diulang', async () => {
     const res = await post(owner.cookie, `/v1/account/units/${schoolId}/change`, {
-      modules: ['attendance', 'grades', 'schedule'],
+      modules: ['attendance', 'grades', 'finance'],
       tier: 't800',
     });
     expect(res.statusCode).toBe(201);
@@ -207,11 +207,7 @@ describe('tingkatkan paket / tambah modul', () => {
 
     const paid = await pay(body.invoiceId);
     expect(paid.outcome).toBe('upgraded');
-    expect((await modulesOf(schoolId)).map((m) => m.module_key)).toEqual([
-      'attendance',
-      'grades',
-      'schedule',
-    ]);
+    expect((await modulesOf(schoolId)).map((m) => m.module_key)).toEqual(['attendance', 'finance', 'grades']);
     expect(await tierOf(schoolId)).toBe('t800');
 
     expect((await pay(body.invoiceId, paid.eventId)).outcome).toBe('duplicate');
@@ -230,7 +226,7 @@ describe('tingkatkan paket / tambah modul', () => {
 
   it('penurunan dijadwalkan ke periode berikutnya lalu diterapkan saat perpanjangan', async () => {
     const before = await modulesOf(schoolId);
-    const oldEnd = new Date(before.find((m) => m.module_key === 'schedule')?.valid_until as Date);
+    const oldEnd = new Date(before.find((m) => m.module_key === 'finance')?.valid_until as Date);
 
     const res = await post(owner.cookie, `/v1/account/units/${schoolId}/change`, {
       modules: ['attendance', 'grades'],
@@ -247,7 +243,7 @@ describe('tingkatkan paket / tambah modul', () => {
       headers: { cookie: owner.cookie },
     });
     expect(account.json().foundations[0].schools[0].scheduled).toEqual({
-      removeModules: ['schedule'],
+      removeModules: ['finance'],
       tier: 't300',
     });
 
@@ -267,11 +263,49 @@ describe('tingkatkan paket / tambah modul', () => {
 
     expect((await pay(renew.json().invoiceId)).outcome).toBe('renewed');
     const after = await modulesOf(schoolId);
-    const schedule = after.find((m) => m.module_key === 'schedule');
+    const finance = after.find((m) => m.module_key === 'finance');
     const attendance = after.find((m) => m.module_key === 'attendance');
-    expect(new Date(schedule?.valid_until as Date).getTime()).toBe(oldEnd.getTime());
+    expect(new Date(finance?.valid_until as Date).getTime()).toBe(oldEnd.getTime());
     expect(new Date(attendance?.valid_until as Date).getTime()).toBeGreaterThan(oldEnd.getTime());
     expect(await tierOf(schoolId)).toBe('t300');
+  });
+});
+
+describe('pengali tingkat dan paket pada perubahan', () => {
+  it('kenaikan tingkat dihitung dari selisih harga unit x pengali, bukan harga tetap', async () => {
+    // Hak modul finance masih berlaku sampai akhir periode (penurunan tadi baru efektif saat periode berikutnya):
+    // unit = inti 150.000 + attendance + grades + finance (100.000 masing-masing) = 450.000; x 1,6 - 450.000 = 270.000.
+    const res = await post(owner.cookie, `/v1/account/units/${schoolId}/change-quote`, {
+      modules: ['attendance', 'grades'],
+      tier: 't800',
+    });
+    const q = res.json();
+    expect(q.tierNow).toBe(true);
+    expect(q.lines).toHaveLength(1);
+    expect(q.lines[0].name).toContain('×1,6');
+    expect(q.total).toBe(Math.round(270_000 * q.fraction));
+  });
+
+  it('memilih paket yang menutup modul yang sudah ada menurunkan harga tanpa biaya dan berlaku langsung', async () => {
+    // Sebelum: inti + attendance + grades + finance = 450.000. Sesudah: Paket Akademik 399.000 + finance 100.000 = 499.000.
+    const res = await post(owner.cookie, `/v1/account/units/${schoolId}/change-quote`, {
+      modules: ['attendance', 'grades', 'parent_portal', 'exams'],
+      tier: 't300',
+      preset: 'akademik',
+    });
+    expect(res.statusCode).toBe(200);
+    const q = res.json();
+    expect(q.addModules).toEqual(['exams', 'parent_portal']);
+    expect(q.presetNow).toBe('akademik');
+    // Hanya selisih 49.000 (prorata) yang ditagih, bukan harga modul tambahan satu per satu.
+    expect(q.total).toBe(Math.round(49_000 * q.fraction));
+    const bad = await post(owner.cookie, `/v1/account/units/${schoolId}/change-quote`, {
+      modules: ['attendance', 'grades'],
+      tier: 't300',
+      preset: 'akademik',
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.code).toBe('invalid_selection');
   });
 });
 

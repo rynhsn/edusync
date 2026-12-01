@@ -846,7 +846,7 @@ export const PLATFORM_DOCS: DocArticle[] = [
         sections: [
           {
             heading: 'Mengubah harga modul atau tingkat murid',
-            body: 'Katalog berisi item berjenis Inti, Modul, dan Tingkat murid. Tiap item punya harga per bulan. Paket siap pakai hanyalah pilihan cepat di halaman daftar; harganya tetap dihitung dari item-item ini. Hanya staf dengan peran Admin platform yang melihat tombol Ubah.',
+            body: 'Katalog berisi item berjenis Inti, Modul, dan Tingkat murid. Modul punya harga per bulan; Tingkat murid memakai Pengali (mis. 1,6 = harga seluruh unit dikali 1,6). Jadwal pelajaran dan pengumuman adalah modul inti: selalu aktif dan tidak dijual. Paket (Dasar, Akademik, Lengkap) punya Harga paket yang menggantikan modul inti dan modul isinya; tanpa harga, paket hanya pilihan cepat. Modul tambahan di luar paket tetap per harga modul. Hanya staf dengan peran Admin platform yang melihat tombol Ubah.',
             steps: [
               'Buka Harga & modul.',
               'Di daftar Modul dan tingkat murid, klik Ubah pada baris item.',
@@ -913,7 +913,7 @@ export const PLATFORM_DOCS: DocArticle[] = [
         sections: [
           {
             heading: 'Changing the price of a module or student tier',
-            body: 'The catalog holds items of kind Core, Module, and Student tier. Each item has a monthly price. Ready-made plans are only quick choices on the registration page; their price is still worked out from these items. Only staff with the Platform admin role see the Edit button.',
+            body: 'The catalog holds items of kind Core, Module, and Student tier. Modules have a monthly price; Student tiers use a Factor (for example 1.6 multiplies the whole unit price by 1.6). The lesson schedule and announcements are core modules: always on and not sold. Bundles (Basic, Academic, Complete) have a Bundle price that replaces the core module and its included modules; without a price a bundle is only a quick pick. Extra modules outside the bundle stay at module prices. Only staff with the Platform admin role see the Edit button.',
             steps: [
               'Open Prices & modules.',
               'In the Modules and student tiers list, click Edit on the item row.',
@@ -981,7 +981,7 @@ export const PLATFORM_DOCS: DocArticle[] = [
         sections: [
           {
             heading: 'Ngarobih harga modul atawa tingkat siswa',
-            body: 'Katalog eusina item jenis Inti, Modul, jeung Tingkat siswa. Unggal item boga harga sabulan. Paket siap pakéna ngan pilihan gancang dina kaca daptar; hargana tetep diitung tina item-item ieu. Ngan staf nu perannana Admin platform nu ningali tombol Ubah.',
+            body: 'Katalog eusina item jenis Inti, Modul, jeung Tingkat siswa. Modul boga harga sabulan; Tingkat siswa maké Pangali (upamana 1,6 = harga sakabéh unit dikali 1,6). Jadwal pelajaran jeung pengumuman mangrupa modul inti: sok aktif jeung teu dijual. Paket (Dasar, Akademik, Lengkap) boga Harga paket nu ngagentos modul inti jeung modul eusina; tanpa harga, paket ngan pilihan gancang. Modul tambahan di luar paket tetep dumasar harga modul. Ngan staf nu perannana Admin platform nu ningali tombol Ubah.',
             steps: [
               'Buka Harga & modul.',
               'Dina daptar Modul jeung tingkat siswa, klik Ubah dina baris item.',

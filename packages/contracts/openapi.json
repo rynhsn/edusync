@@ -1569,7 +1569,7 @@
         "tags": [
           "Billing"
         ],
-        "description": "Publik. Harga per unit per bulan dalam Rupiah. Bayar tahunan dihitung sebanyak `yearlyMonths` bulan.",
+        "description": "Publik. Harga per unit per bulan dalam Rupiah. Harga unit = (modul inti, atau harga paket `plans[].priceMonthly` sebagai pengganti modul inti + isinya, ditambah modul lain) x `priceFactor` tingkat murid. Jadwal pelajaran dan pengumuman adalah modul inti (selalu aktif, tidak dijual). Bayar tahunan dihitung sebanyak `yearlyMonths` bulan.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -1618,6 +1618,13 @@
                           },
                           "tier": {
                             "type": "string"
+                          },
+                          "priceMonthly": {
+                            "nullable": true,
+                            "description": "Harga paket per bulan (pengganti modul inti + isinya); null = tanpa diskon",
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -1625,7 +1632,8 @@
                           "name",
                           "description",
                           "modules",
-                          "tier"
+                          "tier",
+                          "priceMonthly"
                         ],
                         "additionalProperties": false
                       }
@@ -1665,6 +1673,10 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "priceFactor": {
+                            "type": "number",
+                            "description": "Pengali harga unit (hanya tingkat murid); 1 untuk lainnya"
                           }
                         },
                         "required": [
@@ -1673,7 +1685,8 @@
                           "name",
                           "priceMonthly",
                           "requires",
-                          "maxStudents"
+                          "maxStudents",
+                          "priceFactor"
                         ],
                         "additionalProperties": false
                       }
@@ -1805,6 +1818,12 @@
                         "tier": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "preset": {
+                          "description": "Kunci paket (opsional); semua modul paket harus ikut dipilih. Harga paket menggantikan modul inti + isinya.",
+                          "nullable": true,
+                          "type": "string",
+                          "maxLength": 40
                         }
                       },
                       "required": [
@@ -4774,6 +4793,10 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "priceFactor": {
+                            "type": "number",
+                            "description": "Pengali harga seluruh unit (hanya tingkat); 1 = tanpa pengali"
                           }
                         },
                         "required": [
@@ -4784,7 +4807,8 @@
                           "sort",
                           "active",
                           "requires",
-                          "maxStudents"
+                          "maxStudents",
+                          "priceFactor"
                         ],
                         "additionalProperties": false
                       }
@@ -4819,6 +4843,13 @@
                           },
                           "active": {
                             "type": "boolean"
+                          },
+                          "priceMonthly": {
+                            "nullable": true,
+                            "description": "Harga paket per bulan; null = hanya pilihan cepat tanpa diskon",
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -4828,7 +4859,8 @@
                           "modules",
                           "tier",
                           "sort",
-                          "active"
+                          "active",
+                          "priceMonthly"
                         ],
                         "additionalProperties": false
                       }
@@ -4956,6 +4988,13 @@
                     "minimum": 1,
                     "maximum": 1000000
                   },
+                  "priceFactor": {
+                    "description": "Pengali harga unit untuk tingkat (mis. 1,6 = harga unit x1,6; maks 2 desimal). Tidak diisi = tidak diubah",
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 99,
+                    "multipleOf": 0.01
+                  },
                   "kind": {
                     "type": "string",
                     "enum": [
@@ -5029,6 +5068,10 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "priceFactor": {
+                      "type": "number",
+                      "description": "Pengali harga seluruh unit (hanya tingkat); 1 = tanpa pengali"
                     }
                   },
                   "required": [
@@ -5039,7 +5082,8 @@
                     "sort",
                     "active",
                     "requires",
-                    "maxStudents"
+                    "maxStudents",
+                    "priceFactor"
                   ],
                   "additionalProperties": false
                 }
@@ -5183,7 +5227,7 @@
         "tags": [
           "Platform"
         ],
-        "description": "Staf platform (admin). Harga baru berlaku untuk pendaftaran dan tagihan perpanjangan berikutnya; invoice yang sudah dibuat tidak berubah. Modul inti (`base`) tidak boleh dinonaktifkan.",
+        "description": "Harga baru berlaku untuk pendaftaran dan tagihan perpanjangan berikutnya; invoice yang sudah dibuat tidak berubah. Modul inti (`base`) tidak boleh dinonaktifkan; modul inti produk (jadwal, pengumuman) tidak boleh diaktifkan lagi (409). `priceFactor` hanya untuk tingkat murid: pengali atas harga seluruh unit.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5222,6 +5266,13 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1000000
+                  },
+                  "priceFactor": {
+                    "description": "Pengali harga unit untuk tingkat (mis. 1,6 = harga unit x1,6; maks 2 desimal). Tidak diisi = tidak diubah",
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 99,
+                    "multipleOf": 0.01
                   },
                   "active": {
                     "type": "boolean"
@@ -5308,6 +5359,10 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "priceFactor": {
+                      "type": "number",
+                      "description": "Pengali harga seluruh unit (hanya tingkat); 1 = tanpa pengali"
                     }
                   },
                   "required": [
@@ -5318,7 +5373,8 @@
                     "sort",
                     "active",
                     "requires",
-                    "maxStudents"
+                    "maxStudents",
+                    "priceFactor"
                   ],
                   "additionalProperties": false
                 }
@@ -5494,7 +5550,7 @@
         "tags": [
           "Platform"
         ],
-        "description": "Staf platform (admin). Paket adalah pilihan cepat di halaman daftar; harganya tetap dihitung dari katalog.",
+        "description": "Staf platform (admin). Paket adalah pilihan cepat di halaman daftar. Bila `priceMonthly` diisi, harga itu menggantikan modul inti + modul isi paket (modul lain tetap per harga modul), lalu dikali pengali tingkat murid; null = tanpa diskon.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5530,6 +5586,14 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1000
+                  },
+                  "priceMonthly": {
+                    "default": null,
+                    "description": "Harga paket per bulan (pengganti modul inti + isinya, sebelum pengali tingkat); null = tanpa diskon",
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
                   },
                   "key": {
                     "type": "string",
@@ -5582,6 +5646,13 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "priceMonthly": {
+                      "nullable": true,
+                      "description": "Harga paket per bulan; null = hanya pilihan cepat tanpa diskon",
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -5591,7 +5662,8 @@
                     "modules",
                     "tier",
                     "sort",
-                    "active"
+                    "active",
+                    "priceMonthly"
                   ],
                   "additionalProperties": false
                 }
@@ -5772,6 +5844,14 @@
                     "minimum": 0,
                     "maximum": 1000
                   },
+                  "priceMonthly": {
+                    "default": null,
+                    "description": "Harga paket per bulan (pengganti modul inti + isinya, sebelum pengali tingkat); null = tanpa diskon",
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
                   "active": {
                     "type": "boolean"
                   }
@@ -5830,6 +5910,13 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "priceMonthly": {
+                      "nullable": true,
+                      "description": "Harga paket per bulan; null = hanya pilihan cepat tanpa diskon",
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -5839,7 +5926,8 @@
                     "modules",
                     "tier",
                     "sort",
-                    "active"
+                    "active",
+                    "priceMonthly"
                   ],
                   "additionalProperties": false
                 }
@@ -22454,6 +22542,11 @@
                                 "tier": {
                                   "type": "string"
                                 },
+                                "preset": {
+                                  "nullable": true,
+                                  "description": "Paket (bundle) yang dipilih unit; null = harga per modul",
+                                  "type": "string"
+                                },
                                 "modules": {
                                   "type": "array",
                                   "items": {
@@ -22491,6 +22584,7 @@
                                 "suspendedNote",
                                 "suspendedAt",
                                 "tier",
+                                "preset",
                                 "modules",
                                 "scheduled"
                               ],
@@ -22649,6 +22743,12 @@
                   "tier": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "preset": {
+                    "description": "Kunci paket (opsional). Semua modul paket harus ikut dipilih; harga paket menggantikan modul inti + isinya.",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
                   }
                 },
                 "required": [
@@ -22703,6 +22803,18 @@
                     "tierNext": {
                       "type": "boolean"
                     },
+                    "preset": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "currentPreset": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "presetNow": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lines": {
                       "type": "array",
                       "items": {
@@ -22749,6 +22861,9 @@
                     "currentTier",
                     "tierNow",
                     "tierNext",
+                    "preset",
+                    "currentPreset",
+                    "presetNow",
                     "lines",
                     "total",
                     "fraction",
@@ -22915,6 +23030,12 @@
                   "tier": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "preset": {
+                    "description": "Kunci paket (opsional). Semua modul paket harus ikut dipilih; harga paket menggantikan modul inti + isinya.",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
                   }
                 },
                 "required": [
@@ -23167,6 +23288,12 @@
                   "tier": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "preset": {
+                    "description": "Kunci paket (opsional). Semua modul paket harus ikut dipilih; harga paket menggantikan modul inti + isinya.",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
                   },
                   "name": {
                     "type": "string",
@@ -23436,6 +23563,12 @@
                   "tier": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "preset": {
+                    "description": "Kunci paket (opsional). Semua modul paket harus ikut dipilih; harga paket menggantikan modul inti + isinya.",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
                   },
                   "name": {
                     "type": "string",
@@ -24194,7 +24327,7 @@
         "tags": [
           "Roles"
         ],
-        "description": "Izin: `role:manage`. Hanya izin yang dimiliki pembuat yang boleh dimasukkan (tidak ada kenaikan izin). Peran kustom dapat diberikan ke anggota seperti peran bawaan.",
+        "description": "Izin: `role:manage`. Hanya izin yang dimiliki pembuat yang boleh dimasukkan (tidak ada kenaikan izin). Peran kustom dapat diberikan ke anggota seperti peran bawaan. Izin yang dibutuhkan izin terpilih (mis. `grade:input` butuh `class:read`) ditambahkan otomatis; respons memuat daftar lengkapnya.",
         "requestBody": {
           "required": true,
           "content": {
@@ -25350,7 +25483,7 @@
         "tags": [
           "Roles"
         ],
-        "description": "Izin: `role:manage`. Berlaku segera untuk semua pemegang peran. Izin yang ditambah atau dicabut harus termasuk izin pengubah. Nama hanya bisa diubah pada peran kustom. Peran Admin sekolah tidak bisa diubah.",
+        "description": "Izin: `role:manage`. Berlaku segera untuk semua pemegang peran. Izin yang ditambah atau dicabut harus termasuk izin pengubah. Nama hanya bisa diubah pada peran kustom. Peran Admin sekolah tidak bisa diubah. Izin yang dibutuhkan izin terpilih ditambahkan otomatis; respons memuat daftar lengkapnya.",
         "requestBody": {
           "required": true,
           "content": {
@@ -116830,6 +116963,233 @@
                     "finance",
                     "messaging",
                     "extracurricular"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/live/classes": {
+      "get": {
+        "summary": "Ringkasan hidup per kelas hari ini",
+        "tags": [
+          "Live"
+        ],
+        "description": "Izin: `attendance:read` (modul `attendance`). Denah kelas di dashboard. Satu baris per kelas di tahun ajaran aktif (urut tingkat lalu nama): kehadiran harian hari ini dihitung seperti `attendance` pada `/v1/live/snapshot` tetapi per kelas, `lesson` = jam yang sedang berlangsung di kelas itu (null bila tidak ada), `unfilled` = sel jadwal kelas itu yang sudah mulai tetapi belum diabsen (aturan sama dengan `lessons.unfilled`). Pada hari libur/Minggu `lesson` null dan `unfilled` 0. Hanya agregat; aman dipanggil berkala.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string"
+                    },
+                    "time": {
+                      "type": "string"
+                    },
+                    "closed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "holiday",
+                            "break"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "classes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "level": {
+                            "type": "string"
+                          },
+                          "total": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "present": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "late": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "excused": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sick": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "absent": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "notYet": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "lesson": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "subjectName": {
+                                "type": "string"
+                              },
+                              "periodNumber": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "subjectName",
+                              "periodNumber"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "unfilled": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "level",
+                          "total",
+                          "present",
+                          "late",
+                          "excused",
+                          "sick",
+                          "absent",
+                          "notYet",
+                          "lesson",
+                          "unfilled"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "time",
+                    "closed",
+                    "classes"
                   ],
                   "additionalProperties": false
                 }

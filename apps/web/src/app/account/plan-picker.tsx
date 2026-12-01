@@ -1,18 +1,26 @@
 'use client';
 
-import { type CatalogItem, withRequirements } from '@edusync/contracts';
+import { type CatalogItem, formatFactor, withRequirements } from '@edusync/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
+import { BundleCards, type BundleOption } from '@/components/bundle-cards';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, unwrap } from '@/lib/api';
+import { applyBundle, keepBundle, sellablePresets } from '@/lib/bundle-logic';
 import { cn } from '@/lib/utils';
 import { useAccount } from './account-context';
 
-/** Katalog publik sebagai daftar item yang dipakai fungsi harga bersama. */
+export interface PlanSelection {
+  modules: string[];
+  tier: string;
+  preset: string | null;
+}
+
+/** Katalog publik sebagai daftar item dan paket yang dipakai fungsi harga bersama. */
 export function useCatalogItems() {
   const catalog = useQuery({
     queryKey: ['catalog'],
@@ -22,35 +30,70 @@ export function useCatalogItems() {
     () => (catalog.data?.items ?? []).map((i, sort) => ({ ...i, sort })),
     [catalog.data],
   );
-  return { catalog, items };
+  const bundles: BundleOption[] = useMemo(
+    () =>
+      sellablePresets(catalog.data?.plans ?? []).map(({ key, name, description, modules, priceMonthly }) => ({
+        key,
+        name,
+        description,
+        modules,
+        priceMonthly,
+      })),
+    [catalog.data],
+  );
+  return { catalog, items, bundles };
 }
 
-/** Pilihan modul (dengan syarat otomatis) dan tingkat siswa untuk satu unit. Harga hanya petunjuk; angka resmi dari server. */
+/** Pilihan paket, modul (dengan syarat otomatis), dan tingkat siswa untuk satu unit. Harga hanya petunjuk; angka resmi dari server. */
 export function PlanPicker({
   idPrefix,
   modules,
   tier,
+  preset,
   active,
   onChange,
 }: {
   idPrefix: string;
   modules: string[];
   tier: string;
+  preset: string | null;
   /** Modul yang saat ini sudah aktif (ditandai). */
   active?: string[];
-  onChange: (next: { modules: string[]; tier: string }) => void;
+  onChange: (next: PlanSelection) => void;
 }) {
   const t = useTranslations('account');
   const { money, moduleLabel, tierLabel } = useAccount();
-  const { catalog, items } = useCatalogItems();
+  const { catalog, items, bundles } = useCatalogItems();
 
   if (catalog.isPending) return <Skeleton className="h-64 w-full rounded-2xl" />;
   const moduleItems = items.filter((i) => i.kind === 'module');
   const tiers = items.filter((i) => i.kind === 'tier');
   const extra = withRequirements(modules, items).filter((m) => !modules.includes(m));
+  const change = (nextModules: string[], nextTier = tier) =>
+    onChange({
+      modules: nextModules,
+      tier: nextTier,
+      preset: keepBundle(nextModules, preset, bundles, items),
+    });
 
   return (
     <div className="grid gap-5">
+      <BundleCards
+        idPrefix={idPrefix}
+        bundles={bundles}
+        items={items}
+        selected={preset}
+        money={money}
+        moduleName={moduleLabel}
+        onSelect={(key) => {
+          const picked = bundles.find((b) => b.key === key);
+          onChange({
+            tier,
+            modules: picked ? applyBundle(modules, picked, items) : modules,
+            preset: picked ? picked.key : null,
+          });
+        }}
+      />
       <fieldset className="grid content-start gap-2">
         <legend className="text-sm font-medium">{t('modulesTitle')}</legend>
         <p className="text-muted-foreground text-xs">{t('modulesNote')}</p>
@@ -72,10 +115,7 @@ export function PlanPicker({
                   checked={checked}
                   disabled={extra.includes(m.key)}
                   onCheckedChange={(next) =>
-                    onChange({
-                      tier,
-                      modules: next ? [...modules, m.key] : modules.filter((x) => x !== m.key),
-                    })
+                    change(next ? [...modules, m.key] : modules.filter((x) => x !== m.key))
                   }
                 />
                 <span className="min-w-0 flex-1">
@@ -98,15 +138,11 @@ export function PlanPicker({
 
       <div className="grid content-start gap-2 sm:max-w-xs">
         <Label htmlFor={`${idPrefix}-tier`}>{t('tier')}</Label>
-        <SelectField
-          id={`${idPrefix}-tier`}
-          value={tier}
-          onChange={(e) => onChange({ modules, tier: e.target.value })}
-        >
+        <SelectField id={`${idPrefix}-tier`} value={tier} onChange={(e) => change(modules, e.target.value)}>
           {tiers.map((x) => (
             <option key={x.key} value={x.key}>
               {tierLabel(x.key)}
-              {x.priceMonthly > 0 ? ` (+${money(x.priceMonthly)})` : ''}
+              {(x.priceFactor ?? 1) !== 1 ? ` (×${formatFactor(x.priceFactor ?? 1)})` : ''}
             </option>
           ))}
         </SelectField>

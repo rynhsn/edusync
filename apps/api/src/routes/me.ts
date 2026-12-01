@@ -1,4 +1,4 @@
-import { educationProfileBriefSchema } from '@edusync/contracts';
+import { CORE_MODULES, educationProfileBriefSchema } from '@edusync/contracts';
 import {
   and,
   entitlement,
@@ -132,6 +132,10 @@ export async function meRoutes(instance: FastifyInstance) {
           .from(entitlement)
           .where(and(inArray(entitlement.schoolId, ids), gt(entitlement.validUntil, new Date())));
         for (const a of active) bySchool.get(a.schoolId)?.modules.push(a.moduleKey);
+      }
+      // Modul inti selalu aktif (tidak bergantung pada entitlement).
+      for (const entry of bySchool.values()) {
+        for (const core of CORE_MODULES) if (!entry.modules.includes(core)) entry.modules.push(core);
       }
       const u = request.authUser;
       return {

@@ -417,6 +417,28 @@ describe('peran kustom', () => {
     expect(logs.rows.map((x) => x.action)).toEqual(['role.create', 'role.update', 'role.delete']);
   });
 
+  it('izin yang dibutuhkan ditambahkan otomatis saat membuat dan mengubah peran', async () => {
+    const admin = await makeUser('admin-syarat');
+    await join(admin.id, schoolId, ['school_admin']);
+    const cookie = await login(admin.email);
+    const created = await call('POST', '/v1/roles', cookie, {
+      name: 'Input Nilai',
+      permissions: ['grade:input'],
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json().permissions).toEqual(
+      expect.arrayContaining(['grade:input', 'grade:read', 'class:read', 'subject:read', 'student:read']),
+    );
+    const upd = await call('PUT', `/v1/roles/${created.json().id}`, cookie, {
+      name: 'Input Nilai',
+      permissions: ['exam:manage'],
+    });
+    expect(upd.json().permissions).toEqual(
+      expect.arrayContaining(['exam:manage', 'exam:author', 'exam:read', 'class:read']),
+    );
+    await call('DELETE', `/v1/roles/${created.json().id}`, cookie);
+  });
+
   it('peran bawaan: izin boleh diubah, nama dan penghapusan tidak; Admin sekolah terkunci', async () => {
     const admin = await makeUser('admin-bawaan');
     await join(admin.id, schoolId, ['school_admin']);
@@ -432,7 +454,8 @@ describe('peran kustom', () => {
     });
     expect(edit.statusCode).toBe(200);
     expect(edit.json().name).toBe('Guru');
-    expect(edit.json().permissions).toEqual(['academic_year:read', 'audit:read']);
+    // audit:read menarik member:read otomatis.
+    expect(edit.json().permissions).toEqual(['academic_year:read', 'audit:read', 'member:read']);
     // Kembalikan seperti semula agar tes lain tidak terpengaruh.
     await call('PUT', `/v1/roles/${teacher.id}`, cookie, {
       name: 'Guru',

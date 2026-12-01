@@ -160,10 +160,9 @@ async function setup(sid: string, cookie: string, label: string, year = yearId) 
 }
 
 describe('modul dan izin', () => {
-  it('sekolah tanpa modul jadwal ditolak, guru hanya boleh membaca', async () => {
-    const blocked = await call('GET', '/v1/lesson-periods', noModuleCookie, undefined, noModuleId);
-    expect(blocked.statusCode).toBe(403);
-    expect(blocked.json().error.code).toBe('module_disabled');
+  it('jadwal adalah modul inti (aktif tanpa entitlement); guru hanya boleh membaca', async () => {
+    const open = await call('GET', '/v1/lesson-periods', noModuleCookie, undefined, noModuleId);
+    expect(open.statusCode).toBe(200);
 
     expect((await call('GET', '/v1/lesson-periods', teacherCookie)).statusCode).toBe(200);
     expect(
@@ -180,9 +179,10 @@ describe('modul dan izin', () => {
 
   it('/v1/me menampilkan modul aktif per sekolah', async () => {
     const me = (await app.inject({ url: '/v1/me', headers: { cookie: opCookie } })).json();
-    expect(me.memberships[0].modules.sort()).toEqual(['attendance', 'schedule']);
+    expect(me.memberships[0].modules.sort()).toEqual(['announcements', 'attendance', 'schedule']);
+    // Tanpa entitlement tetap memuat modul inti.
     const none = (await app.inject({ url: '/v1/me', headers: { cookie: noModuleCookie } })).json();
-    expect(none.memberships[0].modules).toEqual([]);
+    expect(none.memberships[0].modules.sort()).toEqual(['announcements', 'schedule']);
   });
 });
 

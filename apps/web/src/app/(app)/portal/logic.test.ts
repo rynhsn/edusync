@@ -3,6 +3,7 @@ import {
   attendanceTone,
   avatarHue,
   buildMonthGrid,
+  childBadges,
   dayPart,
   gradeTone,
   initials,
@@ -104,5 +105,58 @@ describe('monthRange', () => {
   it('awal dan akhir bulan', () => {
     expect(monthRange('2026-11')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
     expect(monthRange('2028-02').to).toBe('2028-02-29');
+  });
+});
+
+describe('childBadges', () => {
+  const day = (status: string) => ({ date: '2026-12-01', status, checkInAt: null, checkOutAt: null });
+  const base = {
+    attendance: { available: true, recentDays: [] as unknown[], percent: null as number | null, recorded: 0 },
+    tahfidz: { available: false, streakDays: 0, juzComplete: 0, percentOfTarget: null as number | null },
+    grades: { available: true, recentScores: [] as unknown[] },
+  };
+  const badges = (o: unknown) => childBadges(o as Parameters<typeof childBadges>[0]).map((b) => b.key);
+
+  it('tanpa data tidak ada lencana', () => {
+    expect(badges(base)).toEqual([]);
+  });
+
+  it('beruntun berhenti di hari tidak hadir; terlambat tetap dihitung', () => {
+    const o = {
+      ...base,
+      attendance: {
+        ...base.attendance,
+        recentDays: ['late', 'present', 'present', 'absent', 'present'].map(day),
+      },
+    };
+    expect(childBadges(o as never)).toEqual([{ key: 'streak', count: 3 }]);
+  });
+
+  it('tepat waktu hanya bila semua hadir tanpa terlambat', () => {
+    const all = {
+      ...base,
+      attendance: { ...base.attendance, recentDays: Array(5).fill('present').map(day) },
+    };
+    expect(badges(all)).toEqual(['streak', 'onTime']);
+  });
+
+  it('nilai formatif dan rapor deskriptif tidak memberi nilai bintang', () => {
+    const s = (value: number, category?: 'formative') => ({ value, maxScore: 100, category });
+    expect(
+      badges({ ...base, grades: { available: true, recentScores: [s(95, 'formative'), s(80)] } }),
+    ).toEqual([]);
+    expect(badges({ ...base, grades: { available: true, recentScores: [s(92)] } })).toEqual(['topScore']);
+    expect(
+      badges({ ...base, grades: { available: true, reportMode: 'descriptive', recentScores: [s(92)] } }),
+    ).toEqual([]);
+  });
+
+  it('lencana tahfidz dan kehadiran rajin', () => {
+    const o = {
+      ...base,
+      attendance: { ...base.attendance, percent: 96, recorded: 20 },
+      tahfidz: { available: true, streakDays: 4, juzComplete: 2, percentOfTarget: 100 },
+    };
+    expect(badges(o)).toEqual(['diligent', 'tahfidzStreak', 'juz', 'tahfidzTarget']);
   });
 });

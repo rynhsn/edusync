@@ -152,6 +152,16 @@ describe('katalog dan subdomain', () => {
     expect(body.currency).toBe('IDR');
     expect(body.items.find((i: { key: string }) => i.key === 'attendance').priceMonthly).toBe(100_000);
     expect(body.requires.internship).toEqual(['administration']);
+    // Modul inti tidak dijual; tingkat murid membawa pengali; paket membawa harga.
+    const keys = body.items.map((i: { key: string }) => i.key);
+    expect(keys).not.toContain('schedule');
+    expect(keys).not.toContain('announcements');
+    expect(body.items.find((i: { key: string }) => i.key === 'messaging').priceMonthly).toBe(50_000);
+    expect(body.items.find((i: { key: string }) => i.key === 't800').priceFactor).toBe(1.6);
+    expect(body.items.find((i: { key: string }) => i.key === 'core').name).toBe('Modul inti');
+    const akademik = body.plans.find((p: { key: string }) => p.key === 'akademik');
+    expect(akademik.priceMonthly).toBe(399_000);
+    expect(body.plans.map((p: { key: string }) => p.key)).toEqual(['dasar', 'akademik', 'lengkap']);
   });
 
   it('ketersediaan subdomain: tidak valid, tersedia', async () => {
@@ -206,6 +216,8 @@ describe('pendaftaran dan aktivasi otomatis', () => {
     // Modul yang dibeli aktif, syaratnya ikut, dan yang tidak dibeli tidak ada.
     const smp = me.memberships.find((m: { schoolSlug: string }) => m.schoolSlug.startsWith('smp-'));
     const smk = me.memberships.find((m: { schoolSlug: string }) => m.schoolSlug.startsWith('smk-'));
+    // Modul inti aktif walau tidak punya entitlement (me.modules dipakai web untuk hasModule).
+    expect(smp.modules).toEqual(expect.arrayContaining(['schedule', 'announcements']));
     const mods = async (schoolId: string) =>
       (
         await app.platformDb.execute<{ module_key: string }>(
@@ -565,5 +577,77 @@ describe('Midtrans: pembuatan transaksi', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('paket (bundle) dan pengali tingkat saat mendaftar', () => {
+  const unit = (label: string, extra: object) => ({
+    name: 'SMP Paket',
+    slug: `pkt-${label}-${run}`,
+    npsn: testNpsn(`pkt-${label}-${run}`),
+    educationProfile: 'smp',
+    tier: 't800',
+    ...extra,
+  });
+
+  it('Akademik + Keuangan di 500 murid ditagih 798.400 per bulan dan paketnya tersimpan', async () => {
+    const owner = await makeUser('paket');
+    const res = await register(owner.cookie, {
+      foundationName: 'Yayasan Paket',
+      period: 'monthly',
+      units: [
+        unit('a', {
+          modules: ['attendance', 'parent_portal', 'grades', 'exams', 'finance'],
+          preset: 'akademik',
+        }),
+      ],
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().amount).toBe(798_400);
+    const inv = (
+      await app.platformDb.execute<{ lines: { name: string; amount: number }[] }>(
+        sql`select lines from invoice where id = ${res.json().invoiceId}`,
+      )
+    ).rows[0]?.lines;
+    expect(inv?.map((l) => l.name)).toEqual([
+      'Paket Akademik',
+      'Keuangan sekolah',
+      'Pengali 301 sampai 800 murid ×1,6',
+    ]);
+    const { orderId, amount } = await orderIdOf(res.json().registrationId);
+    expect(
+      (await webhook({ eventId: `evt-${run}-pkt`, orderId, status: 'paid', amount })).json().outcome,
+    ).toBe('activated');
+    const saved = await app.platformDb.execute<{ plan_preset: string | null }>(
+      sql`select plan_preset from school where slug = ${`pkt-a-${run}`}`,
+    );
+    expect(saved.rows[0]?.plan_preset).toBe('akademik');
+  });
+
+  it('menolak paket yang modulnya tidak dipilih atau paket tak dikenal', async () => {
+    const owner = await makeUser('paketbad');
+    for (const [label, extra] of [
+      ['b', { modules: ['attendance'], preset: 'akademik' }],
+      ['c', { modules: ['attendance'], preset: 'tidak-ada' }],
+    ] as const) {
+      const res = await register(owner.cookie, {
+        foundationName: 'Yayasan Paket',
+        period: 'monthly',
+        units: [unit(label, extra)],
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error.code).toBe('invalid_selection');
+    }
+  });
+
+  it('modul inti dalam pilihan tidak ditagih', async () => {
+    const owner = await makeUser('paketcore');
+    const res = await register(owner.cookie, {
+      foundationName: 'Yayasan Inti',
+      period: 'yearly',
+      units: [unit('d', { modules: ['schedule', 'announcements'], tier: 't300' })],
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().amount).toBe(1_500_000);
   });
 });

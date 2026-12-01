@@ -402,6 +402,87 @@ describe('ketergantungan modul dan batas tingkat dari katalog', () => {
     const onModule = await mod(`uji_mb_${run}`, { maxStudents: 10 });
     expect(onModule.statusCode).toBe(400);
   });
+
+  it('pengali tingkat: bisa diubah staf, tampil di katalog publik, tidak untuk modul', async () => {
+    const key = `uji_fac_${run}`;
+    const made = await call('POST', '/v1/platform/catalog/items', admin, {
+      kind: 'tier',
+      key,
+      name: 'Pengali Uji',
+      priceMonthly: 0,
+      sort: 96,
+      maxStudents: 3000,
+      priceFactor: 3.25,
+    });
+    expect(made.statusCode).toBe(201);
+    expect(made.json().priceFactor).toBe(3.25);
+    const pub = (await app.inject('/v1/catalog')).json().items as { key: string; priceFactor: number }[];
+    expect(pub.find((i) => i.key === key)?.priceFactor).toBe(3.25);
+    expect(pub.find((i) => i.key === 't800')?.priceFactor).toBe(1.6);
+    const put = (priceFactor?: number) =>
+      call('PUT', `/v1/platform/catalog/items/tier/${key}`, admin, {
+        name: 'Pengali Uji',
+        priceMonthly: 0,
+        sort: 96,
+        active: true,
+        ...(priceFactor === undefined ? {} : { priceFactor }),
+      });
+    expect((await put(2.5)).json().priceFactor).toBe(2.5);
+    // Tidak diisi = tidak diubah.
+    expect((await put()).json().priceFactor).toBe(2.5);
+    expect((await put(0)).statusCode).toBe(400);
+    expect((await put(1.234)).statusCode).toBe(400);
+    expect((await mod(`uji_mf_${run}`, { priceFactor: 2 })).statusCode).toBe(400);
+  });
+
+  it('modul inti (jadwal, pengumuman) tidak bisa diaktifkan lagi, dibuat, atau dimasukkan ke paket', async () => {
+    for (const key of ['schedule', 'announcements']) {
+      const res = await call('PUT', `/v1/platform/catalog/items/module/${key}`, admin, {
+        name: key,
+        priceMonthly: 0,
+        sort: 1,
+        active: true,
+      });
+      expect(res.statusCode).toBe(409);
+    }
+    expect((await mod('schedule')).statusCode).toBe(400);
+    const plan = await call('POST', '/v1/platform/catalog/plans', admin, {
+      key: `uji_core_${run}`,
+      name: 'Inti',
+      modules: ['attendance', 'schedule'],
+      tier: 't300',
+      sort: 99,
+    });
+    expect(plan.statusCode).toBe(400);
+  });
+
+  it('paket menyimpan harga paket (null = tanpa diskon) dan tampil di katalog publik', async () => {
+    const key = `uji_pkt_${run}`;
+    const made = await call('POST', '/v1/platform/catalog/plans', admin, {
+      key,
+      name: 'Paket Uji',
+      modules: ['attendance'],
+      tier: 't300',
+      sort: 99,
+      priceMonthly: 222_000,
+    });
+    expect(made.statusCode).toBe(201);
+    expect(made.json().priceMonthly).toBe(222_000);
+    const pub = (await app.inject('/v1/catalog')).json().plans as {
+      key: string;
+      priceMonthly: number | null;
+    }[];
+    expect(pub.find((p) => p.key === key)?.priceMonthly).toBe(222_000);
+    const upd = await call('PUT', `/v1/platform/catalog/plans/${key}`, admin, {
+      name: 'Paket Uji',
+      modules: ['attendance'],
+      tier: 't300',
+      sort: 99,
+      active: true,
+      priceMonthly: null,
+    });
+    expect(upd.json().priceMonthly).toBeNull();
+  });
 });
 
 describe('parameter penagihan (staf platform)', () => {

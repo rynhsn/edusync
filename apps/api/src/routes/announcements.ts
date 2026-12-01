@@ -1,3 +1,4 @@
+import { CORE_MODULES } from '@edusync/contracts';
 import {
   admissionPeriod,
   and,
@@ -253,7 +254,7 @@ async function resolveSite(app: FastifyInstance, rawSlug: string) {
           gt(entitlement.validUntil, new Date()),
         ),
       );
-    const keys = new Set(mods.map((m) => m.key));
+    const keys = new Set([...mods.map((m) => m.key), ...CORE_MODULES]);
     if (!keys.has('website')) throw notFound();
     const [profile] = await tx.select().from(schoolProfile).where(eq(schoolProfile.schoolId, row.id));
     if (!profile?.published) throw notFound();

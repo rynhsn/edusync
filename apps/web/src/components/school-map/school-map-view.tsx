@@ -1,19 +1,23 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, LogIn, LogOut } from 'lucide-react';
+import { ArrowRight, BookOpen, Hourglass, LogIn, LogOut, Timer, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSchool } from '@/components/app-shell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getSchoolTimezone, todayIso } from '@/lib/school-time';
-import { BUILDINGS } from './geometry';
-import { useDutyMe, useLiveSnapshot, useTodayLessons } from './live-data';
-import { describeBuildings, mergeActivity } from './logic';
-import { lineText, type MapT, SchoolMap } from './school-map';
+import { ClassFloor } from './class-floor';
+import { useDutyMe, useLiveEvents, useLiveSnapshot, useTodayLessons } from './live-data';
+import { describeBuildings, mergeActivity, type SummaryLine } from './logic';
+
 import type { BuildingKind, LiveEvent } from './types';
+
+type MapT = (key: string, values?: Record<string, string | number>) => string;
+const lineText = (t: MapT, line: SummaryLine) => t(line.key, line.values);
+const KINDS: BuildingKind[] = ['gate', 'classes', 'teachers', 'office', 'field', 'mail'];
 
 /** Jam peristiwa menurut zona waktu sekolah. */
 const clock = {
@@ -26,14 +30,31 @@ const clock = {
     }).format(at),
 };
 
-function StatCard({ label, value }: { label: string; value: number | string }) {
+/** Kartu angka bergaya skor game: ikon berwarna per rona. */
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  hue,
+}: {
+  label: string;
+  value: number | string;
+  icon: typeof LogIn;
+  hue: number;
+}) {
   return (
-    <Card size="sm">
-      <CardContent className="grid gap-0.5">
-        <span className="font-heading text-2xl font-semibold tabular-nums">{value}</span>
-        <span className="text-muted-foreground text-xs">{label}</span>
-      </CardContent>
-    </Card>
+    <div
+      style={{ '--h': hue } as React.CSSProperties}
+      className="bg-card flex items-center gap-3 rounded-2xl border p-3 shadow-[0_3px_0_oklch(0.9_0.04_var(--h))] dark:shadow-[0_3px_0_oklch(0.3_0.05_var(--h))]"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[oklch(0.92_0.07_var(--h))] text-[oklch(0.42_0.13_var(--h))] dark:bg-[oklch(0.38_0.08_var(--h))] dark:text-[oklch(0.93_0.06_var(--h))]">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="grid min-w-0 gap-0.5">
+        <span className="font-heading text-2xl leading-none font-bold tabular-nums">{value}</span>
+        <span className="text-muted-foreground truncate text-xs">{label}</span>
+      </span>
+    </div>
   );
 }
 
@@ -73,9 +94,13 @@ export function SchoolMapView() {
     mail: hasModule('messaging') && can('message:read') ? '/messaging' : null,
   };
 
-  const onActivity = useCallback((events: LiveEvent[]) => {
-    if (events.length > 0) setActivity((prev) => mergeActivity(prev, events));
-  }, []);
+  useLiveEvents({
+    schoolId: school.schoolId,
+    enabled: attendanceOn,
+    onBatch: (events) => {
+      if (events.length > 0) setActivity((prev) => mergeActivity(prev, events));
+    },
+  });
 
   const showNames = can('student:read');
   const att = snapshot?.attendance ?? null;
@@ -89,18 +114,11 @@ export function SchoolMapView() {
     .filter((l) => l.mine)
     .sort((a, b) => a.periodNumber - b.periodNumber);
 
-  const activeModules = BUILDINGS.filter((b) => infos[b.kind] !== null);
+  const activeModules = KINDS.filter((kind) => infos[kind] !== null);
 
   return (
     <div className="grid gap-6">
-      <SchoolMap
-        schoolId={school.schoolId}
-        snapshot={snapshot}
-        infos={infos}
-        hrefs={hrefs}
-        watchEvents={attendanceOn}
-        onActivity={onActivity}
-      />
+      {attendanceOn && <ClassFloor schoolId={school.schoolId} />}
 
       {snapshotQ.isError && !snapshot && (
         <div
@@ -120,10 +138,14 @@ export function SchoolMapView() {
 
       {(att || running !== undefined) && (
         <section aria-label={t('statsTitle')} className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {att && <StatCard label={t('statPresent')} value={att.present + att.late} />}
-          {att && <StatCard label={t('statLate')} value={att.late} />}
-          {att && <StatCard label={t('statNotYet')} value={att.notYet} />}
-          {running !== undefined && <StatCard label={t('statRunning')} value={running} />}
+          {att && (
+            <StatCard label={t('statPresent')} value={att.present + att.late} icon={UserCheck} hue={160} />
+          )}
+          {att && <StatCard label={t('statLate')} value={att.late} icon={Timer} hue={60} />}
+          {att && <StatCard label={t('statNotYet')} value={att.notYet} icon={Hourglass} hue={250} />}
+          {running !== undefined && (
+            <StatCard label={t('statRunning')} value={running} icon={BookOpen} hue={300} />
+          )}
         </section>
       )}
 
@@ -226,7 +248,7 @@ export function SchoolMapView() {
             {t('modulesTitle')}
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {activeModules.map(({ kind }) => {
+            {activeModules.map((kind) => {
               const info = infos[kind];
               const href = hrefs[kind];
               if (!info) return null;

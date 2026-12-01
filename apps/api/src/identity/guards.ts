@@ -1,5 +1,5 @@
 import { type StaffRole, staffRoleOf } from '@edusync/billing';
-import type { Permission } from '@edusync/contracts';
+import { isCoreModule, type Permission } from '@edusync/contracts';
 import { and, entitlement, eq, gt, loadMemberAccess, school, withTenant } from '@edusync/db';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -80,6 +80,7 @@ export function requireModule(moduleKey: string) {
   return async (request: FastifyRequest) => {
     const ctx = request.ctx;
     if (!ctx) throw new Error('requireModule harus dipakai setelah requireTenant atau requirePermission');
+    if (isCoreModule(moduleKey)) return;
     const rows = await withTenant(request.server.tenantDb, [ctx.schoolId], (tx) =>
       tx
         .select({ key: entitlement.moduleKey })

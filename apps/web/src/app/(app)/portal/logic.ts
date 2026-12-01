@@ -1,4 +1,4 @@
-import type { AttendanceStatus } from '@/lib/portal-api';
+import type { AttendanceStatus, PortalOverview } from '@/lib/portal-api';
 import { nowHm, todayIso } from '../../../lib/school-time';
 
 /** Tanggal hari ini menurut zona waktu sekolah (TTTT-BB-HH). */
@@ -106,4 +106,41 @@ export function monthRange(month: string): { from: string; to: string } {
   const [y, m] = month.split('-').map(Number) as [number, number];
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
+}
+
+export type BadgeKey =
+  | 'streak'
+  | 'onTime'
+  | 'diligent'
+  | 'tahfidzStreak'
+  | 'juz'
+  | 'tahfidzTarget'
+  | 'topScore';
+
+export interface Badge {
+  key: BadgeKey;
+  count?: number;
+}
+
+/** Lencana yang diraih anak, dihitung dari ringkasan portal (tanpa data tambahan). */
+export function childBadges(o: PortalOverview): Badge[] {
+  const badges: Badge[] = [];
+  const days = o.attendance.available ? o.attendance.recentDays : []; // terbaru dulu
+  let streak = 0;
+  for (const d of days) {
+    if (d.status !== 'present' && d.status !== 'late') break;
+    streak++;
+  }
+  if (streak >= 3) badges.push({ key: 'streak', count: streak });
+  if (days.length >= 5 && days.every((d) => d.status === 'present')) badges.push({ key: 'onTime' });
+  if ((o.attendance.percent ?? 0) >= 95 && o.attendance.recorded >= 10) badges.push({ key: 'diligent' });
+  if (o.tahfidz.available) {
+    if (o.tahfidz.streakDays >= 3) badges.push({ key: 'tahfidzStreak', count: o.tahfidz.streakDays });
+    if (o.tahfidz.juzComplete >= 1) badges.push({ key: 'juz', count: o.tahfidz.juzComplete });
+    if ((o.tahfidz.percentOfTarget ?? 0) >= 100) badges.push({ key: 'tahfidzTarget' });
+  }
+  const score = o.grades.recentScores.find((s) => s.category !== 'formative');
+  if (o.grades.reportMode !== 'descriptive' && score && score.value / score.maxScore >= 0.9)
+    badges.push({ key: 'topScore' });
+  return badges;
 }
