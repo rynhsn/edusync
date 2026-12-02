@@ -7,6 +7,15 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.13.0] - 2026-12-02
+
+### Diubah
+
+- **Notifikasi WhatsApp masuk paket Dasar dan Akademik** (dan Lengkap) tanpa mengubah harga paket.
+- **Isi situs Edusync disesuaikan dengan fitur yang ada**: klaim yang keliru dihapus, halaman modul memuat fitur
+  sebenarnya serta paket yang mencakupnya; beranda menonjolkan notifikasi WhatsApp dan fitur unggulan (denah kelas,
+  misi dan lencana, kartu dan kios gerbang, situs sekolah, SPMB, multi-sekolah).
+
 ## [0.12.0] - 2026-12-02
 
 ### Ditambahkan

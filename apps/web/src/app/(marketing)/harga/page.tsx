@@ -1,5 +1,7 @@
 import { formatFactor } from '@edusync/contracts';
+import { MessageCircle } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { CtaBand, Faq, PageHero, PlanCards, SectionHead } from '@/components/marketing/parts';
 import { buildPlans } from '@/components/marketing/plans';
@@ -46,6 +48,21 @@ export default async function PricingPage() {
               detailed
             />
             <p className="text-muted-foreground mt-5 text-center text-sm">{p.coreIncluded}</p>
+            <div className="bg-accent/50 ring-primary/20 mt-8 flex flex-col items-start gap-3 rounded-2xl p-5 ring-1 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <MessageCircle className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
+                <div>
+                  <h2 className="font-heading font-semibold">{p.waTitle}</h2>
+                  <p className="text-muted-foreground mt-1 text-sm text-pretty">{p.waBody}</p>
+                </div>
+              </div>
+              <Link
+                href="/fitur/messaging"
+                className="text-primary shrink-0 text-sm font-medium underline-offset-4 hover:underline"
+              >
+                {p.waLink}
+              </Link>
+            </div>
           </section>
         )}
 

@@ -597,7 +597,7 @@ describe('paket (bundle) dan pengali tingkat saat mendaftar', () => {
       period: 'monthly',
       units: [
         unit('a', {
-          modules: ['attendance', 'parent_portal', 'grades', 'exams', 'finance'],
+          modules: ['attendance', 'parent_portal', 'grades', 'exams', 'finance', 'messaging'],
           preset: 'akademik',
         }),
       ],

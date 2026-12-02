@@ -6,13 +6,18 @@ import {
   GraduationCap,
   KeyRound,
   Landmark,
+  LayoutGrid,
+  MessageCircle,
   PiggyBank,
   Rocket,
+  ScanLine,
   School,
   Settings2,
   ShieldCheck,
   Smartphone,
   Timer,
+  Trophy,
+  UserPlus,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -53,6 +58,7 @@ const SECURITY = [
 ] as const;
 
 const BENEFIT_ICONS = [Timer, Smartphone, ShieldCheck, PiggyBank] as const;
+const FEATURE_ICONS = [LayoutGrid, Trophy, ScanLine, Globe, UserPlus, Building2] as const;
 const HIGHLIGHTS = ['attendance', 'grades', 'finance', 'parent_portal', 'messaging', 'website'] as const;
 
 /** Beranda pemasaran untuk pengunjung yang belum masuk di alamat utama. Dirender di server. */
@@ -157,6 +163,46 @@ export async function LandingPage({ fresh = false }: { fresh?: boolean } = {}) {
         </div>
       </section>
 
+      <section aria-labelledby="wa-judul" className="bg-accent/40 border-y py-14 sm:py-20">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
+          <div>
+            <p className="bg-card text-accent-foreground ring-primary/20 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ring-1">
+              <MessageCircle className="size-3.5" aria-hidden />
+              {c.home.wa.eyebrow}
+            </p>
+            <h2
+              id="wa-judul"
+              className="font-heading mt-4 text-3xl font-semibold tracking-tight text-balance"
+            >
+              {c.home.wa.title}
+            </h2>
+            <p className="text-muted-foreground mt-3 text-pretty">{c.home.wa.body}</p>
+            <figure className="mt-6 max-w-sm">
+              <figcaption className="text-muted-foreground mb-2 text-xs">{c.home.wa.sampleLabel}</figcaption>
+              <blockquote className="bg-card ring-foreground/10 rounded-2xl rounded-tl-sm p-4 text-sm shadow-sm ring-1">
+                {c.home.wa.sample}
+              </blockquote>
+            </figure>
+            <p className="text-muted-foreground mt-5 max-w-md text-xs text-pretty">{c.home.wa.note}</p>
+            <Link
+              href="/fitur/messaging"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'mt-6')}
+            >
+              {c.home.wa.cta}
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {c.home.wa.items.map((item) => (
+              <li key={item.t} className="bg-card ring-foreground/10 rounded-2xl p-5 ring-1">
+                <h3 className="font-heading font-semibold">{item.t}</h3>
+                <p className="text-muted-foreground mt-1.5 text-sm text-pretty">{item.b}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {showFeatures && (
         <section aria-labelledby="fitur-judul" className="bg-muted/40 border-y py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -202,6 +248,26 @@ export async function LandingPage({ fresh = false }: { fresh?: boolean } = {}) {
                 cta={c.features.learnMore}
               />
             ))}
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="unggulan-judul" className="py-14 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <SectionHead id="unggulan-judul" title={c.home.highlightsTitle} body={c.home.highlightsBody} />
+          <ul className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {c.home.highlights.map((h, i) => {
+              const Icon = FEATURE_ICONS[i] ?? LayoutGrid;
+              return (
+                <li key={h.t}>
+                  <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-xl">
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <h3 className="font-heading mt-4 font-semibold">{h.t}</h3>
+                  <p className="text-muted-foreground mt-1.5 text-sm text-pretty">{h.b}</p>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>

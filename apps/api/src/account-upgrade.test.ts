@@ -289,13 +289,13 @@ describe('pengali tingkat dan paket pada perubahan', () => {
   it('memilih paket yang menutup modul yang sudah ada menurunkan harga tanpa biaya dan berlaku langsung', async () => {
     // Sebelum: inti + attendance + grades + finance = 450.000. Sesudah: Paket Akademik 399.000 + finance 100.000 = 499.000.
     const res = await post(owner.cookie, `/v1/account/units/${schoolId}/change-quote`, {
-      modules: ['attendance', 'grades', 'parent_portal', 'exams'],
+      modules: ['attendance', 'grades', 'parent_portal', 'exams', 'messaging'],
       tier: 't300',
       preset: 'akademik',
     });
     expect(res.statusCode).toBe(200);
     const q = res.json();
-    expect(q.addModules).toEqual(['exams', 'parent_portal']);
+    expect(q.addModules).toEqual(['exams', 'messaging', 'parent_portal']);
     expect(q.presetNow).toBe('akademik');
     // Hanya selisih 49.000 (prorata) yang ditagih, bukan harga modul tambahan satu per satu.
     expect(q.total).toBe(Math.round(49_000 * q.fraction));

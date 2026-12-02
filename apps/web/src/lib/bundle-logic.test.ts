@@ -7,7 +7,7 @@ const akademik = DEFAULT_PRESETS.find((p) => p.key === 'akademik') as (typeof DE
 describe('paket', () => {
   it('memilih paket menambah modulnya tanpa membuang pilihan lain', () => {
     const next = applyBundle(['finance'], akademik, DEFAULT_CATALOG);
-    expect(next.sort()).toEqual(['attendance', 'exams', 'finance', 'grades', 'parent_portal']);
+    expect(next.sort()).toEqual(['attendance', 'exams', 'finance', 'grades', 'messaging', 'parent_portal']);
   });
 
   it('paket gugur bila salah satu modul isinya dilepas', () => {

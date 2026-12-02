@@ -37,16 +37,76 @@ const id = {
     benefits: [
       {
         t: 'Hemat waktu',
-        b: 'Absensi, nilai, dan surat tersusun otomatis, jadi guru lebih banyak waktu untuk murid.',
+        b: 'Rekap absensi, rapor, dan surat tersusun dari data yang sama, jadi guru dan tata usaha tidak menyalin ulang.',
       },
-      { t: 'Wali ikut terlibat', b: 'Wali melihat kehadiran, nilai, dan tagihan anaknya dari ponsel.' },
+      {
+        t: 'Wali ikut terlibat',
+        b: 'Wali dapat kabar lewat WhatsApp dan melihat kehadiran, nilai, serta tagihan anaknya dari ponsel.',
+      },
       {
         t: 'Data tertata dan aman',
         b: 'Tiap sekolah terpisah, dan setiap orang hanya melihat yang sesuai perannya.',
       },
       {
         t: 'Bayar sesuai kebutuhan',
-        b: 'Mulai dari modul inti, tambah modul saat dibutuhkan. Tanpa biaya instalasi.',
+        b: 'Pilih paket siap pakai atau susun modul sendiri. Harga mengikuti jumlah murid.',
+      },
+    ],
+    wa: {
+      eyebrow: 'Notifikasi WhatsApp',
+      title: 'Wali tahu kabar anaknya, tanpa telepon satu per satu',
+      body: 'Edusync mengirim pesan WhatsApp otomatis ke wali dari nomor sekolah. Sudah termasuk di paket Dasar, Akademik, dan Lengkap.',
+      items: [
+        { t: 'Datang dan pulang', b: 'Pesan otomatis saat murid menempelkan kartu di gerbang.' },
+        {
+          t: 'Belum tiba dan bolos pelajaran',
+          b: 'Wali diberi tahu bila anak belum tercatat hadir, atau hadir di gerbang tetapi tidak masuk satu pelajaran.',
+        },
+        {
+          t: 'Pembayaran dan tagihan',
+          b: 'Konfirmasi pembayaran yang diterima, dan pengingat saat tagihan jatuh tempo.',
+        },
+        { t: 'Rapor terbit', b: 'Kabar bahwa rapor semester sudah bisa diambil.' },
+        {
+          t: 'Pengumuman',
+          b: 'Siarkan pengumuman yang sudah terbit ke wali atau staf, dengan lampiran PDF atau gambar bila perlu.',
+        },
+        {
+          t: 'Pesan langsung',
+          b: 'Panggil orang tua tertentu atau kirim ke satu kelas, termasuk surat bertanda tangan sebagai PDF.',
+        },
+      ],
+      sampleLabel: 'Contoh pesan otomatis',
+      sample: 'Yth. Bapak/Ibu, Aisyah (VII-A) telah tiba di SMP Contoh pada pukul 06:52. Terima kasih.',
+      note: 'Tersambung lewat pemindaian kode QR seperti WhatsApp Web, memakai nomor khusus sekolah. Anda mengatur jam kirim dan isi pesan, serta bisa melihat riwayat dan mengirim ulang pesan yang gagal.',
+      cta: 'Lihat fitur WhatsApp',
+    },
+    highlightsTitle: 'Lebih dari sekadar catatan',
+    highlightsBody: 'Beberapa hal yang membuat keseharian sekolah lebih ringan dan lebih hidup.',
+    highlights: [
+      {
+        t: 'Denah kelas hidup',
+        b: 'Di beranda sekolah, tiap kelas tampil sebagai ruangan: kursi terisi saat murid datang, lampu menyala saat ada pelajaran, dan tanda seru bila absen jam belum diisi.',
+      },
+      {
+        t: 'Misi harian dan lencana',
+        b: 'Misi hari ini (semua murid tercatat datang, 90% tepat waktu, absen kelas terisi) dan lencana di portal murid dan wali untuk hadir beruntun dan tepat waktu.',
+      },
+      {
+        t: 'Kartu murid dan kiosk gerbang',
+        b: 'Rancang dan cetak kartu murid. Kiosk di gerbang mencatat datang dan pulang, dan tap disimpan lalu dikirim ulang bila internet putus.',
+      },
+      {
+        t: 'Situs sekolah sendiri',
+        b: 'Beranda, profil, berita, agenda, galeri, dan pendaftaran murid baru, dengan alamat Edusync atau domain milik sekolah.',
+      },
+      {
+        t: 'SPMB daring',
+        b: 'Calon murid mendaftar dari ponsel tanpa akun dan mengunggah berkas. Panitia memverifikasi, lalu yang diterima langsung menjadi murid.',
+      },
+      {
+        t: 'Banyak sekolah, satu lembaga',
+        b: 'Yayasan mengelola beberapa sekolah dari satu akun, tiap sekolah dengan alamat dan data yang terpisah.',
       },
     ],
     modulesTitle: 'Pilih modul yang sekolah Anda perlukan',
@@ -80,6 +140,8 @@ const id = {
     coreBadge: 'Modul inti, termasuk di semua paket',
     addonBadge: 'Modul tambahan',
     addonPrice: 'Mulai {price} per bulan per sekolah',
+    inPlans: 'Termasuk di paket {plans}',
+    requires: 'Memerlukan modul {names}',
     benefitsTitle: 'Manfaat untuk sekolah',
     stepsTitle: 'Cara kerjanya',
     usersTitle: 'Dipakai oleh',
@@ -103,6 +165,10 @@ const id = {
     forUpTo: 'untuk sampai {max} murid',
     includes: 'Termasuk',
     coreIncluded: 'Modul inti (jadwal pelajaran dan pengumuman)',
+    waTitle: 'Notifikasi WhatsApp sudah termasuk di tiga paket',
+    waBody:
+      'Paket Dasar, Akademik, dan Lengkap sudah membawa notifikasi WhatsApp ke wali: kehadiran, pembayaran dan tagihan, rapor, pengumuman, dan pesan langsung. Harga paket tidak berubah.',
+    waLink: 'Lihat fitur WhatsApp',
     save: 'Hemat {amount} per bulan',
     choose: 'Pilih paket ini',
     popular: 'Paling banyak dipilih',
@@ -148,6 +214,14 @@ const id = {
         a: 'Bayar tahunan dihitung sebanyak {months} bulan untuk pemakaian 12 bulan.',
       },
       {
+        q: 'Apakah notifikasi WhatsApp sudah termasuk?',
+        a: 'Ya, di paket Dasar, Akademik, dan Lengkap. Bila Anda menyusun modul sendiri, Notifikasi WhatsApp bisa ditambahkan sebagai modul tersendiri.',
+      },
+      {
+        q: 'Bagaimana cara membayar?',
+        a: 'Setelah mendaftar, Anda mendapat tagihan dengan tautan pembayaran. Sekolah aktif otomatis begitu pembayaran terkonfirmasi. Punya kode kupon? Masukkan saat mendaftar, potongannya tampil di tagihan.',
+      },
+      {
         q: 'Bisa menambah modul nanti?',
         a: 'Bisa. Paket dan modul dapat ditingkatkan dari halaman langganan lembaga saat sekolah sudah berjalan.',
       },
@@ -184,7 +258,7 @@ const id = {
     metaTitle: 'Kontak',
     metaDesc: 'Hubungi tim Edusync lewat WhatsApp, email, atau telepon.',
     title: 'Hubungi kami',
-    lead: 'Ada pertanyaan tentang paket, demo, atau migrasi data? Tulis atau telepon kami.',
+    lead: 'Ada pertanyaan tentang paket, fitur, atau cara memindahkan data? Tulis atau telepon kami.',
     whatsappCta: 'Chat WhatsApp',
     emailCta: 'Kirim email',
     empty: 'Kontak belum diatur. Sementara itu, cari jawabannya di halaman bantuan.',
@@ -209,19 +283,23 @@ const id = {
         items: [
           {
             q: 'Bagaimana cara memulai?',
-            a: 'Daftarkan lembaga Anda, tambahkan sekolah dengan NPSN-nya, lalu undang guru dan staf. Modul inti langsung aktif.',
+            a: 'Daftarkan lembaga dan sekolah Anda (tiap sekolah dengan NPSN 8 angka), pilih paket atau modul, lalu bayar tagihan pendaftaran. Begitu pembayaran terkonfirmasi, sekolah aktif otomatis dan Anda bisa mengundang guru dan staf.',
           },
           {
             q: 'Apakah perlu memasang aplikasi?',
-            a: 'Tidak. Edusync dibuka lewat peramban di ponsel maupun laptop.',
+            a: 'Tidak. Edusync dibuka lewat peramban di ponsel maupun laptop. Belum ada aplikasi terpisah untuk diunduh.',
+          },
+          {
+            q: 'Apakah bisa dipakai tanpa internet?',
+            a: 'Edusync perlu internet. Pengecualiannya kiosk gerbang: tap kartu murid disimpan di perangkat saat internet putus, lalu dikirim ulang dengan waktu aslinya setelah tersambung.',
           },
           {
             q: 'Bisakah memindahkan data dari lembar kerja?',
-            a: 'Bisa. Data murid dan guru dapat diimpor dari lembar kerja, lengkap dengan pemeriksaan sebelum disimpan.',
+            a: 'Bisa. Data murid beserta wali dan data guru dapat diimpor dari Excel, dengan pratinjau dan pemeriksaan sebelum disimpan. Soal ujian bisa diimpor dari Word atau Excel, dan kode kartu RFID dari Excel. Nilai diisi langsung di aplikasi.',
           },
           {
             q: 'Bahasa apa saja yang tersedia?',
-            a: 'Indonesia, English, dan Basa Sunda. Ganti dari tombol bahasa di pojok atas.',
+            a: 'Indonesia, English, dan Basa Sunda. Ganti dari tombol bahasa.',
           },
         ],
       },
@@ -234,11 +312,28 @@ const id = {
           },
           {
             q: 'Wali murid belum bisa masuk.',
-            a: 'Wali masuk lewat undangan dari sekolah. Minta tata usaha mengirim ulang undangannya.',
+            a: 'Wali masuk lewat tautan undangan dari sekolah. Tautannya sekali pakai dan berlaku 14 hari. Minta admin sekolah membuat undangan baru di menu Akun portal.',
           },
           {
             q: 'Siapa yang bisa melihat data murid?',
             a: 'Hanya anggota sekolah dengan peran dan izin yang sesuai. Data tiap sekolah dipisahkan.',
+          },
+        ],
+      },
+      {
+        t: 'Fitur',
+        items: [
+          {
+            q: 'Bagaimana WhatsApp sekolah tersambung?',
+            a: 'Admin sekolah memindai kode QR dari ponsel yang memakai nomor sekolah, lewat Perangkat tertaut di WhatsApp, seperti menautkan WhatsApp Web. Pakai nomor khusus sekolah, bukan nomor pribadi. Cara ini bukan layanan resmi WhatsApp, jadi Edusync membatasi laju kirim dengan jam kirim, jeda acak, dan batas harian.',
+          },
+          {
+            q: 'Bisakah wali membayar tagihan online?',
+            a: 'Bisa bila sekolah mengaktifkan pembayaran online lewat akun Midtrans milik sekolah sendiri. Tanpa itu, wali melihat rekening sekolah di portal dan bendahara mencatat pembayarannya di kasir.',
+          },
+          {
+            q: 'Bisakah data diunduh?',
+            a: 'Bisa. Rekap absensi, tunggakan dan kas harian, rekap nilai, dan laporan tahfidz serta ekstrakurikuler dapat diunduh ke Excel, sedangkan rapor, kwitansi, dan surat berupa PDF.',
           },
         ],
       },
@@ -250,6 +345,10 @@ const id = {
             a: 'Lihat halaman harga. Ada kalkulator yang menghitung sesuai jumlah murid dan modul.',
           },
           { q: 'Bisakah menambah modul setelah berjalan?', a: 'Bisa, dari halaman langganan lembaga.' },
+          {
+            q: 'Apakah notifikasi WhatsApp sudah termasuk?',
+            a: 'Ya, di paket Dasar, Akademik, dan Lengkap.',
+          },
         ],
       },
     ],
@@ -292,17 +391,77 @@ const en: Copy = {
     benefits: [
       {
         t: 'Save time',
-        b: 'Attendance, grades, and letters assemble themselves, so teachers have more time for students.',
+        b: 'Attendance summaries, report cards, and letters build from the same data, so teachers and admin staff stop copying it again.',
       },
       {
         t: 'Parents stay involved',
-        b: 'Parents see attendance, grades, and fees for their child on a phone.',
+        b: "Parents get news on WhatsApp and see their child's attendance, grades, and fees on a phone.",
       },
       {
         t: 'Organised and secure',
         b: 'Every school is separate, and everyone sees only what fits their role.',
       },
-      { t: 'Pay for what you need', b: 'Start with the core module and add more later. No setup fee.' },
+      {
+        t: 'Pay for what you need',
+        b: 'Pick a ready-made plan or build your own. Price scales with student count.',
+      },
+    ],
+    wa: {
+      eyebrow: 'WhatsApp notifications',
+      title: 'Parents hear about their child, without a phone call each time',
+      body: "Edusync sends automatic WhatsApp messages to parents from the school's number. Included in the Dasar, Akademik, and Lengkap plans.",
+      items: [
+        { t: 'Arrival and departure', b: 'An automatic message when a student taps their card at the gate.' },
+        {
+          t: 'Not arrived and skipped lessons',
+          b: 'Parents are told if a child is not recorded present, or is at the gate but misses a lesson.',
+        },
+        {
+          t: 'Payments and fees',
+          b: 'Confirmation when a payment is received, and a reminder when a fee is overdue.',
+        },
+        { t: 'Report card ready', b: 'A note that the semester report card is ready to collect.' },
+        {
+          t: 'Announcements',
+          b: 'Broadcast a published announcement to parents or staff, with a PDF or image attached if needed.',
+        },
+        {
+          t: 'Direct messages',
+          b: 'Call in a specific parent or message a whole class, including signed letters as PDF.',
+        },
+      ],
+      sampleLabel: 'Sample automatic message',
+      sample: 'Dear Sir/Madam, Aisyah (VII-A) has arrived at SMP Contoh at 06:52. Thank you.',
+      note: 'Connected by scanning a QR code like WhatsApp Web, using a dedicated school number. You set the send hours and message text, and can review the history and resend failed messages.',
+      cta: 'See WhatsApp features',
+    },
+    highlightsTitle: 'More than record keeping',
+    highlightsBody: 'A few things that make everyday school life lighter and livelier.',
+    highlights: [
+      {
+        t: 'Live class floor plan',
+        b: 'On the school home, each class shows as a room: seats fill as students arrive, lights come on during lessons, and an exclamation mark appears when period attendance is not yet filled in.',
+      },
+      {
+        t: 'Daily missions and badges',
+        b: "Today's missions (every student recorded arriving, 90% on time, class attendance filled in) and badges in the student and parent portal for attendance streaks and punctuality.",
+      },
+      {
+        t: 'Student cards and gate kiosk',
+        b: 'Design and print student cards. A kiosk at the gate records arrivals and departures, and taps are stored and resent if the internet drops.',
+      },
+      {
+        t: 'Your own school website',
+        b: 'Home, profile, news, agenda, gallery, and new-student registration, on an Edusync address or a domain the school owns.',
+      },
+      {
+        t: 'Online admissions',
+        b: 'Applicants register from a phone without an account and upload documents. The committee verifies, and accepted applicants become students directly.',
+      },
+      {
+        t: 'Many schools, one organisation',
+        b: 'A foundation manages several schools from one account, each school with its own address and separate data.',
+      },
     ],
     modulesTitle: 'Choose the modules your school needs',
     modulesBody: 'Each module stands alone and works well with the others. Turn them on one by one.',
@@ -338,6 +497,8 @@ const en: Copy = {
     coreBadge: 'Core module, included in every plan',
     addonBadge: 'Add-on module',
     addonPrice: 'From {price} per month per school',
+    inPlans: 'Included in the {plans} plans',
+    requires: 'Requires the {names} module',
     benefitsTitle: 'Benefits for your school',
     stepsTitle: 'How it works',
     usersTitle: 'Used by',
@@ -361,6 +522,10 @@ const en: Copy = {
     forUpTo: 'for up to {max} students',
     includes: 'Includes',
     coreIncluded: 'Core module (timetable and announcements)',
+    waTitle: 'WhatsApp notifications are included in all three plans',
+    waBody:
+      'The Dasar, Akademik, and Lengkap plans already bring WhatsApp notifications to parents: attendance, payments and fees, report cards, announcements, and direct messages. Plan prices are unchanged.',
+    waLink: 'See WhatsApp features',
     save: 'Save {amount} per month',
     choose: 'Choose this plan',
     popular: 'Most popular',
@@ -406,6 +571,14 @@ const en: Copy = {
         a: 'Yearly billing charges {months} months for 12 months of use.',
       },
       {
+        q: 'Are WhatsApp notifications included?',
+        a: 'Yes, in the Dasar, Akademik, and Lengkap plans. If you build your own selection, WhatsApp notifications can be added as a separate module.',
+      },
+      {
+        q: 'How do I pay?',
+        a: 'After registering you receive an invoice with a payment link. The school activates automatically once payment is confirmed. Have a coupon code? Enter it when registering and the discount shows on the invoice.',
+      },
+      {
         q: 'Can I add modules later?',
         a: 'Yes. Plans and modules can be upgraded from the organisation subscription page once you are running.',
       },
@@ -442,7 +615,7 @@ const en: Copy = {
     metaTitle: 'Contact',
     metaDesc: 'Reach the Edusync team by WhatsApp, email, or phone.',
     title: 'Get in touch',
-    lead: 'Questions about plans, a demo, or migrating data? Write or call us.',
+    lead: 'Questions about plans, features, or moving your data? Write or call us.',
     whatsappCta: 'Chat on WhatsApp',
     emailCta: 'Send an email',
     empty: 'Contact details are not set yet. Meanwhile, look for answers on the help page.',
@@ -467,16 +640,23 @@ const en: Copy = {
         items: [
           {
             q: 'How do I get started?',
-            a: 'Register your organisation, add schools with their NPSN, then invite teachers and staff. The core module is on right away.',
+            a: 'Register your organisation and schools (each with an 8-digit NPSN), pick a plan or modules, then pay the registration invoice. Once payment is confirmed the school activates automatically and you can invite teachers and staff.',
           },
-          { q: 'Do I need to install anything?', a: 'No. Edusync opens in a browser on a phone or laptop.' },
+          {
+            q: 'Do I need to install anything?',
+            a: 'No. Edusync opens in a browser on a phone or laptop. There is no separate app to download yet.',
+          },
+          {
+            q: 'Does it work without internet?',
+            a: 'Edusync needs internet. The exception is the gate kiosk: student card taps are stored on the device while the connection is down, then resent with their original time once it is back.',
+          },
           {
             q: 'Can I move data from spreadsheets?',
-            a: 'Yes. Student and teacher data can be imported from spreadsheets, with checks before saving.',
+            a: 'Yes. Student data with parents, and teacher data, can be imported from Excel, with a preview and checks before saving. Exam questions can be imported from Word or Excel, and RFID card codes from Excel. Grades are entered in the app.',
           },
           {
             q: 'Which languages are available?',
-            a: 'Indonesian, English, and Sundanese. Switch with the language button at the top.',
+            a: 'Indonesian, English, and Sundanese. Switch with the language button.',
           },
         ],
       },
@@ -489,11 +669,28 @@ const en: Copy = {
           },
           {
             q: 'A parent cannot sign in yet.',
-            a: 'Parents sign in through an invitation from the school. Ask the admin office to resend it.',
+            a: 'Parents sign in through an invitation link from the school. The link works once and is valid for 14 days. Ask the school admin to create a new invitation under Portal accounts.',
           },
           {
             q: 'Who can see student data?',
             a: "Only school members with the right role and permission. Each school's data is kept separate.",
+          },
+        ],
+      },
+      {
+        t: 'Features',
+        items: [
+          {
+            q: 'How does the school WhatsApp connect?',
+            a: 'A school admin scans a QR code with the phone that uses the school number, through Linked devices in WhatsApp, like linking WhatsApp Web. Use a dedicated school number, not a personal one. This is not an official WhatsApp service, so Edusync paces sending with send hours, random delays, and a daily limit.',
+          },
+          {
+            q: 'Can parents pay fees online?',
+            a: "Yes, if the school turns on online payment through the school's own Midtrans account. Without it, parents see the school bank account in the portal and the treasurer records the payment at the cashier.",
+          },
+          {
+            q: 'Can data be downloaded?',
+            a: 'Yes. Attendance summaries, arrears and daily cash, grade summaries, and tahfidz and extracurricular reports can be downloaded to Excel, while report cards, receipts, and letters are PDF.',
           },
         ],
       },
@@ -505,6 +702,10 @@ const en: Copy = {
             a: 'See the pricing page. A calculator estimates it by student count and modules.',
           },
           { q: 'Can I add modules after launch?', a: 'Yes, from the organisation subscription page.' },
+          {
+            q: 'Are WhatsApp notifications included?',
+            a: 'Yes, in the Dasar, Akademik, and Lengkap plans.',
+          },
         ],
       },
     ],

@@ -109,7 +109,7 @@ describe('paket (bundle)', () => {
     const q = quoteUnit(
       DEFAULT_CATALOG,
       {
-        modules: ['attendance', 'parent_portal', 'grades', 'exams', 'finance'],
+        modules: ['attendance', 'parent_portal', 'messaging', 'grades', 'exams', 'finance'],
         tier: 't300',
         preset: 'akademik',
       },
@@ -123,7 +123,7 @@ describe('paket (bundle)', () => {
 
   it('pengali tingkat berlaku atas total paket + tambahan (Akademik + Keuangan, 500 murid)', () => {
     const sel = {
-      modules: ['grades', 'exams', 'finance', 'parent_portal'],
+      modules: ['grades', 'exams', 'finance', 'parent_portal', 'messaging'],
       tier: 't800',
       preset: 'akademik',
     };
@@ -137,7 +137,7 @@ describe('paket (bundle)', () => {
   it('paket Dasar dan Lengkap', () => {
     const dasar = quoteUnit(
       DEFAULT_CATALOG,
-      { modules: ['attendance', 'parent_portal'], tier: 't300', preset: 'dasar' },
+      { modules: ['attendance', 'parent_portal', 'messaging'], tier: 't300', preset: 'dasar' },
       'monthly',
       undefined,
       opts,
@@ -191,9 +191,9 @@ describe('paket (bundle)', () => {
 
   it('hemat paket = harga satuan inti + modul dikurangi harga paket', () => {
     const find = (k: string) => DEFAULT_PRESETS.find((p) => p.key === k) as (typeof DEFAULT_PRESETS)[number];
-    expect(bundleSavings(DEFAULT_CATALOG, find('dasar'))).toBe(150_000 + 100_000 + 50_000 - 249_000);
+    expect(bundleSavings(DEFAULT_CATALOG, find('dasar'))).toBe(150_000 + 100_000 + 50_000 + 50_000 - 249_000);
     expect(bundleSavings(DEFAULT_CATALOG, find('akademik'))).toBe(
-      150_000 + 100_000 + 50_000 + 100_000 + 75_000 - 399_000,
+      150_000 + 100_000 + 50_000 + 50_000 + 100_000 + 75_000 - 399_000,
     );
     expect(bundleSavings(DEFAULT_CATALOG, { ...find('dasar'), priceMonthly: null })).toBe(0);
   });

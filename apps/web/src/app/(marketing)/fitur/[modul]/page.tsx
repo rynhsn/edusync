@@ -1,4 +1,4 @@
-import { isCoreModule } from '@edusync/contracts';
+import { isCoreModule, requirementsOf } from '@edusync/contracts';
 import { Check } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -47,6 +47,8 @@ export default async function ModulePage(props: PageProps<'/fitur/[modul]'>) {
   const Icon = def.icon;
   const core = isCoreModule(key);
   const price = catalog.items.find((i) => i.kind === 'module' && i.key === key)?.priceMonthly;
+  const inPlans = catalog.presets.filter((p) => p.modules.includes(key)).map((p) => p.name);
+  const needs = requirementsOf(catalog.items, key).map((k) => tm(k as never));
 
   return (
     <>
@@ -58,6 +60,16 @@ export default async function ModulePage(props: PageProps<'/fitur/[modul]'>) {
           <span className="bg-card ring-foreground/10 rounded-full px-3 py-1 text-sm ring-1">
             {core ? c.module.coreBadge : c.module.addonBadge}
           </span>
+          {inPlans.length > 0 && (
+            <span className="bg-accent text-accent-foreground rounded-full px-3 py-1 text-sm">
+              {fill(c.module.inPlans, { plans: inPlans.join(', ') })}
+            </span>
+          )}
+          {needs.length > 0 && (
+            <span className="text-muted-foreground text-sm">
+              {fill(c.module.requires, { names: needs.join(', ') })}
+            </span>
+          )}
           {!core && price != null && (
             <span className="text-muted-foreground text-sm">
               {fill(c.module.addonPrice, { price: money(price) })}
