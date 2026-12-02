@@ -13,7 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BundleCards, type BundleOption, useLineLabel } from '@/components/bundle-cards';
 import { EducationProfileSelect } from '@/components/education-profile-select';
 import { PasswordInput } from '@/components/password-input';
@@ -29,6 +29,7 @@ import { ApiError, api, unwrap } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { applyBundle, keepBundle, sellablePresets } from '@/lib/bundle-logic';
 import { errorKey } from '@/lib/errors';
+import { parseRegisterQuery } from '@/lib/marketing-pricing';
 import { checkPasswords } from '@/lib/password';
 import { useConfig } from '@/lib/site';
 import { cn } from '@/lib/utils';
@@ -185,6 +186,27 @@ export function RegisterForm() {
 
   const update = (id: string, patch: Partial<Unit>) =>
     setUnits((list) => list.map((u) => (u.id === id ? { ...u, ...patch } : u)));
+
+  // Pilihan dari halaman harga (?preset=&tier=&modules=&period=) mengisi unit pertama sekali saja.
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || items.length === 0) return;
+    prefilled.current = true;
+    const pre = parseRegisterQuery(window.location.search, items, bundles);
+    if (pre.period) setPeriod(pre.period);
+    setUnits((list) =>
+      list.map((u, i) =>
+        i === 0
+          ? {
+              ...u,
+              modules: pre.modules.length > 0 ? pre.modules : u.modules,
+              preset: pre.preset,
+              tier: pre.tier ?? u.tier,
+            }
+          : u,
+      ),
+    );
+  }, [items, bundles]);
 
   const setStatusFor = useCallback(
     (id: string, status: SlugStatus) => setSlugStatus((s) => (s[id] === status ? s : { ...s, [id]: status })),

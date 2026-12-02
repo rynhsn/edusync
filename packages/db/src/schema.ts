@@ -3803,8 +3803,35 @@ export const schoolProfile = pgTable('school_profile', {
   identitySource: text('identity_source', { enum: ['school', 'custom'] })
     .notNull()
     .default('school'),
+  /** Foto sampul beranda (`school_file`, kind site_cover). */
+  coverFileId: uuid('cover_file_id').references(() => schoolFile.id, { onDelete: 'set null' }),
+  principalName: text('principal_name'),
+  principalMessage: text('principal_message'),
+  principalPhotoFileId: uuid('principal_photo_file_id').references(() => schoolFile.id, {
+    onDelete: 'set null',
+  }),
+  /** Tampilkan angka murid/guru/kelas di beranda publik. */
+  showStats: boolean('show_stats').notNull().default(true),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Foto galeri situs publik (maks. 60 per sekolah, ditegakkan API). */
+export const schoolSitePhoto = pgTable(
+  'school_site_photo',
+  {
+    id: id(),
+    schoolId: uuid('school_id')
+      .notNull()
+      .references(() => school.id),
+    fileId: uuid('file_id')
+      .notNull()
+      .references(() => schoolFile.id, { onDelete: 'cascade' }),
+    caption: text('caption'),
+    sort: integer('sort').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index('school_site_photo_school_idx').on(t.schoolId, t.sort)],
+);
 
 /** Berkas biner milik sekolah (logo, nanti gambar soal). Disimpan di database; dibatasi kecil oleh API. */
 export const schoolFile = pgTable(
@@ -3814,7 +3841,17 @@ export const schoolFile = pgTable(
     schoolId: uuid('school_id')
       .notNull()
       .references(() => school.id),
-    kind: text('kind', { enum: ['logo', 'question_image', 'card_background', 'student_photo'] }).notNull(),
+    kind: text('kind', {
+      enum: [
+        'logo',
+        'question_image',
+        'card_background',
+        'student_photo',
+        'site_cover',
+        'principal_photo',
+        'site_photo',
+      ],
+    }).notNull(),
     mime: text('mime').notNull(),
     size: integer('size').notNull(),
     data: bytea('data').notNull(),

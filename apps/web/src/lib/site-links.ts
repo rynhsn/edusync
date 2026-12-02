@@ -5,6 +5,13 @@ export interface SiteLinks {
   base: string;
   login: string;
   apply: string;
+  /** Halaman situs: profil, berita (daftar; detail di `${news}/<id>`), agenda, galeri, SPMB, kontak. */
+  profile: string;
+  news: string;
+  agenda: string;
+  gallery: string;
+  admission: string;
+  contact: string;
 }
 
 /**
@@ -25,8 +32,15 @@ export function siteLinks(opts: {
   // Mode host di luar domain dasar = domain sendiri sekolah (slug sudah diselesaikan dari host terverifikasi).
   // SPMB ikut tampil di domain itu; login tetap di subdomain sekolah (tahap 1).
   const onCustomHost = opts.mode === 'host' && where.kind === 'main';
+  const base = opts.mode === 'host' ? '/site' : `/site/${opts.slug}`;
   return {
-    base: opts.mode === 'host' ? '/site' : `/site/${opts.slug}`,
+    base,
+    profile: `${base}/profil`,
+    news: `${base}/berita`,
+    agenda: `${base}/agenda`,
+    gallery: `${base}/galeri`,
+    admission: `${base}/spmb`,
+    contact: `${base}/kontak`,
     login: to('/login'),
     apply: onCustomHost ? '/apply' : to('/apply'),
   };

@@ -1,10 +1,12 @@
 import { CORE_MODULES } from '@edusync/contracts';
 import {
+  academicYear,
   admissionPeriod,
   and,
   announcement,
   asc,
   cancelAnnouncementBroadcast,
+  classRoom,
   count,
   desc,
   entitlement,
@@ -16,8 +18,13 @@ import {
   lte,
   or,
   school,
+  schoolFile,
   schoolProfile,
+  schoolSitePhoto,
+  sql,
+  student,
   type Tx,
+  teacher,
   withTenant,
 } from '@edusync/db';
 import type { FastifyInstance } from 'fastify';
@@ -27,7 +34,7 @@ import { jakarta } from '../gate';
 import { errorSchema, HttpError } from '../http-error';
 import { requireModule, requirePermission, type TenantContext } from '../identity/guards';
 import { audit, guarded, idParams, ok, schoolHeader } from './helpers';
-import { composeAddress, readIdentity } from './school-identity';
+import { composeAddress, decodeImage, logoPath, readIdentity } from './school-identity';
 
 const tags = ['Announcements'];
 const publicTags = ['Situs sekolah (publik)'];
@@ -45,6 +52,13 @@ const STATUSES = ['draft', 'published'] as const;
 const MAX_BODY = 5000;
 const EXCERPT_LENGTH = 200;
 const SITE_HIGHLIGHTS = 6;
+const MAX_SITE_PHOTOS = 60;
+const MAX_SITE_PHOTO_BYTES = 1536 * 1024;
+const imageBody = z.object({
+  mime: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+  data: z.string().min(1).max(2_100_000),
+});
+const IMAGE_ERROR = 'Gambar harus PNG, JPEG, atau WebP berukuran maksimal 1,5 MB.';
 
 /** Teks biasa: tag HTML ditolak (bukan dibersihkan diam-diam) agar tak ada markup yang tampil di situs publik. */
 const HTML_LIKE = /<\s*\/?\s*[a-z!?]/i;
@@ -155,6 +169,9 @@ const profileBody = z.object({
     .transform((v) => (v ? v.toLowerCase() : null)),
   published: z.boolean().default(false),
   identitySource: z.enum(['school', 'custom']).default('school'),
+  principalName: optionalPlain(120),
+  principalMessage: optionalPlain(3000),
+  showStats: z.boolean().default(true),
 });
 
 const profileFields = z.object({
@@ -168,6 +185,10 @@ const profileFields = z.object({
   whatsapp: z.string().nullable(),
   mapUrl: z.string().nullable(),
   accentColor: z.string().nullable(),
+  coverUrl: z.string().nullable().describe('Jalur foto sampul beranda, null bila belum ada'),
+  principalName: z.string().nullable(),
+  principalMessage: z.string().nullable(),
+  principalPhotoUrl: z.string().nullable(),
 });
 /** Kontak yang tampil di situs publik: dari identitas sekolah atau isian custom, plus fax, situs web, dan logo. */
 const publicProfileFields = profileFields.extend({
@@ -178,7 +199,19 @@ const publicProfileFields = profileFields.extend({
 const profileSchema = profileFields.extend({
   published: z.boolean(),
   identitySource: z.enum(['school', 'custom']),
+  showStats: z.boolean().describe('Tampilkan angka murid, guru, dan kelas di beranda publik'),
   updatedAt: z.string().nullable(),
+});
+
+const photoSchema = z.object({
+  id: z.uuid(),
+  url: z.string(),
+  caption: z.string().nullable(),
+  sort: z.number().int(),
+});
+const photoPatch = z.object({
+  caption: optionalPlain(200).optional(),
+  sort: z.number().int().min(0).max(100_000).optional(),
 });
 
 type ProfileRow = typeof schoolProfile.$inferSelect;
@@ -193,6 +226,24 @@ const profileView = (p: ProfileRow | undefined) => ({
   whatsapp: p?.whatsapp ?? null,
   mapUrl: p?.mapUrl ?? null,
   accentColor: p?.accentColor ?? null,
+  coverUrl: logoPath(p?.coverFileId),
+  principalName: p?.principalName ?? null,
+  principalMessage: p?.principalMessage ?? null,
+  principalPhotoUrl: logoPath(p?.principalPhotoFileId),
+});
+const adminProfileView = (p: ProfileRow | undefined) => ({
+  ...profileView(p),
+  identitySource: p?.identitySource ?? 'school',
+  published: p?.published ?? false,
+  showStats: p?.showStats ?? true,
+  updatedAt: p?.updatedAt.toISOString() ?? null,
+});
+const photoOrder = [asc(schoolSitePhoto.sort), asc(schoolSitePhoto.createdAt), asc(schoolSitePhoto.id)];
+const photoView = (r: { id: string; fileId: string; caption: string | null; sort: number }) => ({
+  id: r.id,
+  url: logoPath(r.fileId) as string,
+  caption: r.caption,
+  sort: r.sort,
 });
 
 /** Bagian kontak yang berlaku untuk publik: identitas sekolah bila dipilih, selain itu isian custom. */
@@ -561,12 +612,7 @@ export async function announcementRoutes(instance: FastifyInstance) {
     async (request) =>
       tenant(request, async (tx) => {
         const [p] = await tx.select().from(schoolProfile);
-        return {
-          ...profileView(p),
-          identitySource: p?.identitySource ?? 'school',
-          published: p?.published ?? false,
-          updatedAt: p?.updatedAt.toISOString() ?? null,
-        };
+        return adminProfileView(p);
       }),
   );
 
@@ -598,12 +644,230 @@ export async function announcementRoutes(instance: FastifyInstance) {
           .onConflictDoUpdate({ target: schoolProfile.schoolId, set: values })
           .returning();
         await audit(tx, ctx, 'site.profile.save', 'school_profile', ctx.schoolId, { published });
-        return {
-          ...profileView(p),
-          identitySource: p!.identitySource,
-          published: p!.published,
-          updatedAt: p!.updatedAt.toISOString(),
+        return adminProfileView(p);
+      });
+    },
+  );
+
+  /** Ganti (atau hapus bila `upload` null) satu gambar profil; berkas lama dihapus. */
+  const setProfileImage = async (
+    tx: Tx,
+    ctx: TenantContext,
+    column: 'coverFileId' | 'principalPhotoFileId',
+    kind: 'site_cover' | 'principal_photo',
+    upload: { mime: string; bytes: Buffer } | null,
+  ) => {
+    const [old] = await tx.select().from(schoolProfile);
+    const oldId = old?.[column] ?? null;
+    let fileId: string | null = null;
+    if (upload) {
+      const [file] = await tx
+        .insert(schoolFile)
+        .values({
+          schoolId: ctx.schoolId,
+          kind,
+          mime: upload.mime,
+          size: upload.bytes.length,
+          data: upload.bytes,
+        })
+        .returning({ id: schoolFile.id });
+      fileId = file!.id;
+    }
+    const values = { [column]: fileId, updatedAt: new Date() };
+    const [p] = await tx
+      .insert(schoolProfile)
+      .values({ schoolId: ctx.schoolId, ...values })
+      .onConflictDoUpdate({ target: schoolProfile.schoolId, set: values })
+      .returning();
+    if (oldId) await tx.delete(schoolFile).where(eq(schoolFile.id, oldId)); // FK set null; gambar lama tak dipakai lagi
+    await audit(tx, ctx, `site.${kind}.${upload ? 'upload' : 'delete'}`, 'school_profile', ctx.schoolId);
+    return adminProfileView(p);
+  };
+
+  for (const [path, column, kind, label] of [
+    ['cover', 'coverFileId', 'site_cover', 'foto sampul'],
+    ['principal-photo', 'principalPhotoFileId', 'principal_photo', 'foto kepala sekolah'],
+  ] as const) {
+    app.post(
+      `/v1/site/${path}`,
+      {
+        onRequest: siteGate,
+        bodyLimit: 2_500_000,
+        schema: {
+          tags: ['Site'],
+          summary: `Unggah ${label}`,
+          description:
+            'Izin: `announcement:manage`; modul `website`. Gambar PNG, JPEG, atau WebP sampai 1,5 MB, base64 di ' +
+            `\`data\` (tanpa awalan \`data:\`); isi berkas diperiksa terhadap \`mime\` (400 \`validation\`). Yang lama diganti.`,
+          headers: schoolHeader,
+          body: imageBody,
+          response: { 200: profileSchema, 400: errorSchema, ...guarded },
+        },
+      },
+      async (request) => {
+        const bytes = decodeImage(request.body.mime, request.body.data, MAX_SITE_PHOTO_BYTES, IMAGE_ERROR);
+        return tenant(request, (tx) =>
+          setProfileImage(tx, request.ctx as TenantContext, column, kind, { mime: request.body.mime, bytes }),
+        );
+      },
+    );
+
+    app.delete(
+      `/v1/site/${path}`,
+      {
+        onRequest: siteGate,
+        schema: {
+          tags: ['Site'],
+          summary: `Hapus ${label}`,
+          description:
+            'Izin: `announcement:manage`; modul `website`. Tidak error bila gambarnya memang belum ada.',
+          headers: schoolHeader,
+          response: { 200: profileSchema, ...guarded },
+        },
+      },
+      async (request) =>
+        tenant(request, (tx) => setProfileImage(tx, request.ctx as TenantContext, column, kind, null)),
+    );
+  }
+
+  /* ---------- Galeri foto situs ---------- */
+
+  app.get(
+    '/v1/site/photos',
+    {
+      onRequest: siteGate,
+      schema: {
+        tags: ['Site'],
+        summary: 'Daftar foto galeri situs',
+        description: `Izin: \`announcement:manage\`; modul \`website\`. Urut menurut \`sort\`, maks. ${MAX_SITE_PHOTOS} foto.`,
+        headers: schoolHeader,
+        response: { 200: z.object({ items: z.array(photoSchema) }), ...guarded },
+      },
+    },
+    async (request) =>
+      tenant(request, async (tx) => ({
+        items: (
+          await tx
+            .select()
+            .from(schoolSitePhoto)
+            .orderBy(...photoOrder)
+        ).map(photoView),
+      })),
+  );
+
+  app.post(
+    '/v1/site/photos',
+    {
+      onRequest: siteGate,
+      bodyLimit: 2_500_000,
+      schema: {
+        tags: ['Site'],
+        summary: 'Tambah foto galeri situs',
+        description:
+          'Izin: `announcement:manage`; modul `website`. Gambar PNG, JPEG, atau WebP sampai 1,5 MB, base64 di `data`. ' +
+          `Ditaruh di urutan terakhir. Maks. ${MAX_SITE_PHOTOS} foto per sekolah (409 \`photo_limit\`); 400 \`validation\` ` +
+          'bila berkas tidak cocok dengan `mime` atau terlalu besar.',
+        headers: schoolHeader,
+        body: imageBody.extend({ caption: optionalPlain(200) }),
+        response: { 201: photoSchema, 400: errorSchema, 409: errorSchema, ...guarded },
+      },
+    },
+    async (request, reply) => {
+      const ctx = request.ctx as TenantContext;
+      const bytes = decodeImage(request.body.mime, request.body.data, MAX_SITE_PHOTO_BYTES, IMAGE_ERROR);
+      const row = await tenant(request, async (tx) => {
+        const [stat] = await tx
+          .select({ n: count(), top: sql<number>`coalesce(max(${schoolSitePhoto.sort}), -1)` })
+          .from(schoolSitePhoto);
+        if ((stat?.n ?? 0) >= MAX_SITE_PHOTOS) {
+          throw new HttpError(409, 'photo_limit', `Galeri penuh (maks. ${MAX_SITE_PHOTOS} foto).`);
+        }
+        const [file] = await tx
+          .insert(schoolFile)
+          .values({
+            schoolId: ctx.schoolId,
+            kind: 'site_photo',
+            mime: request.body.mime,
+            size: bytes.length,
+            data: bytes,
+          })
+          .returning({ id: schoolFile.id });
+        const [photo] = await tx
+          .insert(schoolSitePhoto)
+          .values({
+            schoolId: ctx.schoolId,
+            fileId: file!.id,
+            caption: request.body.caption,
+            sort: Number(stat?.top ?? -1) + 1,
+          })
+          .returning();
+        await audit(tx, ctx, 'site.photo.add', 'school_site_photo', photo!.id, { size: bytes.length });
+        return photo!;
+      });
+      return reply.code(201).send(photoView(row));
+    },
+  );
+
+  app.patch(
+    '/v1/site/photos/:id',
+    {
+      onRequest: siteGate,
+      schema: {
+        tags: ['Site'],
+        summary: 'Ubah keterangan atau urutan foto galeri',
+        description:
+          'Izin: `announcement:manage`; modul `website`. Hanya kolom yang dikirim yang berubah; `caption` kosong ' +
+          'menghapus keterangan. 404 `not_found`.',
+        headers: schoolHeader,
+        params: idParams,
+        body: photoPatch,
+        response: { 200: photoSchema, 404: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const { caption, sort } = request.body;
+      return tenant(request, async (tx) => {
+        const set = {
+          ...(caption !== undefined ? { caption } : {}),
+          ...(sort !== undefined ? { sort } : {}),
         };
+        const where = eq(schoolSitePhoto.id, request.params.id);
+        const [row] = Object.keys(set).length
+          ? await tx.update(schoolSitePhoto).set(set).where(where).returning()
+          : await tx.select().from(schoolSitePhoto).where(where);
+        if (!row) throw notFound('Foto');
+        await audit(tx, ctx, 'site.photo.update', 'school_site_photo', row.id, set);
+        return photoView(row);
+      });
+    },
+  );
+
+  app.delete(
+    '/v1/site/photos/:id',
+    {
+      onRequest: siteGate,
+      schema: {
+        tags: ['Site'],
+        summary: 'Hapus foto galeri situs',
+        description:
+          'Izin: `announcement:manage`; modul `website`. Berkas gambar ikut terhapus. 404 `not_found`.',
+        headers: schoolHeader,
+        params: idParams,
+        response: { 200: ok, 404: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      return tenant(request, async (tx) => {
+        const [photo] = await tx
+          .select({ id: schoolSitePhoto.id, fileId: schoolSitePhoto.fileId })
+          .from(schoolSitePhoto)
+          .where(eq(schoolSitePhoto.id, request.params.id));
+        if (!photo) throw notFound('Foto');
+        await tx.delete(schoolFile).where(eq(schoolFile.id, photo.fileId)); // FK cascade menghapus baris foto
+        await audit(tx, ctx, 'site.photo.delete', 'school_site_photo', photo.id);
+        return { ok: true as const };
       });
     },
   );
@@ -630,6 +894,13 @@ export async function announcementRoutes(instance: FastifyInstance) {
           200: z.object({
             school: z.object({ name: z.string(), slug: z.string() }),
             profile: publicProfileFields,
+            stats: z
+              .object({ students: z.number().int(), teachers: z.number().int(), classes: z.number().int() })
+              .nullable()
+              .describe(
+                'Murid aktif, guru aktif, kelas tahun ajaran aktif; null bila sekolah menyembunyikannya',
+              ),
+            gallery: z.array(z.object({ id: z.uuid(), url: z.string(), caption: z.string().nullable() })),
             admission: z.object({ enabled: z.boolean(), openLevels: z.array(z.string()) }),
             announcements: z.array(publicItem),
             agenda: z.array(publicItem),
@@ -644,6 +915,34 @@ export async function announcementRoutes(instance: FastifyInstance) {
       const now = new Date();
       const data = await withTenant(request.server.tenantDb, [site.id], async (tx) => {
         const today = jakarta(now).date;
+        const gallery = (
+          await tx
+            .select()
+            .from(schoolSitePhoto)
+            .orderBy(...photoOrder)
+            .limit(MAX_SITE_PHOTOS)
+        ).map((r) => ({ id: r.id, url: logoPath(r.fileId) as string, caption: r.caption }));
+        let stats: { students: number; teachers: number; classes: number } | null = null;
+        if (site.profile.showStats) {
+          const n = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
+          const [students, teachers, classes] = await Promise.all([
+            n(
+              tx
+                .select({ n: count() })
+                .from(student)
+                .where(and(eq(student.status, 'active'), isNull(student.deletedAt))),
+            ),
+            n(tx.select({ n: count() }).from(teacher).where(eq(teacher.status, 'active'))),
+            n(
+              tx
+                .select({ n: count() })
+                .from(classRoom)
+                .innerJoin(academicYear, eq(academicYear.id, classRoom.academicYearId))
+                .where(eq(academicYear.isActive, true)),
+            ),
+          ]);
+          stats = { students, teachers, classes };
+        }
         let openLevels: string[] = [];
         if (site.hasAdmissions) {
           const periods = await tx
@@ -659,7 +958,7 @@ export async function announcementRoutes(instance: FastifyInstance) {
             .orderBy(asc(admissionPeriod.level));
           openLevels = [...new Set(periods.map((p) => p.level))];
         }
-        if (!site.hasAnnouncements) return { openLevels, news: [], agenda: [] };
+        if (!site.hasAnnouncements) return { openLevels, gallery, stats, news: [], agenda: [] };
         const audience = and(live(now), inArray(announcement.audience, [...PUBLIC_AUDIENCES]));
         const news = await tx
           .select()
@@ -673,12 +972,14 @@ export async function announcementRoutes(instance: FastifyInstance) {
           .where(and(audience, eq(announcement.category, 'agenda'), gte(announcement.eventDate, today)))
           .orderBy(asc(announcement.eventDate), asc(announcement.createdAt))
           .limit(SITE_HIGHLIGHTS);
-        return { openLevels, news, agenda };
+        return { openLevels, gallery, stats, news, agenda };
       });
       reply.header('cache-control', 'public, max-age=60');
       return {
         school: { name: site.name, slug: site.slug },
         profile: { ...profileView(site.profile), ...publicContact(site.profile, site.identity) },
+        stats: data.stats,
+        gallery: data.gallery,
         admission: { enabled: site.hasAdmissions, openLevels: data.openLevels },
         announcements: data.news.map(publicRow),
         agenda: data.agenda.map(publicRow),

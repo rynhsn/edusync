@@ -119305,6 +119305,23 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "coverUrl": {
+                      "nullable": true,
+                      "description": "Jalur foto sampul beranda, null bila belum ada",
+                      "type": "string"
+                    },
+                    "principalName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalMessage": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalPhotoUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "published": {
                       "type": "boolean"
                     },
@@ -119314,6 +119331,10 @@
                         "school",
                         "custom"
                       ]
+                    },
+                    "showStats": {
+                      "type": "boolean",
+                      "description": "Tampilkan angka murid, guru, dan kelas di beranda publik"
                     },
                     "updatedAt": {
                       "nullable": true,
@@ -119331,8 +119352,13 @@
                     "whatsapp",
                     "mapUrl",
                     "accentColor",
+                    "coverUrl",
+                    "principalName",
+                    "principalMessage",
+                    "principalPhotoUrl",
                     "published",
                     "identitySource",
+                    "showStats",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -119520,6 +119546,22 @@
                       "school",
                       "custom"
                     ]
+                  },
+                  "principalName": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 120
+                  },
+                  "principalMessage": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 3000
+                  },
+                  "showStats": {
+                    "default": true,
+                    "type": "boolean"
                   }
                 }
               }
@@ -119587,6 +119629,23 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "coverUrl": {
+                      "nullable": true,
+                      "description": "Jalur foto sampul beranda, null bila belum ada",
+                      "type": "string"
+                    },
+                    "principalName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalMessage": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalPhotoUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "published": {
                       "type": "boolean"
                     },
@@ -119596,6 +119655,10 @@
                         "school",
                         "custom"
                       ]
+                    },
+                    "showStats": {
+                      "type": "boolean",
+                      "description": "Tampilkan angka murid, guru, dan kelas di beranda publik"
                     },
                     "updatedAt": {
                       "nullable": true,
@@ -119613,8 +119676,13 @@
                     "whatsapp",
                     "mapUrl",
                     "accentColor",
+                    "coverUrl",
+                    "principalName",
+                    "principalMessage",
+                    "principalPhotoUrl",
                     "published",
                     "identitySource",
+                    "showStats",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -119655,6 +119723,1604 @@
             }
           },
           "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/site/cover": {
+      "post": {
+        "summary": "Unggah foto sampul",
+        "tags": [
+          "Site"
+        ],
+        "description": "Izin: `announcement:manage`; modul `website`. Gambar PNG, JPEG, atau WebP sampai 1,5 MB, base64 di `data` (tanpa awalan `data:`); isi berkas diperiksa terhadap `mime` (400 `validation`). Yang lama diganti.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mime": {
+                    "type": "string",
+                    "enum": [
+                      "image/png",
+                      "image/jpeg",
+                      "image/webp"
+                    ]
+                  },
+                  "data": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2100000
+                  }
+                },
+                "required": [
+                  "mime",
+                  "data"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tagline": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "about": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vision": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mission": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "whatsapp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mapUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "accentColor": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "coverUrl": {
+                      "nullable": true,
+                      "description": "Jalur foto sampul beranda, null bila belum ada",
+                      "type": "string"
+                    },
+                    "principalName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalMessage": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalPhotoUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "published": {
+                      "type": "boolean"
+                    },
+                    "identitySource": {
+                      "type": "string",
+                      "enum": [
+                        "school",
+                        "custom"
+                      ]
+                    },
+                    "showStats": {
+                      "type": "boolean",
+                      "description": "Tampilkan angka murid, guru, dan kelas di beranda publik"
+                    },
+                    "updatedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tagline",
+                    "about",
+                    "vision",
+                    "mission",
+                    "address",
+                    "phone",
+                    "email",
+                    "whatsapp",
+                    "mapUrl",
+                    "accentColor",
+                    "coverUrl",
+                    "principalName",
+                    "principalMessage",
+                    "principalPhotoUrl",
+                    "published",
+                    "identitySource",
+                    "showStats",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Hapus foto sampul",
+        "tags": [
+          "Site"
+        ],
+        "description": "Izin: `announcement:manage`; modul `website`. Tidak error bila gambarnya memang belum ada.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tagline": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "about": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vision": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mission": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "whatsapp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mapUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "accentColor": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "coverUrl": {
+                      "nullable": true,
+                      "description": "Jalur foto sampul beranda, null bila belum ada",
+                      "type": "string"
+                    },
+                    "principalName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalMessage": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalPhotoUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "published": {
+                      "type": "boolean"
+                    },
+                    "identitySource": {
+                      "type": "string",
+                      "enum": [
+                        "school",
+                        "custom"
+                      ]
+                    },
+                    "showStats": {
+                      "type": "boolean",
+                      "description": "Tampilkan angka murid, guru, dan kelas di beranda publik"
+                    },
+                    "updatedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tagline",
+                    "about",
+                    "vision",
+                    "mission",
+                    "address",
+                    "phone",
+                    "email",
+                    "whatsapp",
+                    "mapUrl",
+                    "accentColor",
+                    "coverUrl",
+                    "principalName",
+                    "principalMessage",
+                    "principalPhotoUrl",
+                    "published",
+                    "identitySource",
+                    "showStats",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/site/principal-photo": {
+      "post": {
+        "summary": "Unggah foto kepala sekolah",
+        "tags": [
+          "Site"
+        ],
+        "description": "Izin: `announcement:manage`; modul `website`. Gambar PNG, JPEG, atau WebP sampai 1,5 MB, base64 di `data` (tanpa awalan `data:`); isi berkas diperiksa terhadap `mime` (400 `validation`). Yang lama diganti.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mime": {
+                    "type": "string",
+                    "enum": [
+                      "image/png",
+                      "image/jpeg",
+                      "image/webp"
+                    ]
+                  },
+                  "data": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2100000
+                  }
+                },
+                "required": [
+                  "mime",
+                  "data"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tagline": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "about": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vision": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mission": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "whatsapp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mapUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "accentColor": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "coverUrl": {
+                      "nullable": true,
+                      "description": "Jalur foto sampul beranda, null bila belum ada",
+                      "type": "string"
+                    },
+                    "principalName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalMessage": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalPhotoUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "published": {
+                      "type": "boolean"
+                    },
+                    "identitySource": {
+                      "type": "string",
+                      "enum": [
+                        "school",
+                        "custom"
+                      ]
+                    },
+                    "showStats": {
+                      "type": "boolean",
+                      "description": "Tampilkan angka murid, guru, dan kelas di beranda publik"
+                    },
+                    "updatedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tagline",
+                    "about",
+                    "vision",
+                    "mission",
+                    "address",
+                    "phone",
+                    "email",
+                    "whatsapp",
+                    "mapUrl",
+                    "accentColor",
+                    "coverUrl",
+                    "principalName",
+                    "principalMessage",
+                    "principalPhotoUrl",
+                    "published",
+                    "identitySource",
+                    "showStats",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Hapus foto kepala sekolah",
+        "tags": [
+          "Site"
+        ],
+        "description": "Izin: `announcement:manage`; modul `website`. Tidak error bila gambarnya memang belum ada.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tagline": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "about": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vision": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mission": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "whatsapp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mapUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "accentColor": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "coverUrl": {
+                      "nullable": true,
+                      "description": "Jalur foto sampul beranda, null bila belum ada",
+                      "type": "string"
+                    },
+                    "principalName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalMessage": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principalPhotoUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "published": {
+                      "type": "boolean"
+                    },
+                    "identitySource": {
+                      "type": "string",
+                      "enum": [
+                        "school",
+                        "custom"
+                      ]
+                    },
+                    "showStats": {
+                      "type": "boolean",
+                      "description": "Tampilkan angka murid, guru, dan kelas di beranda publik"
+                    },
+                    "updatedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tagline",
+                    "about",
+                    "vision",
+                    "mission",
+                    "address",
+                    "phone",
+                    "email",
+                    "whatsapp",
+                    "mapUrl",
+                    "accentColor",
+                    "coverUrl",
+                    "principalName",
+                    "principalMessage",
+                    "principalPhotoUrl",
+                    "published",
+                    "identitySource",
+                    "showStats",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/site/photos": {
+      "get": {
+        "summary": "Daftar foto galeri situs",
+        "tags": [
+          "Site"
+        ],
+        "description": "Izin: `announcement:manage`; modul `website`. Urut menurut `sort`, maks. 60 foto.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "sort": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "url",
+                          "caption",
+                          "sort"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Tambah foto galeri situs",
+        "tags": [
+          "Site"
+        ],
+        "description": "Izin: `announcement:manage`; modul `website`. Gambar PNG, JPEG, atau WebP sampai 1,5 MB, base64 di `data`. Ditaruh di urutan terakhir. Maks. 60 foto per sekolah (409 `photo_limit`); 400 `validation` bila berkas tidak cocok dengan `mime` atau terlalu besar.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mime": {
+                    "type": "string",
+                    "enum": [
+                      "image/png",
+                      "image/jpeg",
+                      "image/webp"
+                    ]
+                  },
+                  "data": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2100000
+                  },
+                  "caption": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "mime",
+                  "data"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "caption": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "sort": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "url",
+                    "caption",
+                    "sort"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/site/photos/{id}": {
+      "patch": {
+        "summary": "Ubah keterangan atau urutan foto galeri",
+        "tags": [
+          "Site"
+        ],
+        "description": "Izin: `announcement:manage`; modul `website`. Hanya kolom yang dikirim yang berubah; `caption` kosong menghapus keterangan. 404 `not_found`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "caption": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "caption": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "sort": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "url",
+                    "caption",
+                    "sort"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Hapus foto galeri situs",
+        "tags": [
+          "Site"
+        ],
+        "description": "Izin: `announcement:manage`; modul `website`. Berkas gambar ikut terhapus. 404 `not_found`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -119775,6 +121441,23 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "coverUrl": {
+                          "nullable": true,
+                          "description": "Jalur foto sampul beranda, null bila belum ada",
+                          "type": "string"
+                        },
+                        "principalName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "principalMessage": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "principalPhotoUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "fax": {
                           "nullable": true,
                           "type": "string"
@@ -119799,11 +121482,69 @@
                         "whatsapp",
                         "mapUrl",
                         "accentColor",
+                        "coverUrl",
+                        "principalName",
+                        "principalMessage",
+                        "principalPhotoUrl",
                         "fax",
                         "website",
                         "logoUrl"
                       ],
                       "additionalProperties": false
+                    },
+                    "stats": {
+                      "nullable": true,
+                      "description": "Murid aktif, guru aktif, kelas tahun ajaran aktif; null bila sekolah menyembunyikannya",
+                      "type": "object",
+                      "properties": {
+                        "students": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "teachers": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "classes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "students",
+                        "teachers",
+                        "classes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "gallery": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "url",
+                          "caption"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "admission": {
                       "type": "object",
@@ -119928,6 +121669,8 @@
                   "required": [
                     "school",
                     "profile",
+                    "stats",
+                    "gallery",
                     "admission",
                     "announcements",
                     "agenda"

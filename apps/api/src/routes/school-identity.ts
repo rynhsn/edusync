@@ -18,11 +18,20 @@ import { requirePermission, requireTenant, type TenantContext } from '../identit
 import { audit, guarded, isUniqueViolation, ok, schoolHeader } from './helpers';
 
 const MAX_LOGO_BYTES = 512 * 1024;
-const LOGO_TYPES = {
+export const IMAGE_MAGIC = {
   'image/png': [0x89, 0x50, 0x4e, 0x47],
   'image/jpeg': [0xff, 0xd8, 0xff],
   'image/webp': [0x52, 0x49, 0x46, 0x46],
 } as const;
+
+/** Dekode gambar base64 dan cek tanda tangan berkasnya terhadap `mime`; 400 `validation` bila salah atau terlalu besar. */
+export function decodeImage(mime: keyof typeof IMAGE_MAGIC, data: string, maxBytes: number, message: string) {
+  const bytes = Buffer.from(data, 'base64');
+  if (bytes.length === 0 || bytes.length > maxBytes || !IMAGE_MAGIC[mime].every((b, i) => bytes[i] === b)) {
+    throw new HttpError(400, 'validation', message);
+  }
+  return bytes;
+}
 
 const optionalText = (max: number) =>
   z
@@ -322,11 +331,12 @@ export async function schoolIdentityRoutes(instance: FastifyInstance) {
     },
     async (request) => {
       const ctx = request.ctx as TenantContext;
-      const bytes = Buffer.from(request.body.data, 'base64');
-      const magic = LOGO_TYPES[request.body.mime];
-      if (bytes.length === 0 || bytes.length > MAX_LOGO_BYTES || !magic.every((b, i) => bytes[i] === b)) {
-        throw new HttpError(400, 'validation', 'Logo harus PNG, JPEG, atau WebP berukuran maksimal 512 KB.');
-      }
+      const bytes = decodeImage(
+        request.body.mime,
+        request.body.data,
+        MAX_LOGO_BYTES,
+        'Logo harus PNG, JPEG, atau WebP berukuran maksimal 512 KB.',
+      );
       return tenant(request, async (tx) => {
         const [old] = await tx
           .select({ id: schoolIdentity.logoFileId })

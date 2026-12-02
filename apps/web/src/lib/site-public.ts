@@ -41,11 +41,31 @@ export interface SiteProfile {
   website?: string | null;
   /** Jalur gambar logo dari identitas sekolah. */
   logoUrl?: string | null;
+  /** Foto sampul beranda dan sambutan kepala sekolah (jalur gambar publik). */
+  coverUrl?: string | null;
+  principalName?: string | null;
+  principalMessage?: string | null;
+  principalPhotoUrl?: string | null;
+}
+
+export interface SiteStats {
+  students: number;
+  teachers: number;
+  classes: number;
+}
+
+export interface SiteGalleryPhoto {
+  id: string;
+  url: string;
+  caption: string | null;
 }
 
 export interface SiteHome {
   school: { name: string; slug: string };
   profile: SiteProfile;
+  /** null bila sekolah menyembunyikan angka. */
+  stats: SiteStats | null;
+  gallery: SiteGalleryPhoto[];
   admission: { enabled: boolean; openLevels: string[] };
   announcements: PublicItem[];
   agenda: PublicItem[];

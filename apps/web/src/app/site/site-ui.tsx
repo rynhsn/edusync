@@ -1,16 +1,4 @@
-import {
-  ArrowRight,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Globe,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Pin,
-  Printer,
-} from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Pin } from 'lucide-react';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -22,25 +10,24 @@ import {
   excerpt,
   initialsOf,
   isoDay,
-  mapEmbedSrc,
   paragraphs,
-  safeHttpUrl,
-  telLink,
   todayIso,
-  whatsappLink,
 } from '@/lib/announcements';
 import { formatCalendarDate } from '@/lib/format-date';
 import type { SiteLinks } from '@/lib/site-links';
 import type { PublicCategory, PublicDetail, PublicItem, SiteHome } from '@/lib/site-public';
 import './site.css';
+import { type NavItem, SiteNav } from './site-nav';
 
 /* ---------- Kerangka ---------- */
 
-/** Jangkar menu situs; hanya bagian yang ada isinya yang ditampilkan. */
+/** Halaman situs yang punya isi; menu hanya menampilkan yang true. */
 export interface SiteSections {
+  profile: boolean;
   news: boolean;
   agenda: boolean;
-  about: boolean;
+  gallery: boolean;
+  admission: boolean;
   contact: boolean;
 }
 
@@ -60,12 +47,15 @@ export async function SiteShell({
   children: React.ReactNode;
 }) {
   const t = await getTranslations('site');
-  const nav: { id: keyof SiteSections; label: string }[] = [
-    { id: 'news' as const, label: t('navNews') },
-    { id: 'agenda' as const, label: t('navAgenda') },
-    { id: 'about' as const, label: t('navAbout') },
-    { id: 'contact' as const, label: t('navContact') },
-  ].filter((n) => sections[n.id]);
+  const nav: NavItem[] = [
+    { href: links.base, label: t('navHome'), exact: true },
+    ...(sections.profile ? [{ href: links.profile, label: t('navProfile') }] : []),
+    ...(sections.news ? [{ href: links.news, label: t('navNews') }] : []),
+    ...(sections.agenda ? [{ href: links.agenda, label: t('navAgenda') }] : []),
+    ...(sections.gallery ? [{ href: links.gallery, label: t('navGallery') }] : []),
+    ...(sections.admission ? [{ href: links.admission, label: t('navAdmission') }] : []),
+    ...(sections.contact ? [{ href: links.contact, label: t('navContact') }] : []),
+  ];
 
   return (
     <div
@@ -90,18 +80,8 @@ export async function SiteShell({
               {name}
             </span>
           </Link>
-          <nav aria-label={t('navMenu')} className="ml-auto hidden items-center gap-1 md:flex">
-            {nav.map((n) => (
-              <Link
-                key={n.id}
-                href={`${links.base}#${n.id}`}
-                className="site-link text-muted-foreground hover:text-foreground hover:bg-[var(--sa-soft)] rounded-full px-3 py-1.5 text-sm font-medium transition-colors"
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-1 md:ml-2">
+          <SiteNav items={nav} label={t('navMenu')} openLabel={t('menuOpen')} closeLabel={t('menuClose')} />
+          <div className="flex items-center gap-1">
             <LanguageSwitcher />
             <ThemeToggle />
             <a href={links.login} className="site-btn-ghost ml-1 !min-h-9 !px-4 !py-1.5 !text-sm">
@@ -109,22 +89,6 @@ export async function SiteShell({
             </a>
           </div>
         </div>
-        {nav.length > 0 && (
-          <nav
-            aria-label={t('navMenu')}
-            className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-4 pb-2 md:hidden"
-          >
-            {nav.map((n) => (
-              <Link
-                key={n.id}
-                href={`${links.base}#${n.id}`}
-                className="site-link text-muted-foreground bg-[var(--sa-soft)] shrink-0 rounded-full px-3 py-1 text-sm font-medium"
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-        )}
       </header>
       <main id="content" className="flex flex-1 flex-col">
         {children}
@@ -204,12 +168,12 @@ export async function SiteNotice({
 
 /* ---------- Potongan ---------- */
 
-async function dateLabel(iso: string) {
+export async function dateLabel(iso: string) {
   const locale = (await getLocale()) as Locale;
   return formatCalendarDate(locale, iso);
 }
 
-function CategoryChip({ category, label }: { category: PublicCategory; label: string }) {
+export function CategoryChip({ category, label }: { category: PublicCategory; label: string }) {
   return (
     <span className="site-chip" data-cat={category}>
       {label}
@@ -217,7 +181,7 @@ function CategoryChip({ category, label }: { category: PublicCategory; label: st
   );
 }
 
-async function NewsCard({
+export async function NewsCard({
   item,
   href,
   featured,
@@ -269,19 +233,20 @@ async function NewsCard({
   );
 }
 
-function shortMonth(locale: Locale, iso: string) {
+export function shortMonth(locale: Locale, iso: string) {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
   return new Intl.DateTimeFormat(locale === 'en' ? 'en' : 'id', { month: 'short', timeZone: 'UTC' })
     .format(new Date(Date.UTC(y, m - 1, d)))
     .replace('.', '');
 }
 
-async function AgendaRow({ item, href, delay }: { item: PublicItem; href: string; delay: number }) {
+export async function AgendaRow({ item, href, delay }: { item: PublicItem; href: string; delay: number }) {
   const t = await getTranslations('site');
   const locale = (await getLocale()) as Locale;
   const iso = item.eventDate as string;
   const diff = daysBetween(todayIso(), iso);
-  const when = diff <= 0 ? t('today') : diff === 1 ? t('tomorrow') : t('inDays', { days: diff });
+  const when =
+    diff < 0 ? null : diff === 0 ? t('today') : diff === 1 ? t('tomorrow') : t('inDays', { days: diff });
   return (
     <li style={{ '--d': `${delay}ms` } as React.CSSProperties} className="site-rise relative">
       <Link href={href} className="site-card group flex items-center gap-4 p-4 sm:p-5">
@@ -293,7 +258,7 @@ async function AgendaRow({ item, href, delay }: { item: PublicItem; href: string
           <h3 className="font-heading font-semibold tracking-tight text-balance">{item.title}</h3>
           <p className="text-muted-foreground mt-0.5 line-clamp-1 text-sm">{await dateLabel(iso)}</p>
         </div>
-        <span className="site-chip hidden shrink-0 sm:inline-flex">{when}</span>
+        {when && <span className="site-chip hidden shrink-0 sm:inline-flex">{when}</span>}
         <ChevronRight
           className="text-muted-foreground size-5 shrink-0 transition-transform group-hover:translate-x-1"
           aria-hidden
@@ -304,7 +269,7 @@ async function AgendaRow({ item, href, delay }: { item: PublicItem; href: string
 }
 
 /** Ilustrasi hero: gedung sekolah dengan matahari dan buku melayang, berwarna aksen sekolah. */
-function HeroArt() {
+export function HeroArt() {
   return (
     <svg viewBox="0 0 440 340" role="img" aria-hidden className="w-full max-w-md" fill="none">
       <circle cx="350" cy="70" r="40" fill="var(--sa)" opacity="0.9" />
@@ -348,325 +313,7 @@ function HeroArt() {
   );
 }
 
-/* ---------- Beranda ---------- */
-
-export async function SiteHomeView({ data, links }: { data: SiteHome; links: SiteLinks }) {
-  const t = await getTranslations('site');
-  const { school, profile, admission, announcements, agenda } = data;
-  const applyOpen = admission.enabled && admission.openLevels.length > 0;
-  const [featured, ...restNews] = announcements;
-  const nextAgenda = agenda[0];
-  const missionLines = (profile.mission ?? '')
-    .split(/\n+/)
-    .map((l) => l.replace(/^[-*•\d.)\s]+/, '').trim())
-    .filter(Boolean);
-  const aboutParas = paragraphs(profile.about);
-  const wa = whatsappLink(profile.whatsapp);
-  const tel = telLink(profile.phone);
-  const mapSrc = mapEmbedSrc(profile.mapUrl);
-  const mapLink = safeHttpUrl(profile.mapUrl);
-  const hasContact = !!(profile.address || profile.phone || profile.email || profile.whatsapp || mapLink);
-
-  return (
-    <>
-      {/* Hero */}
-      <section className="site-hero" aria-labelledby="site-title">
-        <span className="site-blob site-float-slow -top-24 -right-20 size-72" aria-hidden />
-        <span className="site-blob -bottom-28 left-1/4 size-64 opacity-60" aria-hidden />
-        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:py-28">
-          <div className="grid gap-6">
-            <div className="site-rise flex flex-wrap items-center gap-2">
-              <span className="site-chip">{t('heroBadge')}</span>
-              {applyOpen && (
-                <span className="site-chip">
-                  <span className="site-pulse" aria-hidden /> {t('admissionOpen')}
-                </span>
-              )}
-            </div>
-            <h1
-              id="site-title"
-              style={{ '--d': '80ms' } as React.CSSProperties}
-              className="font-heading site-rise text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-6xl"
-            >
-              {school.name}
-            </h1>
-            <p
-              style={{ '--d': '160ms' } as React.CSSProperties}
-              className="site-rise text-muted-foreground max-w-xl text-lg text-pretty sm:text-xl"
-            >
-              {profile.tagline ?? t('heroDefaultTagline')}
-            </p>
-            <div style={{ '--d': '240ms' } as React.CSSProperties} className="site-rise flex flex-wrap gap-3">
-              {applyOpen && (
-                <a href={links.apply} className="site-btn">
-                  {t('apply')} <ArrowRight className="size-4" aria-hidden />
-                </a>
-              )}
-              <a href={links.login} className="site-btn-ghost">
-                {t('login')}
-              </a>
-            </div>
-            {applyOpen && (
-              <p
-                style={{ '--d': '300ms' } as React.CSSProperties}
-                className="site-rise text-muted-foreground text-sm"
-              >
-                {t('admissionLevels', { levels: admission.openLevels.join(', ') })}
-              </p>
-            )}
-          </div>
-          <div className="relative mx-auto w-full max-w-md" aria-hidden={!nextAgenda}>
-            <HeroArt />
-            {nextAgenda?.eventDate && (
-              <Link
-                href={`${links.base}/announcements/${nextAgenda.id}`}
-                className="site-card site-float absolute -bottom-4 left-0 flex max-w-[78%] items-center gap-3 p-3 shadow-lg sm:left-4"
-              >
-                <div className="site-date" aria-hidden>
-                  <b>{nextAgenda.eventDate.slice(8, 10).replace(/^0/, '')}</b>
-                  <span>{shortMonth((await getLocale()) as Locale, nextAgenda.eventDate)}</span>
-                </div>
-                <div className="min-w-0">
-                  <p className="site-eyebrow">{t('navAgenda')}</p>
-                  <p className="font-heading line-clamp-2 text-sm font-semibold">{nextAgenda.title}</p>
-                </div>
-              </Link>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Kabar */}
-      <section
-        id="news"
-        className="scroll-mt-28 mx-auto w-full max-w-6xl px-4 py-14 sm:px-6"
-        aria-labelledby="news-h"
-      >
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="site-eyebrow">{t('navNews')}</p>
-            <h2 id="news-h" className="font-heading mt-1 text-3xl font-bold tracking-tight">
-              {t('newsTitle')}
-            </h2>
-            <p className="text-muted-foreground mt-1">{t('newsSubtitle')}</p>
-          </div>
-          {announcements.length > 0 && (
-            <Link
-              href={`${links.base}/announcements`}
-              className="site-link inline-flex items-center gap-1 font-semibold text-[var(--sa-text)]"
-            >
-              {t('allNews')} <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          )}
-        </div>
-        {featured ? (
-          <div className="grid gap-4 md:grid-cols-3">
-            <NewsCard
-              item={featured}
-              href={`${links.base}/announcements/${featured.id}`}
-              featured
-              delay={0}
-            />
-            {restNews.slice(0, 4).map((n, i) => (
-              <NewsCard
-                key={n.id}
-                item={n}
-                href={`${links.base}/announcements/${n.id}`}
-                delay={(i + 1) * 90}
-              />
-            ))}
-          </div>
-        ) : (
-          <EmptyBox text={t('newsEmpty')} />
-        )}
-      </section>
-
-      {/* Agenda */}
-      <section id="agenda" className="scroll-mt-28 bg-[var(--sa-soft)] py-14" aria-labelledby="agenda-h">
-        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.6fr]">
-          <div>
-            <p className="site-eyebrow">{t('navAgenda')}</p>
-            <h2 id="agenda-h" className="font-heading mt-1 text-3xl font-bold tracking-tight">
-              {t('agendaTitle')}
-            </h2>
-            <p className="text-muted-foreground mt-1">{t('agendaSubtitle')}</p>
-            <CalendarDays className="mt-6 hidden size-16 text-[var(--sa)] opacity-40 lg:block" aria-hidden />
-          </div>
-          {agenda.length > 0 ? (
-            <ol className="site-timeline grid gap-3">
-              {agenda
-                .filter((a) => a.eventDate)
-                .map((a, i) => (
-                  <AgendaRow
-                    key={a.id}
-                    item={a}
-                    href={`${links.base}/announcements/${a.id}`}
-                    delay={i * 80}
-                  />
-                ))}
-            </ol>
-          ) : (
-            <EmptyBox text={t('agendaEmpty')} />
-          )}
-        </div>
-      </section>
-
-      {/* Tentang */}
-      {(aboutParas.length > 0 || profile.vision || missionLines.length > 0) && (
-        <section
-          id="about"
-          className="scroll-mt-28 mx-auto w-full max-w-6xl px-4 py-14 sm:px-6"
-          aria-labelledby="about-h"
-        >
-          <p className="site-eyebrow">{t('navAbout')}</p>
-          <h2 id="about-h" className="font-heading mt-1 mb-7 text-3xl font-bold tracking-tight">
-            {t('aboutTitle')}
-          </h2>
-          <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-            <div className="site-prose text-lg">
-              {aboutParas.map((p, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: paragraf statis tanpa urutan berubah
-                <p key={i}>{p}</p>
-              ))}
-            </div>
-            <div className="grid content-start gap-4">
-              {profile.vision && (
-                <div className="site-card site-feature p-6">
-                  <p className="site-eyebrow">{t('visionTitle')}</p>
-                  <p className="font-heading mt-2 text-xl leading-snug font-semibold text-balance">
-                    {profile.vision}
-                  </p>
-                </div>
-              )}
-              {missionLines.length > 0 && (
-                <div className="site-card p-6">
-                  <p className="site-eyebrow">{t('missionTitle')}</p>
-                  <ol className="mt-3 grid gap-3">
-                    {missionLines.map((m, i) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: daftar statis
-                      <li key={i} className="flex gap-3">
-                        <span
-                          aria-hidden
-                          className="font-heading grid size-7 shrink-0 place-items-center rounded-full bg-[var(--sa-soft-2)] text-sm font-bold text-[var(--sa-text)]"
-                        >
-                          {i + 1}
-                        </span>
-                        <span className="pt-0.5">{m}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Kontak */}
-      {hasContact && (
-        <section id="contact" className="scroll-mt-28 bg-[var(--sa-soft)] py-14" aria-labelledby="contact-h">
-          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-            <p className="site-eyebrow">{t('navContact')}</p>
-            <h2 id="contact-h" className="font-heading mt-1 text-3xl font-bold tracking-tight">
-              {t('contactTitle')}
-            </h2>
-            <p className="text-muted-foreground mt-1 mb-7">{t('contactSubtitle')}</p>
-            <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-              <ul className="grid content-start gap-3">
-                {profile.address && (
-                  <ContactRow icon={<MapPin className="size-5" aria-hidden />} label={t('address')}>
-                    <span className="whitespace-pre-line">{profile.address}</span>
-                  </ContactRow>
-                )}
-                {profile.phone && (
-                  <ContactRow icon={<Phone className="size-5" aria-hidden />} label={t('phone')}>
-                    {tel ? (
-                      <a href={tel} className="site-link underline-offset-4 hover:underline">
-                        {profile.phone}
-                      </a>
-                    ) : (
-                      profile.phone
-                    )}
-                  </ContactRow>
-                )}
-                {profile.fax && (
-                  <ContactRow icon={<Printer className="size-5" aria-hidden />} label={t('fax')}>
-                    {profile.fax}
-                  </ContactRow>
-                )}
-                {profile.email && (
-                  <ContactRow icon={<Mail className="size-5" aria-hidden />} label={t('email')}>
-                    <a
-                      href={`mailto:${profile.email}`}
-                      className="site-link break-all underline-offset-4 hover:underline"
-                    >
-                      {profile.email}
-                    </a>
-                  </ContactRow>
-                )}
-                {safeHttpUrl(profile.website) && (
-                  <ContactRow icon={<Globe className="size-5" aria-hidden />} label={t('website')}>
-                    <a
-                      href={safeHttpUrl(profile.website) as string}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="site-link break-all underline-offset-4 hover:underline"
-                    >
-                      {profile.website}
-                    </a>
-                  </ContactRow>
-                )}
-                {profile.whatsapp && (
-                  <ContactRow icon={<MessageCircle className="size-5" aria-hidden />} label={t('whatsapp')}>
-                    {wa ? (
-                      <a
-                        href={wa}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="site-btn !min-h-9 !px-4 !py-1.5 !text-sm"
-                      >
-                        {t('chatWhatsapp')}
-                      </a>
-                    ) : (
-                      profile.whatsapp
-                    )}
-                  </ContactRow>
-                )}
-              </ul>
-              {(mapSrc || mapLink) && (
-                <div className="site-card overflow-hidden">
-                  {mapSrc ? (
-                    <iframe
-                      src={mapSrc}
-                      title={t('mapTitle', { name: school.name })}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="aspect-[4/3] w-full border-0"
-                    />
-                  ) : (
-                    <div className="grid aspect-[4/3] place-items-center gap-3 bg-[var(--sa-soft-2)] p-6 text-center">
-                      <MapPin className="size-10 text-[var(--sa-text)]" aria-hidden />
-                      <a
-                        href={mapLink as string}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="site-btn"
-                      >
-                        {t('openMap')}
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-    </>
-  );
-}
-
-function ContactRow({
+export function ContactRow({
   icon,
   label,
   children,
@@ -688,7 +335,7 @@ function ContactRow({
   );
 }
 
-function EmptyBox({ text }: { text: string }) {
+export function EmptyBox({ text }: { text: string }) {
   return (
     <div className="text-muted-foreground rounded-2xl border border-dashed p-10 text-center">{text}</div>
   );
@@ -720,7 +367,7 @@ export async function AnnouncementListView({
     if (cat) sp.set('category', cat);
     if (p > 1) sp.set('page', String(p));
     const s = sp.toString();
-    return `${links.base}/announcements${s ? `?${s}` : ''}`;
+    return `${links.news}${s ? `?${s}` : ''}`;
   };
   const filters: { key: PublicCategory | ''; label: string }[] = [
     { key: '', label: t('filterAll') },
@@ -737,10 +384,10 @@ export async function AnnouncementListView({
       >
         <ChevronLeft className="size-4" aria-hidden /> {t('backHome')}
       </Link>
-      <h1 className="font-heading mt-4 text-4xl font-bold tracking-tight">{t('listTitle')}</h1>
+      <h1 className="font-heading mt-4 text-4xl font-bold tracking-tight">{t('newsPageTitle')}</h1>
       <p className="text-muted-foreground mt-1">{t('listSubtitle', { name })}</p>
 
-      <nav aria-label={t('listTitle')} className="mt-6 flex flex-wrap gap-2">
+      <nav aria-label={t('newsPageTitle')} className="mt-6 flex flex-wrap gap-2">
         {filters.map((f) => (
           <Link
             key={f.key || 'all'}
@@ -765,7 +412,7 @@ export async function AnnouncementListView({
         <ul className="mt-8 grid gap-4">
           {items.map((it, i) => (
             <li key={it.id}>
-              <NewsCardRow item={it} href={`${links.base}/announcements/${it.id}`} delay={i * 60} />
+              <NewsCardRow item={it} href={`${links.news}/${it.id}`} delay={i * 60} />
             </li>
           ))}
         </ul>
@@ -827,10 +474,10 @@ export async function AnnouncementDetailView({ item, links }: { item: PublicDeta
   return (
     <article className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <Link
-        href={`${links.base}/announcements`}
+        href={links.news}
         className="site-link text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm font-medium"
       >
-        <ChevronLeft className="size-4" aria-hidden /> {t('backList')}
+        <ChevronLeft className="size-4" aria-hidden /> {t('backNews')}
       </Link>
       <header className="site-rise mt-5 grid gap-4">
         <div className="flex flex-wrap items-center gap-2">

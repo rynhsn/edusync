@@ -24,6 +24,7 @@ import { errorKey } from '@/lib/errors';
 import { formatCalendarDate } from '@/lib/format-date';
 import { useSite } from '@/lib/site';
 import { cn } from '@/lib/utils';
+import { GalleryManager, ImageSlot, readImage } from './site-media';
 import { SitePreview } from './site-preview';
 import { SITE_PROFILE_ORDER, type SiteProfileField, validateSiteProfile } from './site-settings-validation';
 
@@ -40,6 +41,9 @@ interface Form {
   accent: string;
   identitySource: 'school' | 'custom';
   published: boolean;
+  principalName: string;
+  principalMessage: string;
+  showStats: boolean;
 }
 
 interface Profile {
@@ -55,6 +59,11 @@ interface Profile {
   accentColor: string | null;
   identitySource: 'school' | 'custom';
   published: boolean;
+  coverUrl: string | null;
+  principalName: string | null;
+  principalMessage: string | null;
+  principalPhotoUrl: string | null;
+  showStats: boolean;
   updatedAt: string | null;
 }
 
@@ -71,6 +80,9 @@ const fromProfile = (p: Profile): Form => ({
   accent: p.accentColor ?? '',
   identitySource: p.identitySource,
   published: p.published,
+  principalName: p.principalName ?? '',
+  principalMessage: p.principalMessage ?? '',
+  showStats: p.showStats,
 });
 
 const toBody = (f: Form) => ({
@@ -86,6 +98,9 @@ const toBody = (f: Form) => ({
   accentColor: normalizeHex(f.accent),
   identitySource: f.identitySource,
   published: f.published,
+  principalName: f.principalName.trim() || null,
+  principalMessage: f.principalMessage.trim() || null,
+  showStats: f.showStats,
 });
 
 export function SiteSettingsView() {
@@ -111,6 +126,45 @@ export function SiteSettingsView() {
   const [draft, setDraft] = useState<Form | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Gambar profil diunggah langsung (bukan bagian draf formulir); balasan memperbarui profil tersimpan.
+  const imageSlot = (path: '/v1/site/cover' | '/v1/site/principal-photo', saved: string, removed: string) => {
+    const done = (data: Profile, msg: string) => {
+      queryClient.setQueryData(['site-profile', school.schoolId], data);
+      toast.success(msg);
+    };
+    const failed = (e: unknown) =>
+      toast.error(e instanceof Error && e.message === 'image' ? t('imageInvalid') : te(errorKey(e)));
+    return { path, saved, removed, done, failed };
+  };
+  const cover = imageSlot('/v1/site/cover', t('coverSaved'), t('coverRemoved'));
+  const principal = imageSlot(
+    '/v1/site/principal-photo',
+    t('principalPhotoSaved'),
+    t('principalPhotoRemoved'),
+  );
+  const uploadCover = useMutation({
+    mutationFn: async (file: File) =>
+      unwrap(await api.POST('/v1/site/cover', { params: header, body: await readImage(file) })),
+    onSuccess: (d) => cover.done(d, cover.saved),
+    onError: cover.failed,
+  });
+  const removeCover = useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/v1/site/cover', { params: header })),
+    onSuccess: (d) => cover.done(d, cover.removed),
+    onError: cover.failed,
+  });
+  const uploadPrincipal = useMutation({
+    mutationFn: async (file: File) =>
+      unwrap(await api.POST('/v1/site/principal-photo', { params: header, body: await readImage(file) })),
+    onSuccess: (d) => principal.done(d, principal.saved),
+    onError: principal.failed,
+  });
+  const removePrincipal = useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/v1/site/principal-photo', { params: header })),
+    onSuccess: (d) => principal.done(d, principal.removed),
+    onError: principal.failed,
+  });
 
   const saved = profile.data ? fromProfile(profile.data) : null;
   const form = draft ?? saved;
@@ -419,6 +473,108 @@ export function SiteSettingsView() {
                     </p>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Sampul dan sambutan */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-heading text-lg">{t('sectionCover')}</CardTitle>
+                <CardDescription>{t('sectionCoverHint')}</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-5">
+                <ImageSlot
+                  url={profile.data?.coverUrl}
+                  alt={t('coverAlt')}
+                  className="h-24 w-44"
+                  upload={uploadCover}
+                  remove={removeCover}
+                  labels={{
+                    upload: t('coverUpload'),
+                    replace: t('coverReplace'),
+                    remove: t('coverRemove'),
+                    hint: t('coverHint'),
+                  }}
+                />
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="min-w-0 flex-1">
+                    <Label htmlFor="site-showStats" className="font-heading">
+                      {t('showStats')}
+                    </Label>
+                    <p className="text-muted-foreground text-sm">{t('showStatsHelp')}</p>
+                  </div>
+                  <button
+                    id="site-showStats"
+                    type="button"
+                    role="switch"
+                    aria-checked={form.showStats}
+                    onClick={() => set('showStats', !form.showStats)}
+                    className={cn(
+                      'focus-visible:ring-ring/50 relative h-7 w-12 shrink-0 rounded-full transition-colors outline-none focus-visible:ring-3',
+                      form.showStats ? 'bg-primary' : 'bg-input',
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'bg-background absolute top-0.5 left-0.5 size-6 rounded-full shadow transition-transform motion-reduce:transition-none',
+                        form.showStats && 'translate-x-5',
+                      )}
+                    />
+                  </button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-heading text-lg">{t('sectionPrincipal')}</CardTitle>
+                <CardDescription>{t('sectionPrincipalHint')}</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <ImageSlot
+                  url={profile.data?.principalPhotoUrl}
+                  alt={t('principalPhotoAlt')}
+                  upload={uploadPrincipal}
+                  remove={removePrincipal}
+                  labels={{
+                    upload: t('principalPhotoUpload'),
+                    replace: t('principalPhotoReplace'),
+                    remove: t('principalPhotoRemove'),
+                    hint: t('principalPhotoHint'),
+                  }}
+                />
+                <div className="grid content-start gap-2">
+                  <Label htmlFor="site-principalName">{t('principalName')}</Label>
+                  <Input
+                    id="site-principalName"
+                    maxLength={120}
+                    value={form.principalName}
+                    placeholder={t('principalNamePlaceholder')}
+                    onChange={(e) => set('principalName', e.target.value)}
+                  />
+                </div>
+                <div className="grid content-start gap-2">
+                  <Label htmlFor="site-principalMessage">{t('principalMessage')}</Label>
+                  <Textarea
+                    id="site-principalMessage"
+                    rows={6}
+                    maxLength={3000}
+                    value={form.principalMessage}
+                    onChange={(e) => set('principalMessage', e.target.value)}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Galeri */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-heading text-lg">{t('sectionGallery')}</CardTitle>
+                <CardDescription>{t('sectionGalleryHint')}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <GalleryManager />
               </CardContent>
             </Card>
 

@@ -3,6 +3,7 @@ import {
   admissionPeriod,
   announcement,
   assignRoles,
+  classRoom,
   entitlement,
   eq,
   foundation,
@@ -11,7 +12,9 @@ import {
   schoolProfile,
   seedSchoolRoles,
   sql,
+  student,
   subscription,
+  teacher,
   user,
 } from '@edusync/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -182,8 +185,13 @@ afterAll(async () => {
     for (const table of [
       'audit_log',
       'announcement',
+      'school_site_photo',
       'school_profile',
+      'school_file',
       'admission_period',
+      'class_room',
+      'student',
+      'teacher',
       'academic_year',
       'member',
       'role',
@@ -510,5 +518,124 @@ describe('situs publik', () => {
       .from(announcement)
       .where(eq(announcement.schoolId, siteOnlyId));
     expect(rows).toHaveLength(0);
+  });
+});
+
+// PNG 1x1 yang sah (tanda tangan + isi secukupnya).
+const PNG_B64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+describe('konten situs: sampul, sambutan, statistik, galeri', () => {
+  const png = { mime: 'image/png', data: PNG_B64 };
+  const ids: string[] = [];
+
+  it('sampul dan foto kepala sekolah: unggah, ganti, hapus, tolak berkas salah', async () => {
+    const up = await call('POST', '/v1/site/cover', adminCookie, png);
+    expect(up.statusCode, up.body).toBe(200);
+    const url1 = up.json().coverUrl as string;
+    expect(url1).toMatch(/^\/v1\/public\/school-files\//);
+    expect((await pub(url1)).statusCode).toBe(200);
+    const again = await call('POST', '/v1/site/cover', adminCookie, png);
+    expect(again.json().coverUrl).not.toBe(url1);
+    expect((await pub(url1)).statusCode).toBe(404); // berkas lama dihapus
+
+    const bad = await call('POST', '/v1/site/principal-photo', adminCookie, {
+      mime: 'image/jpeg',
+      data: PNG_B64,
+    });
+    expect(bad.statusCode).toBe(400);
+    const principal = await call('POST', '/v1/site/principal-photo', adminCookie, png);
+    expect(principal.json().principalPhotoUrl).toMatch(/^\/v1\/public/);
+    expect((await call('POST', '/v1/site/cover', teacherCookie, png)).statusCode).toBe(403);
+
+    const del = await call('DELETE', '/v1/site/cover', adminCookie);
+    expect(del.statusCode).toBe(200);
+    expect(del.json().coverUrl).toBeNull();
+    expect((await call('DELETE', '/v1/site/cover', adminCookie)).statusCode).toBe(200); // idempoten
+  });
+
+  it('sambutan: simpan, tolak HTML, tampil di profil publik', async () => {
+    const html = await call('PUT', '/v1/site/profile', adminCookie, { principalMessage: '<b>x</b>' });
+    expect(html.statusCode).toBe(400);
+    const saved = await call('PUT', '/v1/site/profile', adminCookie, {
+      published: true,
+      principalName: 'Dra. Ani',
+      principalMessage: 'Selamat datang.',
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(saved.json().principalPhotoUrl).toBeTruthy(); // foto tidak ikut tertimpa
+    expect(saved.json().showStats).toBe(true);
+    const home = (await pub(`/v1/public/site/${slugs.main}`)).json();
+    expect(home.profile.principalName).toBe('Dra. Ani');
+    expect(home.profile.principalMessage).toBe('Selamat datang.');
+    expect(home.profile.principalPhotoUrl).toBeTruthy();
+    expect(home.profile.coverUrl).toBeNull();
+  });
+
+  it('statistik: murid/guru aktif dan kelas tahun aktif; null bila disembunyikan', async () => {
+    const db = app.platformDb;
+    const [y] = await db.select().from(academicYear).where(eq(academicYear.schoolId, schoolId));
+    await db.insert(classRoom).values({ schoolId, academicYearId: y!.id, name: `K-${run}`, level: '7' });
+    await db.insert(student).values([
+      { schoolId, name: 'Aktif', gender: 'L' },
+      { schoolId, name: 'Lulus', gender: 'P', status: 'graduated' },
+      { schoolId, name: 'Hapus', gender: 'P', deletedAt: new Date() },
+    ]);
+    await db.insert(teacher).values([
+      { schoolId, name: 'Guru A' },
+      { schoolId, name: 'Guru B', status: 'inactive' },
+    ]);
+    const on = (await pub(`/v1/public/site/${slugs.main}`)).json();
+    expect(on.stats).toEqual({ students: 1, teachers: 1, classes: 1 });
+
+    const hide = await call('PUT', '/v1/site/profile', adminCookie, { published: true, showStats: false });
+    expect(hide.json().showStats).toBe(false);
+    expect((await pub(`/v1/public/site/${slugs.main}`)).json().stats).toBeNull();
+    await call('PUT', '/v1/site/profile', adminCookie, { published: true });
+  });
+
+  it('galeri: tambah, urut, ubah keterangan, hapus, dan isolasi antar sekolah', async () => {
+    for (const caption of ['Satu', 'Dua', 'Tiga']) {
+      const res = await call('POST', '/v1/site/photos', adminCookie, { ...png, caption });
+      expect(res.statusCode, res.body).toBe(201);
+      ids.push(res.json().id);
+    }
+    const junk = await call('POST', '/v1/site/photos', adminCookie, { mime: 'image/png', data: 'AAAA' });
+    expect(junk.statusCode).toBe(400);
+    expect((await call('POST', '/v1/site/photos', teacherCookie, png)).statusCode).toBe(403);
+
+    const list = (await call('GET', '/v1/site/photos', adminCookie)).json().items as {
+      caption: string | null;
+    }[];
+    expect(list.map((p) => p.caption)).toEqual(['Satu', 'Dua', 'Tiga']);
+
+    // "Tiga" ke paling atas, "Satu" ke paling bawah, keterangan "Dua" dikosongkan.
+    expect((await call('PATCH', `/v1/site/photos/${ids[2]}`, adminCookie, { sort: 0 })).statusCode).toBe(200);
+    expect((await call('PATCH', `/v1/site/photos/${ids[0]}`, adminCookie, { sort: 5 })).statusCode).toBe(200);
+    const cleared = await call('PATCH', `/v1/site/photos/${ids[1]}`, adminCookie, { caption: '' });
+    expect(cleared.json().caption).toBeNull();
+    const home = (await pub(`/v1/public/site/${slugs.main}`)).json();
+    expect(home.gallery.map((g: { id: string }) => g.id)).toEqual([ids[2], ids[1], ids[0]]);
+    expect(home.gallery[0].url).toMatch(/^\/v1\/public\/school-files\//);
+
+    // Sekolah lain tidak melihat foto ini dan tidak bisa mengelolanya.
+    expect((await pub(`/v1/public/site/${slugs.siteOnly}`)).json().gallery).toEqual([]);
+    const foreign = await call('DELETE', `/v1/site/photos/${ids[0]}`, noModuleCookie, undefined, noModuleId);
+    expect(foreign.statusCode).toBe(403);
+
+    expect((await call('DELETE', `/v1/site/photos/${ids[0]}`, adminCookie)).statusCode).toBe(200);
+    expect((await call('DELETE', `/v1/site/photos/${ids[0]}`, adminCookie)).statusCode).toBe(404);
+    expect((await call('PATCH', `/v1/site/photos/${ids[0]}`, adminCookie, { sort: 1 })).statusCode).toBe(404);
+  });
+
+  it('galeri penuh: foto ke-61 ditolak 409', async () => {
+    const have = ((await call('GET', '/v1/site/photos', adminCookie)).json().items as unknown[]).length;
+    for (let i = have; i < 60; i++) {
+      expect((await call('POST', '/v1/site/photos', adminCookie, png)).statusCode).toBe(201);
+    }
+    const over = await call('POST', '/v1/site/photos', adminCookie, png);
+    expect(over.statusCode).toBe(409);
+    expect(code(over)).toBe('photo_limit');
+    expect(((await pub(`/v1/public/site/${slugs.main}`)).json().gallery as unknown[]).length).toBe(60);
   });
 });

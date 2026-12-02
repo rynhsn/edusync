@@ -1,11 +1,5 @@
-import { DetailPage, detailMetadata } from '../../pages';
+import { redirect } from 'next/navigation';
 
-type Props = { params: Promise<{ id: string }> };
-
-export async function generateMetadata({ params }: Props) {
-  return detailMetadata('host', (await params).id);
-}
-
-export default async function Page({ params }: Props) {
-  return <DetailPage mode="host" id={(await params).id} />;
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  redirect(`/site/berita/${encodeURIComponent((await params).id)}`);
 }

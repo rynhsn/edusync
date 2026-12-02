@@ -51174,9 +51174,16 @@ export interface paths {
                             whatsapp: string | null;
                             mapUrl: string | null;
                             accentColor: string | null;
+                            /** @description Jalur foto sampul beranda, null bila belum ada */
+                            coverUrl: string | null;
+                            principalName: string | null;
+                            principalMessage: string | null;
+                            principalPhotoUrl: string | null;
                             published: boolean;
                             /** @enum {string} */
                             identitySource: "school" | "custom";
+                            /** @description Tampilkan angka murid, guru, dan kelas di beranda publik */
+                            showStats: boolean;
                             updatedAt: string | null;
                         };
                     };
@@ -51245,6 +51252,10 @@ export interface paths {
                          * @enum {string}
                          */
                         identitySource?: "school" | "custom";
+                        principalName?: string | null;
+                        principalMessage?: string | null;
+                        /** @default true */
+                        showStats?: boolean;
                     };
                 };
             };
@@ -51266,9 +51277,16 @@ export interface paths {
                             whatsapp: string | null;
                             mapUrl: string | null;
                             accentColor: string | null;
+                            /** @description Jalur foto sampul beranda, null bila belum ada */
+                            coverUrl: string | null;
+                            principalName: string | null;
+                            principalMessage: string | null;
+                            principalPhotoUrl: string | null;
                             published: boolean;
                             /** @enum {string} */
                             identitySource: "school" | "custom";
+                            /** @description Tampilkan angka murid, guru, dan kelas di beranda publik */
+                            showStats: boolean;
                             updatedAt: string | null;
                         };
                     };
@@ -51308,6 +51326,733 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/site/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unggah foto sampul
+         * @description Izin: `announcement:manage`; modul `website`. Gambar PNG, JPEG, atau WebP sampai 1,5 MB, base64 di `data` (tanpa awalan `data:`); isi berkas diperiksa terhadap `mime` (400 `validation`). Yang lama diganti.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mime: "image/png" | "image/jpeg" | "image/webp";
+                        data: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tagline: string | null;
+                            about: string | null;
+                            vision: string | null;
+                            mission: string | null;
+                            address: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            whatsapp: string | null;
+                            mapUrl: string | null;
+                            accentColor: string | null;
+                            /** @description Jalur foto sampul beranda, null bila belum ada */
+                            coverUrl: string | null;
+                            principalName: string | null;
+                            principalMessage: string | null;
+                            principalPhotoUrl: string | null;
+                            published: boolean;
+                            /** @enum {string} */
+                            identitySource: "school" | "custom";
+                            /** @description Tampilkan angka murid, guru, dan kelas di beranda publik */
+                            showStats: boolean;
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /**
+         * Hapus foto sampul
+         * @description Izin: `announcement:manage`; modul `website`. Tidak error bila gambarnya memang belum ada.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tagline: string | null;
+                            about: string | null;
+                            vision: string | null;
+                            mission: string | null;
+                            address: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            whatsapp: string | null;
+                            mapUrl: string | null;
+                            accentColor: string | null;
+                            /** @description Jalur foto sampul beranda, null bila belum ada */
+                            coverUrl: string | null;
+                            principalName: string | null;
+                            principalMessage: string | null;
+                            principalPhotoUrl: string | null;
+                            published: boolean;
+                            /** @enum {string} */
+                            identitySource: "school" | "custom";
+                            /** @description Tampilkan angka murid, guru, dan kelas di beranda publik */
+                            showStats: boolean;
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/site/principal-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unggah foto kepala sekolah
+         * @description Izin: `announcement:manage`; modul `website`. Gambar PNG, JPEG, atau WebP sampai 1,5 MB, base64 di `data` (tanpa awalan `data:`); isi berkas diperiksa terhadap `mime` (400 `validation`). Yang lama diganti.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mime: "image/png" | "image/jpeg" | "image/webp";
+                        data: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tagline: string | null;
+                            about: string | null;
+                            vision: string | null;
+                            mission: string | null;
+                            address: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            whatsapp: string | null;
+                            mapUrl: string | null;
+                            accentColor: string | null;
+                            /** @description Jalur foto sampul beranda, null bila belum ada */
+                            coverUrl: string | null;
+                            principalName: string | null;
+                            principalMessage: string | null;
+                            principalPhotoUrl: string | null;
+                            published: boolean;
+                            /** @enum {string} */
+                            identitySource: "school" | "custom";
+                            /** @description Tampilkan angka murid, guru, dan kelas di beranda publik */
+                            showStats: boolean;
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /**
+         * Hapus foto kepala sekolah
+         * @description Izin: `announcement:manage`; modul `website`. Tidak error bila gambarnya memang belum ada.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tagline: string | null;
+                            about: string | null;
+                            vision: string | null;
+                            mission: string | null;
+                            address: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            whatsapp: string | null;
+                            mapUrl: string | null;
+                            accentColor: string | null;
+                            /** @description Jalur foto sampul beranda, null bila belum ada */
+                            coverUrl: string | null;
+                            principalName: string | null;
+                            principalMessage: string | null;
+                            principalPhotoUrl: string | null;
+                            published: boolean;
+                            /** @enum {string} */
+                            identitySource: "school" | "custom";
+                            /** @description Tampilkan angka murid, guru, dan kelas di beranda publik */
+                            showStats: boolean;
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/site/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar foto galeri situs
+         * @description Izin: `announcement:manage`; modul `website`. Urut menurut `sort`, maks. 60 foto.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                                caption: string | null;
+                                sort: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tambah foto galeri situs
+         * @description Izin: `announcement:manage`; modul `website`. Gambar PNG, JPEG, atau WebP sampai 1,5 MB, base64 di `data`. Ditaruh di urutan terakhir. Maks. 60 foto per sekolah (409 `photo_limit`); 400 `validation` bila berkas tidak cocok dengan `mime` atau terlalu besar.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mime: "image/png" | "image/jpeg" | "image/webp";
+                        data: string;
+                        caption?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            url: string;
+                            caption: string | null;
+                            sort: number;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/site/photos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hapus foto galeri situs
+         * @description Izin: `announcement:manage`; modul `website`. Berkas gambar ikut terhapus. 404 `not_found`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Ubah keterangan atau urutan foto galeri
+         * @description Izin: `announcement:manage`; modul `website`. Hanya kolom yang dikirim yang berubah; `caption` kosong menghapus keterangan. 404 `not_found`.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        caption?: string | null;
+                        sort?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            url: string;
+                            caption: string | null;
+                            sort: number;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/v1/public/site/{slug}": {
@@ -51354,10 +52099,27 @@ export interface paths {
                                 whatsapp: string | null;
                                 mapUrl: string | null;
                                 accentColor: string | null;
+                                /** @description Jalur foto sampul beranda, null bila belum ada */
+                                coverUrl: string | null;
+                                principalName: string | null;
+                                principalMessage: string | null;
+                                principalPhotoUrl: string | null;
                                 fax: string | null;
                                 website: string | null;
                                 logoUrl: string | null;
                             };
+                            /** @description Murid aktif, guru aktif, kelas tahun ajaran aktif; null bila sekolah menyembunyikannya */
+                            stats: {
+                                students: number;
+                                teachers: number;
+                                classes: number;
+                            } | null;
+                            gallery: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                                caption: string | null;
+                            }[];
                             admission: {
                                 enabled: boolean;
                                 openLevels: string[];

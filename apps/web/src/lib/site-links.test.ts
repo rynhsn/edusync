@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { protocolOf, siteLinks } from './site-links';
 
+const pages = (b: string) => ({
+  profile: `${b}/profil`,
+  news: `${b}/berita`,
+  agenda: `${b}/agenda`,
+  gallery: `${b}/galeri`,
+  admission: `${b}/spmb`,
+  contact: `${b}/kontak`,
+});
+
 const base = { baseDomain: 'localhost:3000', protocol: 'http:', slug: 'smp-a' } as const;
 
 describe('siteLinks', () => {
   it('di host sekolah sendiri tautan relatif', () => {
     expect(siteLinks({ ...base, host: 'smp-a.localhost:3000', mode: 'host' })).toEqual({
       base: '/site',
+      ...pages('/site'),
       login: '/login',
       apply: '/apply',
     });
@@ -14,6 +24,7 @@ describe('siteLinks', () => {
   it('di alamat utama tautan mutlak ke host sekolah', () => {
     expect(siteLinks({ ...base, host: 'localhost:3000', mode: 'slug' })).toEqual({
       base: '/site/smp-a',
+      ...pages('/site/smp-a'),
       login: 'http://smp-a.localhost:3000/login',
       apply: 'http://smp-a.localhost:3000/apply',
     });
@@ -40,6 +51,7 @@ describe('siteLinks di domain sendiri', () => {
   it('SPMB relatif di domain itu, login tetap ke subdomain sekolah', () => {
     expect(siteLinks({ ...base, host: 'www.sekolah.sch.id', mode: 'host' })).toEqual({
       base: '/site',
+      ...pages('/site'),
       login: 'http://smp-a.localhost:3000/login',
       apply: '/apply',
     });

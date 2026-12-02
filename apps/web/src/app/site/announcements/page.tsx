@@ -1,11 +1,10 @@
-import { ListPage, listMetadata } from '../pages';
+import { redirect } from 'next/navigation';
 
-export const generateMetadata = () => listMetadata('host');
+type Search = Record<string, string | string[] | undefined>;
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[]>>;
-}) {
-  return <ListPage mode="host" searchParams={await searchParams} />;
+/** Alamat lama /announcements dialihkan ke /berita (query kategori dan halaman ikut). */
+export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(await searchParams)) if (typeof v === 'string') qs.set(k, v);
+  redirect(`/site/berita${qs.size ? `?${qs}` : ''}`);
 }

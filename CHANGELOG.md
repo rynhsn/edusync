@@ -7,6 +7,23 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.12.0] - 2026-12-02
+
+### Ditambahkan
+
+- **Situs Edusync multi-halaman**: Beranda dengan cuplikan aplikasi, Fitur beserta halaman per modul, Harga dengan
+  kalkulator (harga dari katalog asli, pilihan terbawa ke pendaftaran), Tentang, Kontak, dan Bantuan; sitemap dan
+  robots.txt.
+- **Situs sekolah multi-halaman**: Beranda, Profil, Berita, Agenda, Galeri, SPMB, dan Kontak dengan menu yang hanya
+  menampilkan halaman berisi.
+- **Isian baru di Pengaturan situs**: foto sampul, sambutan kepala sekolah (nama, foto, teks), tampil/sembunyi angka
+  murid-guru-kelas, dan galeri foto (maks. 60). Endpoint baru `/v1/site/cover`, `/v1/site/principal-photo`,
+  `/v1/site/photos`.
+
+### Diubah
+
+- Tautan lama `/announcements` di situs sekolah dialihkan ke `/berita`.
+
 ## [0.11.0] - 2026-12-01
 
 ### Ditambahkan
