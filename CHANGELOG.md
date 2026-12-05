@@ -7,6 +7,15 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.15.0] - 2026-12-05
+
+### Ditambahkan
+
+- **Tautkan WhatsApp dengan kode**: selain memindai QR, admin dapat mengisi nomor WhatsApp sekolah lalu mengetik kode
+  tautan 8 karakter di ponsel (Perangkat tertaut > Tautkan dengan nomor telepon saja). Kode diperbarui otomatis bila
+  kedaluwarsa. `POST /v1/messaging/account/connect` menerima `phone` opsional; akun mengembalikan `pairingPhone` dan
+  `pairingCode`.
+
 ## [0.14.1] - 2026-12-05
 
 ### Diperbaiki

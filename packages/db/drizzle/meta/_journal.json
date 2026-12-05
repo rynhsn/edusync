@@ -953,6 +953,13 @@
       "when": 1800063000000,
       "tag": "0135_exam_period",
       "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1800149400000,
+      "tag": "0136_wa_pairing_code",
+      "breakpoints": true
     }
   ]
 }

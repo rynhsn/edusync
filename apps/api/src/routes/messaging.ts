@@ -105,6 +105,13 @@ const accountSchema = z.object({
   desiredState: z.enum(['on', 'off']),
   status: z.enum(['disconnected', 'connecting', 'qr', 'ready', 'failed']),
   qr: z.string().nullable(),
+  pairingPhone: z.string().nullable().describe('Nomor yang ditautkan dengan kode (tanpa QR); null = alur QR'),
+  pairingCode: z
+    .string()
+    .nullable()
+    .describe(
+      'Kode tautan 8 karakter untuk diketik di ponsel (Perangkat tertaut > Tautkan dengan nomor telepon)',
+    ),
   phone: z.string().nullable(),
   lastError: z.string().nullable(),
   updatedAt: z.iso.datetime({ offset: true }).nullable(),
@@ -382,6 +389,8 @@ export async function messagingRoutes(instance: FastifyInstance, options: { env:
       desiredState: row?.desiredState ?? ('off' as const),
       status: row?.status ?? ('disconnected' as const),
       qr: row?.qr ?? null,
+      pairingPhone: row?.pairingPhone ?? null,
+      pairingCode: row?.pairingCode ?? null,
       phone: row?.phone ?? null,
       lastError: row?.lastError ?? null,
       updatedAt: row?.updatedAt.toISOString() ?? null,
@@ -413,15 +422,28 @@ export async function messagingRoutes(instance: FastifyInstance, options: { env:
   );
 
   const setDesired =
-    (desiredState: 'on' | 'off') => async (request: { ctx?: TenantContext; server: FastifyInstance }) => {
+    (desiredState: 'on' | 'off') =>
+    async (request: { ctx?: TenantContext; server: FastifyInstance; body?: unknown }) => {
       const ctx = request.ctx as TenantContext;
+      const raw = (request.body as { phone?: string } | undefined)?.phone;
+      const pairingPhone = desiredState === 'on' && raw ? normalizePhone(raw) : null;
+      if (raw && desiredState === 'on' && !pairingPhone) {
+        throw new HttpError(400, 'invalid_phone', 'Nomor WhatsApp tidak valid. Contoh: 0812xxxxxxx.');
+      }
       return tenant(request, async (tx) => {
+        // Nomor dan kode tautan selalu disetel ulang: sambung tanpa nomor = alur QR, putus = bersihkan semuanya.
+        const pairing = { pairingPhone, pairingCode: null };
         await tx
           .insert(waAccount)
-          .values({ schoolId: ctx.schoolId, desiredState })
+          .values({ schoolId: ctx.schoolId, desiredState, ...pairing })
           .onConflictDoUpdate({
             target: waAccount.schoolId,
-            set: { desiredState, ...(desiredState === 'off' ? { qr: null } : {}), updatedAt: new Date() },
+            set: {
+              desiredState,
+              ...pairing,
+              ...(desiredState === 'off' ? { qr: null } : {}),
+              updatedAt: new Date(),
+            },
           });
         await audit(
           tx,
@@ -443,8 +465,18 @@ export async function messagingRoutes(instance: FastifyInstance, options: { env:
         summary: 'Sambungkan WhatsApp',
         description:
           'Izin: `message:manage`; modul `messaging`. Menyetel `desiredState` menjadi `on`; worker lalu menyiapkan ' +
-          'QR yang tampil di `GET /v1/messaging/account`. Status tidak diubah oleh API.',
+          'QR yang tampil di `GET /v1/messaging/account`. Dengan `phone`, worker meminta kode tautan untuk nomor itu ' +
+          '(`pairingCode`) sebagai ganti QR; nomor tidak valid = 400 `invalid_phone`. Status tidak diubah oleh API.',
         headers: schoolHeader,
+        body: z
+          .object({
+            phone: z
+              .string()
+              .max(30)
+              .optional()
+              .describe('Nomor WhatsApp sekolah (08xx atau 628xx) untuk tautan dengan kode, tanpa QR'),
+          })
+          .nullish(),
         response: { 200: accountSchema, ...guarded },
       },
     },

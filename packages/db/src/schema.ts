@@ -2975,6 +2975,10 @@ export const waAccount = pgTable('wa_account', {
   qr: text('qr'),
   /** Nomor yang tersambung (digit, kode negara). */
   phone: text('phone'),
+  /** Diisi API bila pengguna memilih tautan dengan kode (tanpa QR); worker lalu meminta kode untuk nomor ini. */
+  pairingPhone: text('pairing_phone'),
+  /** Kode tautan 8 karakter dari WhatsApp (hanya saat status 'qr' dan `pairingPhone` terisi). */
+  pairingCode: text('pairing_code'),
   lastError: text('last_error'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

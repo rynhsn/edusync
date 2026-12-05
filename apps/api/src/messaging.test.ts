@@ -434,6 +434,25 @@ describe('sambungan WhatsApp', () => {
       (await call('GET', '/v1/messaging/account', otherCookie, undefined, otherId)).json().desiredState,
     ).toBe('off');
   });
+
+  it('connect dengan nomor: tautan kode; nomor salah ditolak; connect tanpa nomor dan disconnect membersihkannya', async () => {
+    const bad = await call('POST', '/v1/messaging/account/connect', adminCookie, { phone: '12345' });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.code).toBe('invalid_phone');
+    const on = (
+      await call('POST', '/v1/messaging/account/connect', adminCookie, { phone: '0812-1111-2222' })
+    ).json();
+    expect(on).toMatchObject({ desiredState: 'on', pairingPhone: '6281211112222', pairingCode: null });
+    await app.platformDb.execute(
+      sql`update wa_account set status = 'qr', pairing_code = 'ABCD1234' where school_id = ${schoolId}`,
+    );
+    expect((await call('GET', '/v1/messaging/account', adminCookie)).json().pairingCode).toBe('ABCD1234');
+    const qr = (await call('POST', '/v1/messaging/account/connect', adminCookie)).json();
+    expect(qr).toMatchObject({ pairingPhone: null, pairingCode: null });
+    await call('POST', '/v1/messaging/account/connect', adminCookie, { phone: '081211112222' });
+    const off = (await call('POST', '/v1/messaging/account/disconnect', adminCookie)).json();
+    expect(off).toMatchObject({ desiredState: 'off', pairingPhone: null, pairingCode: null });
+  });
 });
 
 describe('pesan uji, riwayat, dan kirim ulang', () => {

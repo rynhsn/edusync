@@ -130,6 +130,7 @@ export function ConnectionPanel() {
   const { school, header, canManage } = useMessagingCtx();
   const queryClient = useQueryClient();
   const key = ['messaging-account', school.schoolId];
+  const [pairPhone, setPairPhone] = useState('');
 
   const account = useQuery({
     queryKey: key,
@@ -148,7 +149,14 @@ export function ConnectionPanel() {
   });
 
   const connect = useMutation({
-    mutationFn: async () => unwrap(await api.POST('/v1/messaging/account/connect', { params: header })),
+    // Dengan nomor: tautan lewat kode (tanpa QR).
+    mutationFn: async (phone?: string) =>
+      unwrap(
+        await api.POST('/v1/messaging/account/connect', {
+          params: header,
+          body: phone ? { phone } : null,
+        }),
+      ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
     onError: (e) => toast.error(te(errorKey(e))),
   });
@@ -218,6 +226,25 @@ export function ConnectionPanel() {
             </Alert>
           )}
 
+          {status === 'qr' && a.pairingPhone && (
+            <div className="grid max-w-md gap-2">
+              <p className="text-sm font-medium">{t('codeTitle', { phone: a.pairingPhone })}</p>
+              {a.pairingCode ? (
+                <p className="font-mono text-3xl font-semibold tracking-[0.3em]" aria-live="polite">
+                  {`${a.pairingCode.slice(0, 4)}-${a.pairingCode.slice(4)}`}
+                </p>
+              ) : (
+                <p className="text-muted-foreground text-sm">{t('codeWaiting')}</p>
+              )}
+              <ol className="text-muted-foreground list-decimal space-y-1 pl-5 text-sm">
+                <li>{t('qrStep1')}</li>
+                <li>{t('qrStep2')}</li>
+                <li>{t('codeStep3')}</li>
+                <li>{t('codeStep4')}</li>
+              </ol>
+              <p className="text-muted-foreground text-xs">{t('codeRefresh')}</p>
+            </div>
+          )}
           {status === 'qr' && a.qr && (
             <div className="flex flex-wrap items-start gap-6">
               <QrImage value={a.qr} />
@@ -254,6 +281,33 @@ export function ConnectionPanel() {
               </Button>
             )}
           </div>
+
+          {canConnect && !connectBusy && (
+            <form
+              className="grid max-w-xl gap-2 border-t pt-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                connect.mutate(pairPhone.trim());
+              }}
+            >
+              <p className="text-muted-foreground text-sm">{t('codeOr')}</p>
+              <Label htmlFor="pair-phone">{t('codePhone')}</Label>
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  id="pair-phone"
+                  inputMode="tel"
+                  placeholder="0812xxxxxxxx"
+                  className="max-w-56"
+                  disabled={!canManage}
+                  value={pairPhone}
+                  onChange={(e) => setPairPhone(e.target.value)}
+                />
+                <Button type="submit" variant="outline" disabled={!canManage || !pairPhone.trim()}>
+                  {t('codeConnect')}
+                </Button>
+              </div>
+            </form>
+          )}
         </CardContent>
       </Card>
 

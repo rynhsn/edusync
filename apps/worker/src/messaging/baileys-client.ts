@@ -1,5 +1,5 @@
 import { WA_CAPTION_MAX } from '@edusync/contracts';
-import type { Db } from '@edusync/db';
+import { type Db, eq, waAccount } from '@edusync/db';
 import type { SendAttachment } from './sender';
 import type { WaClient } from './whatsapp';
 
@@ -24,6 +24,7 @@ export interface WaSocket {
   ev: { on(event: string, listener: (...args: any[]) => void): unknown };
   user?: { id?: string } | undefined;
   onWhatsApp(...jids: string[]): Promise<{ jid: string; exists: boolean }[] | undefined>;
+  requestPairingCode(phone: string): Promise<string>;
   sendMessage(jid: string, content: WaContent): Promise<unknown>;
   logout(): Promise<void>;
   end(error: Error | undefined): void;
@@ -38,6 +39,8 @@ export interface AuthHandle {
 export interface BaileysClientOptions {
   loadAuth: () => Promise<AuthHandle>;
   createSocket: (auth: AuthHandle) => WaSocket;
+  /** Nomor (628xx) untuk tautan dengan kode: peristiwa 'code' menggantikan 'qr'. */
+  pairingPhone?: string | null;
   /** Percobaan sambung ulang beruntun sebelum menyerah dan melapor 'disconnected' (AccountSync mencoba lagi nanti). */
   maxRetries?: number;
   baseDelayMs?: number;
@@ -97,7 +100,7 @@ export class BaileysClient implements WaClient {
       'connection.update',
       (u: { connection?: string; qr?: string; lastDisconnect?: { error?: unknown } }) => {
         if (this.closed || this.sock !== sock) return;
-        if (u.qr) this.emit('qr', u.qr);
+        if (u.qr) this.onQr(sock, u.qr);
         if (u.connection === 'open') {
           this.open = true;
           this.retries = 0;
@@ -108,6 +111,25 @@ export class BaileysClient implements WaClient {
           void this.onClose(u.lastDisconnect?.error);
         }
       },
+    );
+  }
+
+  /** Satu kode tautan per soket; soket baru (mis. setelah QR kedaluwarsa) meminta kode baru. */
+  private readonly codeRequested = new WeakSet<WaSocket>();
+
+  private onQr(sock: WaSocket, qr: string) {
+    const phone = this.options.pairingPhone;
+    if (!phone) {
+      this.emit('qr', qr);
+      return;
+    }
+    if (this.codeRequested.has(sock)) return;
+    this.codeRequested.add(sock);
+    sock.requestPairingCode(phone).then(
+      (code) => {
+        if (!this.closed && this.sock === sock) this.emit('code', code);
+      },
+      (e) => this.options.log?.error('[wa] minta kode tautan gagal', e instanceof Error ? e.message : e),
     );
   }
 
@@ -214,8 +236,13 @@ export async function createBaileysClient(
   // Versi protokol bawaan Baileys cepat usang dan ditolak WhatsApp (405 Connection Failure, QR tak pernah muncul);
   // ambil versi WhatsApp Web terbaru (gagal = Baileys mengembalikan versi bawaannya).
   const { version } = await baileys.fetchLatestBaileysVersion();
+  const [acc] = await db
+    .select({ pairingPhone: waAccount.pairingPhone })
+    .from(waAccount)
+    .where(eq(waAccount.schoolId, schoolId));
   return new BaileysClient({
     ...(log ? { log } : {}),
+    pairingPhone: acc?.pairingPhone ?? null,
     loadAuth: () => useDbAuthState(db, schoolId, secret),
     createSocket: (auth) => {
       const { state } = auth as unknown as Awaited<ReturnType<typeof useDbAuthState>>;

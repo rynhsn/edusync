@@ -64,9 +64,11 @@ export class WhatsAppManager implements MessageSender {
     const run = previous
       .catch(() => undefined)
       .then(async () => {
+        // Kode tautan hanya berlaku selama menunggu tautan; status lain membuangnya.
+        const code = values.status && values.status !== 'qr' ? { pairingCode: null } : {};
         await this.db
           .update(waAccount)
-          .set({ ...values, updatedAt: new Date() })
+          .set({ ...values, ...code, updatedAt: new Date() })
           .where(eq(waAccount.schoolId, schoolId));
       });
     this.writeTails.set(schoolId, run);
@@ -114,6 +116,10 @@ export class WhatsAppManager implements MessageSender {
 
       client.on('qr', (qr: string) => {
         if (current()) safe(() => this.write(schoolId, { status: 'qr', qr, lastError: null }));
+      });
+      client.on('code', (pairingCode: string) => {
+        if (current())
+          safe(() => this.write(schoolId, { status: 'qr', qr: null, pairingCode, lastError: null }));
       });
       const connecting = () => {
         if (!current()) return;

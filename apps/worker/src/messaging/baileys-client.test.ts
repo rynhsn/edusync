@@ -11,6 +11,11 @@ class FakeSocket implements WaSocket {
   sent: { jid: string; text: string }[] = [];
   registered = new Set(['6281234567890@s.whatsapp.net']);
   onWhatsApp = async (jid: string) => [{ jid, exists: this.registered.has(jid) }];
+  pairingRequests: string[] = [];
+  requestPairingCode = async (phone: string) => {
+    this.pairingRequests.push(phone);
+    return 'ABCD1234';
+  };
   sendMessage = async (jid: string, c: { text: string }) => {
     this.sent.push({ jid, text: c.text });
   };
@@ -29,7 +34,7 @@ const boom = (statusCode: number) =>
   Object.assign(new Error(`kode ${statusCode}`), { output: { statusCode } });
 const WA = '6281234567890@s.whatsapp.net';
 
-function setup(options: { maxRetries?: number } = {}) {
+function setup(options: { maxRetries?: number; pairingPhone?: string } = {}) {
   const sockets: FakeSocket[] = [];
   const auth = {
     state: {},
@@ -48,7 +53,7 @@ function setup(options: { maxRetries?: number } = {}) {
     ...options,
   });
   const events: string[] = [];
-  for (const e of ['qr', 'loading_screen', 'ready', 'disconnected', 'auth_failure']) {
+  for (const e of ['qr', 'code', 'loading_screen', 'ready', 'disconnected', 'auth_failure']) {
     client.on(e, (...a: unknown[]) => events.push([e, ...a].join(':')));
   }
   return { client, sockets, auth, events };
@@ -66,6 +71,19 @@ describe('BaileysClient (soket tiruan)', () => {
     expect(await client.getNumberId('6289999999999')).toBeNull();
     await client.sendMessage(WA, 'Halo');
     expect(sockets[0]?.sent).toEqual([{ jid: WA, text: 'Halo' }]);
+  });
+
+  it('dengan nomor tautan: kode diminta sekali per soket menggantikan QR; soket baru meminta kode baru', async () => {
+    const { client, sockets, events } = setup({ pairingPhone: '628111222333' });
+    await client.initialize();
+    sockets[0]?.update({ qr: 'QR-1' });
+    sockets[0]?.update({ qr: 'QR-2' });
+    await vi.waitFor(() => expect(events).toEqual(['code:ABCD1234']));
+    expect(sockets[0]?.pairingRequests).toEqual(['628111222333']);
+    sockets[0]?.update({ connection: 'close', lastDisconnect: { error: boom(408) } });
+    await vi.waitFor(() => expect(sockets).toHaveLength(2));
+    sockets[1]?.update({ qr: 'QR-3' });
+    await vi.waitFor(() => expect(sockets[1]?.pairingRequests).toEqual(['628111222333']));
   });
 
   it('kirim sebelum tersambung ditolak (dianggap retryable oleh manajer)', async () => {

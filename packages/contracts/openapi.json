@@ -136110,6 +136110,16 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "pairingPhone": {
+                      "nullable": true,
+                      "description": "Nomor yang ditautkan dengan kode (tanpa QR); null = alur QR",
+                      "type": "string"
+                    },
+                    "pairingCode": {
+                      "nullable": true,
+                      "description": "Kode tautan 8 karakter untuk diketik di ponsel (Perangkat tertaut > Tautkan dengan nomor telepon)",
+                      "type": "string"
+                    },
                     "phone": {
                       "nullable": true,
                       "type": "string"
@@ -136142,6 +136152,8 @@
                     "desiredState",
                     "status",
                     "qr",
+                    "pairingPhone",
+                    "pairingCode",
                     "phone",
                     "lastError",
                     "updatedAt",
@@ -136226,7 +136238,25 @@
         "tags": [
           "Messaging"
         ],
-        "description": "Izin: `message:manage`; modul `messaging`. Menyetel `desiredState` menjadi `on`; worker lalu menyiapkan QR yang tampil di `GET /v1/messaging/account`. Status tidak diubah oleh API.",
+        "description": "Izin: `message:manage`; modul `messaging`. Menyetel `desiredState` menjadi `on`; worker lalu menyiapkan QR yang tampil di `GET /v1/messaging/account`. Dengan `phone`, worker meminta kode tautan untuk nomor itu (`pairingCode`) sebagai ganti QR; nomor tidak valid = 400 `invalid_phone`. Status tidak diubah oleh API.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "nullable": true,
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "description": "Nomor WhatsApp sekolah (08xx atau 628xx) untuk tautan dengan kode, tanpa QR",
+                    "type": "string",
+                    "maxLength": 30
+                  }
+                }
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
@@ -136269,6 +136299,16 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "pairingPhone": {
+                      "nullable": true,
+                      "description": "Nomor yang ditautkan dengan kode (tanpa QR); null = alur QR",
+                      "type": "string"
+                    },
+                    "pairingCode": {
+                      "nullable": true,
+                      "description": "Kode tautan 8 karakter untuk diketik di ponsel (Perangkat tertaut > Tautkan dengan nomor telepon)",
+                      "type": "string"
+                    },
                     "phone": {
                       "nullable": true,
                       "type": "string"
@@ -136301,6 +136341,8 @@
                     "desiredState",
                     "status",
                     "qr",
+                    "pairingPhone",
+                    "pairingCode",
                     "phone",
                     "lastError",
                     "updatedAt",
@@ -136428,6 +136470,16 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "pairingPhone": {
+                      "nullable": true,
+                      "description": "Nomor yang ditautkan dengan kode (tanpa QR); null = alur QR",
+                      "type": "string"
+                    },
+                    "pairingCode": {
+                      "nullable": true,
+                      "description": "Kode tautan 8 karakter untuk diketik di ponsel (Perangkat tertaut > Tautkan dengan nomor telepon)",
+                      "type": "string"
+                    },
                     "phone": {
                       "nullable": true,
                       "type": "string"
@@ -136460,6 +136512,8 @@
                     "desiredState",
                     "status",
                     "qr",
+                    "pairingPhone",
+                    "pairingCode",
                     "phone",
                     "lastError",
                     "updatedAt",

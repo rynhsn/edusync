@@ -59,7 +59,11 @@ export class AccountSync {
   private async setStatus(schoolId: string, values: Partial<typeof waAccount.$inferInsert>) {
     await this.db
       .update(waAccount)
-      .set({ ...values, updatedAt: new Date() })
+      .set({
+        ...values,
+        ...(values.status && values.status !== 'qr' ? { pairingCode: null } : {}),
+        updatedAt: new Date(),
+      })
       .where(eq(waAccount.schoolId, schoolId));
   }
 

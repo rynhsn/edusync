@@ -58830,6 +58830,10 @@ export interface paths {
                             /** @enum {string} */
                             status: "disconnected" | "connecting" | "qr" | "ready" | "failed";
                             qr: string | null;
+                            /** @description Nomor yang ditautkan dengan kode (tanpa QR); null = alur QR */
+                            pairingPhone: string | null;
+                            /** @description Kode tautan 8 karakter untuk diketik di ponsel (Perangkat tertaut > Tautkan dengan nomor telepon) */
+                            pairingCode: string | null;
                             phone: string | null;
                             lastError: string | null;
                             /** Format: date-time */
@@ -58893,7 +58897,7 @@ export interface paths {
         put?: never;
         /**
          * Sambungkan WhatsApp
-         * @description Izin: `message:manage`; modul `messaging`. Menyetel `desiredState` menjadi `on`; worker lalu menyiapkan QR yang tampil di `GET /v1/messaging/account`. Status tidak diubah oleh API.
+         * @description Izin: `message:manage`; modul `messaging`. Menyetel `desiredState` menjadi `on`; worker lalu menyiapkan QR yang tampil di `GET /v1/messaging/account`. Dengan `phone`, worker meminta kode tautan untuk nomor itu (`pairingCode`) sebagai ganti QR; nomor tidak valid = 400 `invalid_phone`. Status tidak diubah oleh API.
          */
         post: {
             parameters: {
@@ -58905,7 +58909,14 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Nomor WhatsApp sekolah (08xx atau 628xx) untuk tautan dengan kode, tanpa QR */
+                        phone?: string;
+                    } | null;
+                };
+            };
             responses: {
                 /** @description Default Response */
                 200: {
@@ -58919,6 +58930,10 @@ export interface paths {
                             /** @enum {string} */
                             status: "disconnected" | "connecting" | "qr" | "ready" | "failed";
                             qr: string | null;
+                            /** @description Nomor yang ditautkan dengan kode (tanpa QR); null = alur QR */
+                            pairingPhone: string | null;
+                            /** @description Kode tautan 8 karakter untuk diketik di ponsel (Perangkat tertaut > Tautkan dengan nomor telepon) */
+                            pairingCode: string | null;
                             phone: string | null;
                             lastError: string | null;
                             /** Format: date-time */
@@ -59006,6 +59021,10 @@ export interface paths {
                             /** @enum {string} */
                             status: "disconnected" | "connecting" | "qr" | "ready" | "failed";
                             qr: string | null;
+                            /** @description Nomor yang ditautkan dengan kode (tanpa QR); null = alur QR */
+                            pairingPhone: string | null;
+                            /** @description Kode tautan 8 karakter untuk diketik di ponsel (Perangkat tertaut > Tautkan dengan nomor telepon) */
+                            pairingCode: string | null;
                             phone: string | null;
                             lastError: string | null;
                             /** Format: date-time */
