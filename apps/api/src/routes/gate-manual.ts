@@ -19,6 +19,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { closureOn, rosterOf } from '../attendance-lib';
+import { gateTimesFor } from '../exam-period-lib';
 import { jakarta, loadPolicy } from '../gate';
 import {
   applyManual,
@@ -488,7 +489,8 @@ export async function gateManualRoutes(instance: FastifyInstance) {
         if (b.status === undefined && checkInAt && (inChanged || !row)) {
           if (!row || row.status === 'present' || row.status === 'late') {
             const { time } = localParts(checkInAt, tz);
-            status = time > (await loadPolicy(tx)).lateAfter ? 'late' : 'present';
+            const { lateAfter } = await gateTimesFor(tx, studentId, b.date, await loadPolicy(tx));
+            status = time > lateAfter ? 'late' : 'present';
           }
         }
         const [saved] = await tx

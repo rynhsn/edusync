@@ -26,6 +26,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
+import { TimeField } from '@/components/ui/time-field';
 import {
   EmptyPanel,
   MODULE_TONE,
@@ -53,8 +54,26 @@ interface Draft {
   startsOn: string;
   endsOn: string;
   classId: string;
+  /** Tingkat kelas (cakupan `level`); kosong bila cakupan bukan tingkat. */
+  level: string;
+  /** Masa ujian: '' = penanda saja. */
+  scheduleMode: '' | 'replace' | 'overlap';
+  examTypeId: string;
+  lateAfter: string;
+  departureFrom: string;
 }
-const EMPTY: Draft = { type: 'holiday', title: '', startsOn: '', endsOn: '', classId: '' };
+const EMPTY: Draft = {
+  type: 'holiday',
+  title: '',
+  startsOn: '',
+  endsOn: '',
+  classId: '',
+  level: '',
+  scheduleMode: '',
+  examTypeId: '',
+  lateAfter: '',
+  departureFrom: '',
+};
 
 /** Warna tiap jenis acara: libur merah, jeda kuning, ujian ungu, kegiatan biru. */
 const TYPE_TONE_KEY: Record<EventType, Tone> = {
@@ -150,9 +169,15 @@ export function CalendarView() {
             title: draft.title,
             startsOn: draft.startsOn,
             endsOn: draft.endsOn || draft.startsOn,
-            scope: draft.classId ? 'class' : 'school',
+            scope: draft.classId ? 'class' : draft.level ? 'level' : 'school',
             classId: draft.classId || null,
             programId: null,
+            level: draft.level || null,
+            // Pengaturan masa ujian hanya berlaku untuk tipe ujian (server menolak untuk tipe lain).
+            scheduleMode: draft.type === 'exam' ? draft.scheduleMode || null : null,
+            examTypeId: draft.type === 'exam' ? draft.examTypeId || null : null,
+            lateAfter: draft.type === 'exam' ? draft.lateAfter || null : null,
+            departureFrom: draft.type === 'exam' ? draft.departureFrom || null : null,
           },
         }),
       ),
@@ -175,8 +200,25 @@ export function CalendarView() {
 
   const show = (iso: string) => formatCalendarDate(locale, iso);
   const range = (a: string, b: string) => (a === b ? show(a) : `${show(a)} – ${show(b)}`);
+  const examTypes = useQuery({
+    queryKey: ['exam-types', school.schoolId],
+    enabled: draft.type === 'exam' && can('exam:read'),
+    retry: false,
+    queryFn: async () => unwrap(await api.GET('/v1/exam/types', { params: header })),
+  });
   const classList = classes.data ?? [];
+  const levelList = [...new Set(classList.map((c) => c.level))].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true }),
+  );
   const className = (id: string | null) => classList.find((c) => c.id === id)?.name;
+  /** Ringkasan masa ujian pada daftar acara: cakupan tingkat, mode jadwal, dan jam gerbang. */
+  const examSummary = (e: NonNullable<typeof calendar.data>['events'][number]) =>
+    [
+      e.scope === 'level' && e.level ? t('scopeLevelValue', { level: e.level }) : null,
+      e.scheduleMode ? t(e.scheduleMode === 'replace' ? 'modeReplaceShort' : 'modeOverlapShort') : null,
+      e.lateAfter ? t('lateAfterShort', { time: e.lateAfter }) : null,
+      e.departureFrom ? t('departureFromShort', { time: e.departureFrom }) : null,
+    ].filter(Boolean);
   const hasYears = (years.data?.length ?? 0) > 0;
   const classScoped = draft.type === 'exam' || draft.type === 'activity';
 
@@ -247,6 +289,7 @@ export function CalendarView() {
                 ...draft,
                 type,
                 classId: type === 'holiday' || type === 'break' ? '' : draft.classId,
+                level: type === 'holiday' || type === 'break' ? '' : draft.level,
               });
             }}
           >
@@ -263,12 +306,24 @@ export function CalendarView() {
             <SelectField
               id="ev-scope"
               className={TOUCH_SELECT}
-              value={draft.classId}
-              onChange={(e) => setDraft({ ...draft, classId: e.target.value })}
+              value={draft.classId ? `c:${draft.classId}` : draft.level ? `l:${draft.level}` : ''}
+              onChange={(e) => {
+                const v = e.target.value;
+                setDraft({
+                  ...draft,
+                  classId: v.startsWith('c:') ? v.slice(2) : '',
+                  level: v.startsWith('l:') ? v.slice(2) : '',
+                });
+              }}
             >
               <option value="">{t('scopeSchool')}</option>
+              {levelList.map((l) => (
+                <option key={l} value={`l:${l}`}>
+                  {t('scopeLevelValue', { level: l })}
+                </option>
+              ))}
               {classList.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={`c:${c.id}`}>
                   {t('scopeClass')}: {c.name}
                 </option>
               ))}
@@ -311,6 +366,65 @@ export function CalendarView() {
           />
           <FieldError id={validation.idOf('endsOn')} issue={validation.issue('endsOn')} />
         </div>
+        {draft.type === 'exam' && (
+          <fieldset className="grid content-start gap-4 rounded-xl border p-3 sm:col-span-2 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-medium">{t('examPeriod')}</legend>
+            <div className="grid content-start gap-2 sm:col-span-2">
+              <Label htmlFor="ev-mode">{t('scheduleMode')}</Label>
+              <SelectField
+                id="ev-mode"
+                className={TOUCH_SELECT}
+                value={draft.scheduleMode}
+                onChange={(e) =>
+                  setDraft({ ...draft, scheduleMode: e.target.value as Draft['scheduleMode'] })
+                }
+              >
+                <option value="">{t('modeKeep')}</option>
+                <option value="overlap">{t('modeOverlap')}</option>
+                <option value="replace">{t('modeReplace')}</option>
+              </SelectField>
+              <p className="text-muted-foreground text-xs">{t('scheduleModeHint')}</p>
+            </div>
+            {examTypes.data && examTypes.data.length > 0 && (
+              <div className="grid content-start gap-2 sm:col-span-2">
+                <Label htmlFor="ev-examType">{t('examType')}</Label>
+                <SelectField
+                  id="ev-examType"
+                  className={TOUCH_SELECT}
+                  value={draft.examTypeId}
+                  onChange={(e) => setDraft({ ...draft, examTypeId: e.target.value })}
+                >
+                  <option value="">{t('examTypeNone')}</option>
+                  {examTypes.data
+                    .filter((x) => x.active || x.id === draft.examTypeId)
+                    .map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.shortName} · {x.name}
+                      </option>
+                    ))}
+                </SelectField>
+              </div>
+            )}
+            {(['lateAfter', 'departureFrom'] as const).map((k) => (
+              <div key={k} className="grid content-start gap-2">
+                <Label htmlFor={`ev-${k}`}>{t(k)}</Label>
+                <TimeField id={`ev-${k}`} value={draft[k]} onChange={(v) => setDraft({ ...draft, [k]: v })} />
+                {draft[k] ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDraft({ ...draft, [k]: '' })}
+                  >
+                    {t('gateFollowPolicy')}
+                  </Button>
+                ) : (
+                  <p className="text-muted-foreground text-xs">{t('gateFollowPolicyHint')}</p>
+                )}
+              </div>
+            ))}
+          </fieldset>
+        )}
       </div>
     </FormDialog>
   ) : null;
@@ -538,8 +652,14 @@ export function CalendarView() {
                             {range(e.startsOn, e.endsOn)}
                             {className(e.classId) && ` · ${className(e.classId)}`}
                           </p>
-                          <div className="mt-1">
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
                             <ToneBadge tone={TYPE_TONE_KEY[e.type]}>{t(e.type)}</ToneBadge>
+                            {e.type === 'exam' &&
+                              examSummary(e).map((x) => (
+                                <span key={x} className="text-muted-foreground text-xs">
+                                  {x}
+                                </span>
+                              ))}
                           </div>
                         </div>
                         {manage && (

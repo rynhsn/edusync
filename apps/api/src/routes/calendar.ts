@@ -6,6 +6,7 @@ import {
   calendarEvent,
   classRoom,
   eq,
+  examType,
   program,
   schoolSetting,
   type Tx,
@@ -18,7 +19,8 @@ import { errorSchema, HttpError } from '../http-error';
 import { requirePermission, type TenantContext } from '../identity/guards';
 import { audit, guarded, idParams, ok, schoolHeader } from './helpers';
 
-const SCOPES = ['school', 'class', 'program'] as const;
+const SCOPES = ['school', 'class', 'program', 'level'] as const;
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Format jam HH:MM.');
 
 const eventSchema = z.object({
   id: z.uuid(),
@@ -27,9 +29,14 @@ const eventSchema = z.object({
   scope: z.enum(SCOPES),
   classId: z.uuid().nullable(),
   programId: z.uuid().nullable(),
+  level: z.string().nullable(),
   title: z.string(),
   startsOn: z.iso.date(),
   endsOn: z.iso.date(),
+  scheduleMode: z.enum(['replace', 'overlap']).nullable(),
+  lateAfter: z.string().nullable(),
+  departureFrom: z.string().nullable(),
+  examTypeId: z.uuid().nullable(),
 });
 
 const eventBody = z.object({
@@ -37,9 +44,14 @@ const eventBody = z.object({
   scope: z.enum(SCOPES).default('school'),
   classId: z.uuid().nullable().default(null),
   programId: z.uuid().nullable().default(null),
+  level: z.string().trim().min(1).max(20).nullable().default(null),
   title: z.string().trim().min(1).max(120),
   startsOn: z.iso.date(),
   endsOn: z.iso.date(),
+  scheduleMode: z.enum(['replace', 'overlap']).nullable().default(null),
+  lateAfter: hhmm.nullable().default(null),
+  departureFrom: hhmm.nullable().default(null),
+  examTypeId: z.uuid().nullable().default(null),
 });
 
 const notFound = (what: string) => new HttpError(404, 'not_found', `${what} tidak ditemukan.`);
@@ -57,8 +69,17 @@ async function validate(tx: Tx, year: { startsOn: string; endsOn: string }, b: z
   if (b.startsOn < year.startsOn || b.endsOn > year.endsOn) {
     throw invalid('Acara harus berada di dalam rentang tahun ajaran.');
   }
-  if (b.scope === 'school' && (b.classId || b.programId))
-    throw invalid('Cakupan sekolah tidak memakai kelas atau jurusan.');
+  if (b.scope === 'school' && (b.classId || b.programId || b.level))
+    throw invalid('Cakupan sekolah tidak memakai kelas, jurusan, atau tingkat.');
+  if (b.scope === 'level') {
+    if (!b.level || b.classId || b.programId) throw invalid('Cakupan tingkat harus menyebut satu tingkat.');
+    const [c] = await tx
+      .select({ id: classRoom.id })
+      .from(classRoom)
+      .where(eq(classRoom.level, b.level))
+      .limit(1);
+    if (!c) throw invalid('Tingkat itu tidak punya kelas.');
+  } else if (b.level) throw invalid('Tingkat hanya untuk cakupan tingkat.');
   if (b.scope === 'class') {
     if (!b.classId || b.programId) throw invalid('Cakupan kelas harus menyebut satu kelas.');
     const [c] = await tx.select({ id: classRoom.id }).from(classRoom).where(eq(classRoom.id, b.classId));
@@ -71,6 +92,13 @@ async function validate(tx: Tx, year: { startsOn: string; endsOn: string }, b: z
   }
   if ((b.type === 'holiday' || b.type === 'break') && b.scope !== 'school') {
     throw invalid('Libur dan jeda berlaku untuk seluruh sekolah.');
+  }
+  if (b.type !== 'exam' && (b.scheduleMode || b.lateAfter || b.departureFrom || b.examTypeId)) {
+    throw invalid('Pengaturan masa ujian hanya untuk acara bertipe ujian.');
+  }
+  if (b.examTypeId) {
+    const [t] = await tx.select({ id: examType.id }).from(examType).where(eq(examType.id, b.examTypeId));
+    if (!t) throw invalid('Jenis ujian tidak ditemukan.');
   }
 }
 
@@ -149,7 +177,11 @@ export async function calendarRoutes(instance: FastifyInstance) {
         summary: 'Tambah acara kalender',
         description:
           'Izin: `academic_year:manage`. Tipe: `holiday`, `break`, `exam`, `activity`. Libur dan jeda hanya untuk cakupan ' +
-          'sekolah dan mengurangi hari efektif; ujian dan kegiatan boleh untuk sekolah, satu kelas, atau satu jurusan.',
+          'sekolah dan mengurangi hari efektif; ujian dan kegiatan boleh untuk sekolah, satu kelas, satu jurusan, atau satu tingkat ' +
+          '(`scope: level`, `level` cocok dengan tingkat kelas yang ada). Khusus `exam` (masa ujian, semuanya opsional): ' +
+          '`scheduleMode` `replace` = seluruh jam pelajaran kelas tercakup diganti ujian, `overlap` = hanya jam yang beririsan ' +
+          'dengan ujian kelas itu, kosong = penanda saja; `lateAfter` dan `departureFrom` (HH:MM) menggantikan jam terlambat dan ' +
+          'jam pulang gerbang; `examTypeId` = jenis ujian sekolah ini. Field itu untuk tipe lain: 400 `invalid_event`.',
         headers: schoolHeader,
         params: idParams,
         body: eventBody,

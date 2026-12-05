@@ -24865,7 +24865,7 @@ export interface paths {
         };
         /**
          * Jam pelajaran yang belum terisi absensinya
-         * @description Izin: `attendance:read`; modul `attendance` harus aktif. Sel jadwal pada tanggal itu (tahun ajaran aktif) yang absensi per jamnya belum lengkap (`filled` kurang dari `total`), untuk dipantau guru piket. Pengurus (`attendance:configure`), kepala sekolah, kurikulum, dan guru piket hari itu melihat semua kelas; guru lain hanya jam miliknya. Hari libur/jeda dan hari Minggu menghasilkan daftar kosong. Untuk mapel pilihan, `total` hanya murid pengambil mapel itu (jam tanpa pengambil tidak pernah masuk daftar); `lane` dan `combinedKey` muncul hanya bila dipakai.
+         * @description Izin: `attendance:read`; modul `attendance` harus aktif. Sel jadwal pada tanggal itu (tahun ajaran aktif) yang absensi per jamnya belum lengkap (`filled` kurang dari `total`), untuk dipantau guru piket. Pengurus (`attendance:configure`), kepala sekolah, kurikulum, dan guru piket hari itu melihat semua kelas; guru lain hanya jam miliknya. Hari libur/jeda dan hari Minggu menghasilkan daftar kosong. Untuk mapel pilihan, `total` hanya murid pengambil mapel itu (jam tanpa pengambil tidak pernah masuk daftar); jam yang digantikan ujian pada masa ujian tidak masuk daftar; `lane` dan `combinedKey` muncul hanya bila dipakai.
          */
         get: {
             parameters: {
@@ -30754,7 +30754,7 @@ export interface paths {
         };
         /**
          * Jam pelajaran pada satu tanggal
-         * @description Izin: `attendance:read`; modul `attendance`. Sel jadwal pada hari itu di tahun ajaran aktif, dengan jumlah murid yang sudah diabsen. Guru biasa melihat jam miliknya; pengurus dan guru piket (hari ini) melihat semua sehingga bisa menggantikan. `mine` menandai jam milik pengguna. Untuk mapel yang berpenanda pilihan di rombelnya, `total` hanya menghitung murid yang mengambil mapel itu. `lane` (jalur paralel, hanya bila > 0) dan `combinedKey` (pertemuan gabungan) hanya muncul pada sel yang memakainya.
+         * @description Izin: `attendance:read`; modul `attendance`. Sel jadwal pada hari itu di tahun ajaran aktif, dengan jumlah murid yang sudah diabsen. Guru biasa melihat jam miliknya; pengurus dan guru piket (hari ini) melihat semua sehingga bisa menggantikan. `mine` menandai jam milik pengguna. Untuk mapel yang berpenanda pilihan di rombelnya, `total` hanya menghitung murid yang mengambil mapel itu. `lane` (jalur paralel, hanya bila > 0) dan `combinedKey` (pertemuan gabungan) hanya muncul pada sel yang memakainya. Pada masa ujian ber-`scheduleMode`, sel yang digantikan ujian disembunyikan dan `examDay` memuat masa ujian serta jadwal ujian hari itu (`exams` dengan `classNames`: semua bagi yang bisa menggantikan, selain itu hanya kelas jam miliknya); `examDay` null bila tidak ada masa ujian pada tanggal itu.
          */
         get: {
             parameters: {
@@ -30784,6 +30784,28 @@ export interface paths {
                                 title: string;
                             } | null;
                             canCover: boolean;
+                            examDay: {
+                                periods: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string|null} */
+                                    scheduleMode: "replace" | "overlap" | null;
+                                }[];
+                                exams: {
+                                    /** Format: uuid */
+                                    examId: string;
+                                    title: string;
+                                    subjectName: string;
+                                    label: string | null;
+                                    /** @enum {string} */
+                                    mode: "cbt" | "paper" | "both";
+                                    classIds: string[];
+                                    classNames: string[];
+                                    startsAt: string;
+                                    endsAt: string;
+                                }[];
+                            } | null;
                             lessons: {
                                 /** Format: uuid */
                                 id: string;
@@ -30939,7 +30961,7 @@ export interface paths {
         };
         /**
          * Simpan absensi satu jam pelajaran
-         * @description Izin: `attendance:read` ditambah salah satu: guru yang tertulis di jadwal itu, guru piket hari ini (menggantikan, ditandai `substitute`), atau `attendance:configure`; selain itu 403 `not_your_lesson`. Tanggal harus hari yang sama dengan hari jadwal dan, untuk sel khusus semester, jatuh di dalam semester itu (400 `invalid_date`), tidak boleh belum tiba (409 `future_date`) atau libur/jeda (409 `school_closed`).
+         * @description Izin: `attendance:read` ditambah salah satu: guru yang tertulis di jadwal itu, guru piket hari ini (menggantikan, ditandai `substitute`), atau `attendance:configure`; selain itu 403 `not_your_lesson`. Tanggal harus hari yang sama dengan hari jadwal dan, untuk sel khusus semester, jatuh di dalam semester itu (400 `invalid_date`), tidak boleh belum tiba (409 `future_date`), libur/jeda (409 `school_closed`), atau jam yang digantikan jadwal ujian pada masa ujian (409 `replaced_by_exam`).
          */
         put: {
             parameters: {
@@ -31173,6 +31195,20 @@ export interface paths {
                 };
                 /** @description Default Response */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -64707,6 +64743,986 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/exam/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar masa ujian
+         * @description Izin: `exam:manage`; modul `exams`. Acara kalender bertipe `exam` (masa ujian), terbaru dulu, maks. 100. Dipakai memilih masa ujian untuk penugasan pengawas tanpa memerlukan izin kalender.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            startsOn: string;
+                            endsOn: string;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exam/periods/{eventId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sesi dan tempat pengawasan sebuah masa ujian
+         * @description Izin: `exam:manage`; modul `exams`. Per tanggal dalam masa ujian (acara kalender tipe `exam`): sesi = rentang jam ujian `ready` yang terjadwal (ujian dengan jam mulai dan selesai sama digabung). Ujian dihitung bila kelas pesertanya tercakup masa itu dan, bila masa itu punya jenis ujian, jenis ujiannya sama. `places` = ruang yang dipakai peserta sesi itu (penempatan ruang semester ujian dan jenis ujian masa itu); peserta yang belum berruang (atau semua peserta bila masa itu tanpa jenis ujian/penempatan) dihitung per kelas. Tiap tempat memuat pengawas yang jamnya beririsan dengan sesi. `teachers` = guru aktif untuk dipilih. Masa ujian bukan tipe `exam` atau tidak ada: 404 `not_found`; masa lebih dari 120 hari: 400 `validation`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            event: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                startsOn: string;
+                                endsOn: string;
+                                /** Format: uuid */
+                                examTypeId: string | null;
+                            };
+                            /** @description Guru aktif yang bisa ditugaskan */
+                            teachers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            days: {
+                                date: string;
+                                sessions: {
+                                    startsAt: string;
+                                    endsAt: string;
+                                    exams: {
+                                        /** Format: uuid */
+                                        examId: string;
+                                        title: string;
+                                        subjectName: string;
+                                        label: string | null;
+                                        /** @enum {string} */
+                                        mode: "cbt" | "paper" | "both";
+                                    }[];
+                                    places: {
+                                        /**
+                                         * @description `room` = ruang ujian, `class` = kelas (sekolah tanpa ruang)
+                                         * @enum {string}
+                                         */
+                                        kind: "room" | "class";
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        studentCount: number;
+                                        proctors: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            /** Format: uuid */
+                                            teacherId: string;
+                                            teacherName: string;
+                                        }[];
+                                    }[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exam/proctors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tugaskan pengawas ujian
+         * @description Izin: `exam:manage`; modul `exams`. Isi tepat satu dari `roomId` atau `classId`. Tanggal harus di dalam masa ujian, jam HH:MM berurutan; masa ujian tidak ada: 404 `not_found`; ruang, kelas, atau guru bukan milik sekolah: 400 `invalid_reference`. Guru yang sama sudah mengawas di tempat lain pada tanggal itu dengan jam beririsan: 409 `proctor_clash` (pesan menyebut tempatnya).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description Masa ujian (acara kalender tipe `exam`)
+                         */
+                        eventId: string;
+                        /** Format: uuid */
+                        roomId?: string;
+                        /** Format: uuid */
+                        classId?: string;
+                        date: string;
+                        startsAt: string;
+                        endsAt: string;
+                        /** Format: uuid */
+                        teacherId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            eventId: string;
+                            /**
+                             * @description `room` = ruang ujian, `class` = kelas (sekolah tanpa ruang)
+                             * @enum {string}
+                             */
+                            placeKind: "room" | "class";
+                            /** Format: uuid */
+                            placeId: string;
+                            placeName: string;
+                            date: string;
+                            startsAt: string;
+                            endsAt: string;
+                            /** Format: uuid */
+                            teacherId: string;
+                            teacherName: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exam/proctors/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tugaskan banyak pengawas sekaligus
+         * @description Izin: `exam:manage`; modul `exams`. Maks. 200 penugasan, semua-atau-tidak: satu galat (validasi, `proctor_clash` termasuk antar-isi permintaan ini) membatalkan seluruhnya. Aturan tiap isi sama dengan `POST /v1/exam/proctors`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        items: {
+                            /**
+                             * Format: uuid
+                             * @description Masa ujian (acara kalender tipe `exam`)
+                             */
+                            eventId: string;
+                            /** Format: uuid */
+                            roomId?: string;
+                            /** Format: uuid */
+                            classId?: string;
+                            date: string;
+                            startsAt: string;
+                            endsAt: string;
+                            /** Format: uuid */
+                            teacherId: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            eventId: string;
+                            /**
+                             * @description `room` = ruang ujian, `class` = kelas (sekolah tanpa ruang)
+                             * @enum {string}
+                             */
+                            placeKind: "room" | "class";
+                            /** Format: uuid */
+                            placeId: string;
+                            placeName: string;
+                            date: string;
+                            startsAt: string;
+                            endsAt: string;
+                            /** Format: uuid */
+                            teacherId: string;
+                            teacherName: string;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exam/proctors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cabut penugasan pengawas
+         * @description Izin: `exam:manage`; modul `exams`. 404 `not_found`. Kehadiran yang sudah ditandai tidak berubah.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exam/proctors/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jadwal mengawas saya
+         * @description Izin: `exam:read`; modul `exams`. Penugasan guru yang login (guru yang tertaut ke akun lewat `memberId`); akun tanpa data guru menerima daftar kosong. Pilih `date` (satu hari) atau `from` + `to` (rentang); tanpa keduanya = hari ini (Asia/Jakarta). Urut tanggal lalu jam. `exams` dan `studentCount` = ujian dan jumlah peserta di tempat itu.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                    from?: string;
+                    to?: string;
+                };
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            eventId: string;
+                            /**
+                             * @description `room` = ruang ujian, `class` = kelas (sekolah tanpa ruang)
+                             * @enum {string}
+                             */
+                            placeKind: "room" | "class";
+                            /** Format: uuid */
+                            placeId: string;
+                            placeName: string;
+                            date: string;
+                            startsAt: string;
+                            endsAt: string;
+                            /** Format: uuid */
+                            teacherId: string;
+                            teacherName: string;
+                            eventTitle: string;
+                            exams: {
+                                /** Format: uuid */
+                                examId: string;
+                                title: string;
+                                subjectName: string;
+                                label: string | null;
+                                /** @enum {string} */
+                                mode: "cbt" | "paper" | "both";
+                            }[];
+                            studentCount: number;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exam/proctors/{id}/roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar peserta di tempat pengawasan
+         * @description Izin: `exam:read`; modul `exams`; hanya guru pengawas penugasan itu atau pemegang `exam:manage` (selain itu 403 `forbidden`). Satu baris per murid per ujian yang beririsan dengan jam penugasan: `absent` = ditandai tidak hadir, `started`/`submitted` = status CBT. Tempat berupa ruang: murid yang ditempatkan di ruang itu; berupa kelas: murid kelas itu yang tidak punya ruang. 404 `not_found`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            proctor: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                eventId: string;
+                                /**
+                                 * @description `room` = ruang ujian, `class` = kelas (sekolah tanpa ruang)
+                                 * @enum {string}
+                                 */
+                                placeKind: "room" | "class";
+                                /** Format: uuid */
+                                placeId: string;
+                                placeName: string;
+                                date: string;
+                                startsAt: string;
+                                endsAt: string;
+                                /** Format: uuid */
+                                teacherId: string;
+                                teacherName: string;
+                            };
+                            exams: {
+                                /** Format: uuid */
+                                examId: string;
+                                title: string;
+                                subjectName: string;
+                                label: string | null;
+                                /** @enum {string} */
+                                mode: "cbt" | "paper" | "both";
+                            }[];
+                            rows: {
+                                /** Format: uuid */
+                                examId: string;
+                                subjectName: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                /** @description Kosong bila murid belum punya NIS */
+                                nis: string;
+                                className: string;
+                                absent: boolean;
+                                /** @description CBT sudah dimulai siswa; tidak bisa ditandai absen */
+                                started: boolean;
+                                /** @description CBT sudah dikumpulkan */
+                                submitted: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /**
+         * Tandai kehadiran peserta oleh pengawas
+         * @description Izin: `exam:read`; modul `exams`; hanya guru pengawas penugasan itu atau pemegang `exam:manage` (403 `forbidden`). `records`: `absent` true/false per murid per ujian, disimpan ke `exam_attempt.absent` (idempotent). Murid atau ujian yang bukan bagian daftar tempat ini: 400 `invalid_reference`. Murid yang sudah memulai CBT tidak boleh ditandai absen: 409 `attempt_started` dan tidak ada yang berubah. Nilai dan jawaban tidak disentuh.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        records: {
+                            /** Format: uuid */
+                            examId: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            absent: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/exams/participant-numbers/format": {
         parameters: {
             query?: never;
@@ -68146,7 +69162,7 @@ export interface paths {
         put?: never;
         /**
          * Mulai (atau lanjutkan) ujian
-         * @description Izin: `portal:read` (akun murid); modul `exams`. Hanya saat `state` = `open`/`in_progress`. Waktu dihitung server: batas akhir = yang lebih awal antara mulai + durasi dan akhir jendela ujian. Memanggil lagi melanjutkan percobaan yang sama (tidak mengulang waktu). Sudah dikumpulkan: 409 `already_submitted`; belum waktunya/lewat: 409 `not_open`. Soal dikirim tanpa kunci jawaban.
+         * @description Izin: `portal:read` (akun murid); modul `exams`. Hanya saat `state` = `open`/`in_progress`. Waktu dihitung server: batas akhir = saat siswa mulai + durasi penuh; jadwal (jam mulai sampai jam mulai + durasi) hanya membatasi kapan ujian boleh dimulai. Memanggil lagi melanjutkan percobaan yang sama (tidak mengulang waktu). Sudah dikumpulkan: 409 `already_submitted`; belum waktunya/lewat: 409 `not_open`. Soal dikirim tanpa kunci jawaban.
          */
         post: {
             parameters: {
@@ -69845,16 +70861,23 @@ export interface paths {
                                 /** @enum {string} */
                                 type: "holiday" | "break" | "exam" | "activity";
                                 /** @enum {string} */
-                                scope: "school" | "class" | "program";
+                                scope: "school" | "class" | "program" | "level";
                                 /** Format: uuid */
                                 classId: string | null;
                                 /** Format: uuid */
                                 programId: string | null;
+                                level: string | null;
                                 title: string;
                                 /** Format: date */
                                 startsOn: string;
                                 /** Format: date */
                                 endsOn: string;
+                                /** @enum {string|null} */
+                                scheduleMode: "replace" | "overlap" | null;
+                                lateAfter: string | null;
+                                departureFrom: string | null;
+                                /** Format: uuid */
+                                examTypeId: string | null;
                             }[];
                             days: {
                                 total: number;
@@ -69928,7 +70951,7 @@ export interface paths {
         put?: never;
         /**
          * Tambah acara kalender
-         * @description Izin: `academic_year:manage`. Tipe: `holiday`, `break`, `exam`, `activity`. Libur dan jeda hanya untuk cakupan sekolah dan mengurangi hari efektif; ujian dan kegiatan boleh untuk sekolah, satu kelas, atau satu jurusan.
+         * @description Izin: `academic_year:manage`. Tipe: `holiday`, `break`, `exam`, `activity`. Libur dan jeda hanya untuk cakupan sekolah dan mengurangi hari efektif; ujian dan kegiatan boleh untuk sekolah, satu kelas, satu jurusan, atau satu tingkat (`scope: level`, `level` cocok dengan tingkat kelas yang ada). Khusus `exam` (masa ujian, semuanya opsional): `scheduleMode` `replace` = seluruh jam pelajaran kelas tercakup diganti ujian, `overlap` = hanya jam yang beririsan dengan ujian kelas itu, kosong = penanda saja; `lateAfter` dan `departureFrom` (HH:MM) menggantikan jam terlambat dan jam pulang gerbang; `examTypeId` = jenis ujian sekolah ini. Field itu untuk tipe lain: 400 `invalid_event`.
          */
         post: {
             parameters: {
@@ -69951,7 +70974,7 @@ export interface paths {
                          * @default school
                          * @enum {string}
                          */
-                        scope?: "school" | "class" | "program";
+                        scope?: "school" | "class" | "program" | "level";
                         /**
                          * Format: uuid
                          * @default null
@@ -69962,11 +70985,27 @@ export interface paths {
                          * @default null
                          */
                         programId?: string | null;
+                        /** @default null */
+                        level?: string | null;
                         title: string;
                         /** Format: date */
                         startsOn: string;
                         /** Format: date */
                         endsOn: string;
+                        /**
+                         * @default null
+                         * @enum {string|null}
+                         */
+                        scheduleMode?: "replace" | "overlap" | null;
+                        /** @default null */
+                        lateAfter?: string | null;
+                        /** @default null */
+                        departureFrom?: string | null;
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        examTypeId?: string | null;
                     };
                 };
             };
@@ -69985,16 +71024,23 @@ export interface paths {
                             /** @enum {string} */
                             type: "holiday" | "break" | "exam" | "activity";
                             /** @enum {string} */
-                            scope: "school" | "class" | "program";
+                            scope: "school" | "class" | "program" | "level";
                             /** Format: uuid */
                             classId: string | null;
                             /** Format: uuid */
                             programId: string | null;
+                            level: string | null;
                             title: string;
                             /** Format: date */
                             startsOn: string;
                             /** Format: date */
                             endsOn: string;
+                            /** @enum {string|null} */
+                            scheduleMode: "replace" | "overlap" | null;
+                            lateAfter: string | null;
+                            departureFrom: string | null;
+                            /** Format: uuid */
+                            examTypeId: string | null;
                         };
                     };
                 };
@@ -70095,7 +71141,7 @@ export interface paths {
                          * @default school
                          * @enum {string}
                          */
-                        scope?: "school" | "class" | "program";
+                        scope?: "school" | "class" | "program" | "level";
                         /**
                          * Format: uuid
                          * @default null
@@ -70106,11 +71152,27 @@ export interface paths {
                          * @default null
                          */
                         programId?: string | null;
+                        /** @default null */
+                        level?: string | null;
                         title: string;
                         /** Format: date */
                         startsOn: string;
                         /** Format: date */
                         endsOn: string;
+                        /**
+                         * @default null
+                         * @enum {string|null}
+                         */
+                        scheduleMode?: "replace" | "overlap" | null;
+                        /** @default null */
+                        lateAfter?: string | null;
+                        /** @default null */
+                        departureFrom?: string | null;
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        examTypeId?: string | null;
                     };
                 };
             };
@@ -70129,16 +71191,23 @@ export interface paths {
                             /** @enum {string} */
                             type: "holiday" | "break" | "exam" | "activity";
                             /** @enum {string} */
-                            scope: "school" | "class" | "program";
+                            scope: "school" | "class" | "program" | "level";
                             /** Format: uuid */
                             classId: string | null;
                             /** Format: uuid */
                             programId: string | null;
+                            level: string | null;
                             title: string;
                             /** Format: date */
                             startsOn: string;
                             /** Format: date */
                             endsOn: string;
+                            /** @enum {string|null} */
+                            scheduleMode: "replace" | "overlap" | null;
+                            lateAfter: string | null;
+                            departureFrom: string | null;
+                            /** Format: uuid */
+                            examTypeId: string | null;
                         };
                     };
                 };

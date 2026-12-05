@@ -57,6 +57,8 @@ const PRIMARY: Record<string, string> = {
   '/exams/bank': 'GET /v1/exam/questions',
   '/exams/types': 'POST /v1/exam/types',
   '/exams/rooms': 'GET /v1/exam/rooms',
+  '/exams/proctors': 'GET /v1/exam/periods',
+  '/exams/proctors/mine': 'GET /v1/exam/proctors/mine',
   '/finance': 'POST /v1/finance/payments',
   '/finance/invoices': 'GET /v1/finance/invoices',
   '/finance/reports': 'GET /v1/finance/reports/arrears',

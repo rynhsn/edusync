@@ -287,10 +287,10 @@ describe('mengerjakan ujian', () => {
     // Kunci jawaban dan pedoman tidak boleh bocor ke siswa.
     expect(JSON.stringify(s)).not.toMatch(/"answer"\s*:\s*"[A-C]"/);
     for (const q of s.questions) expect(q).not.toHaveProperty('answer');
-    // Batas akhir = akhir jendela (mulai -10 menit + 60), bukan sekarang + 60.
+    // Hitung mundur penuh sejak siswa mulai (sekarang + 60), walau jadwal sudah berjalan 10 menit.
     const left = (new Date(s.deadlineAt).getTime() - new Date(s.serverNow).getTime()) / 60_000;
-    expect(left).toBeGreaterThan(48);
-    expect(left).toBeLessThan(51.5);
+    expect(left).toBeGreaterThan(59);
+    expect(left).toBeLessThanOrEqual(60);
 
     const again = (await call('POST', `/v1/portal/exams/${ex.id}/start`, studentCookie)).json();
     expect(again.deadlineAt).toBe(s.deadlineAt);

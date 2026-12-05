@@ -24,6 +24,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { closureOn, reportClassScope } from '../attendance-lib';
+import { examDay } from '../exam-period-lib';
 import { isOnDuty, weekdayOf } from '../gate';
 import { errorSchema, forbidden, HttpError } from '../http-error';
 import { requireModule, requirePermission, type TenantContext } from '../identity/guards';
@@ -321,7 +322,7 @@ export async function attendanceReportRoutes(instance: FastifyInstance) {
           'yang absensi per jamnya belum lengkap (`filled` kurang dari `total`), untuk dipantau guru piket. ' +
           'Pengurus (`attendance:configure`), kepala sekolah, kurikulum, dan guru piket hari itu melihat semua kelas; ' +
           'guru lain hanya jam miliknya. Hari libur/jeda dan hari Minggu menghasilkan daftar kosong. Untuk mapel pilihan, `total` hanya ' +
-          'murid pengambil mapel itu (jam tanpa pengambil tidak pernah masuk daftar); `lane` dan `combinedKey` muncul hanya bila dipakai.',
+          'murid pengambil mapel itu (jam tanpa pengambil tidak pernah masuk daftar); jam yang digantikan ujian pada masa ujian tidak masuk daftar; `lane` dan `combinedKey` muncul hanya bila dipakai.',
         headers: schoolHeader,
         querystring: z.object({ date: dateField }),
         response: {
@@ -393,7 +394,11 @@ export async function attendanceReportRoutes(instance: FastifyInstance) {
           .innerJoin(lessonPeriod, eq(lessonPeriod.id, scheduleEntry.periodId))
           .where(and(eq(scheduleEntry.weekday, weekday), scheduleAppliesOn(date)))
           .orderBy(asc(lessonPeriod.number), asc(classRoom.name));
-        const visible = scope ? rows.filter((r) => r.teacherId === mine?.id) : rows;
+        // Jam yang digantikan ujian tidak dihitung belum terisi.
+        const day = await examDay(tx, date);
+        const visible = (scope ? rows.filter((r) => r.teacherId === mine?.id) : rows).filter((r) =>
+          day.keeps(r),
+        );
         if (visible.length === 0) return { ...base, lessons: [] };
 
         const filled = await tx

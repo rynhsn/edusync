@@ -33,6 +33,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { closureOn } from '../attendance-lib';
+import { examDay } from '../exam-period-lib';
 import { jakarta, weekdayOf } from '../gate';
 import { requireModule, requirePermission, requireTenant, type TenantContext } from '../identity/guards';
 import { lessonTakerCounts } from '../lesson-roster-lib';
@@ -132,13 +133,16 @@ const laterOf = (a: Date, b: Date) => (a.getTime() >= b.getTime() ? a : b);
  * Mapel pilihan: sel tanpa satu pun murid pengambil tidak pernah bisa terisi, jadi tidak dihitung.
  */
 async function unfilledCells(tx: Tx, date: string, time: string) {
-  const cells = await tx
+  const day = await examDay(tx, date);
+  const all = await tx
     .select({
       id: scheduleEntry.id,
       classId: scheduleEntry.classId,
       subjectId: scheduleEntry.subjectId,
       semesterId: scheduleEntry.semesterId,
       academicYearId: scheduleEntry.academicYearId,
+      startsAt: lessonPeriod.startsAt,
+      endsAt: lessonPeriod.endsAt,
     })
     .from(scheduleEntry)
     .innerJoin(
@@ -154,6 +158,8 @@ async function unfilledCells(tx: Tx, date: string, time: string) {
         sql`not exists (select 1 from lesson_attendance la where la.schedule_entry_id = ${scheduleEntry.id} and la.date = ${date}::date)`,
       ),
     );
+  // Jam yang digantikan ujian tidak pernah diabsen, jadi tidak dihitung "belum diabsen".
+  const cells = all.filter((c) => day.keeps(c));
   if (cells.length === 0) return cells;
   const [marked] = await tx
     .select({ id: classSubjectParticipation.id })
@@ -258,9 +264,11 @@ export async function liveRoutes(instance: FastifyInstance) {
                 .from(lessonPeriod)
             : [];
           const state = periodState(periods, time);
-          const running = teaching
+          const day = teaching ? await examDay(tx, date) : null;
+          const runningAll = teaching
             ? await tx
                 .select({
+                  classId: scheduleEntry.classId,
                   className: classRoom.name,
                   subjectName: subject.name,
                   periodNumber: lessonPeriod.number,
@@ -284,8 +292,11 @@ export async function liveRoutes(instance: FastifyInstance) {
                   ),
                 )
                 .orderBy(asc(lessonPeriod.number), asc(classRoom.name))
-                .limit(MAX_RUNNING)
             : [];
+          const running = runningAll
+            .filter((r) => day?.keeps(r) ?? true)
+            .slice(0, MAX_RUNNING)
+            .map(({ classId: _c, ...r }) => r);
           const unfilledCount = teaching ? (await unfilledCells(tx, date, time)).length : 0;
           lessons = {
             running,
@@ -421,12 +432,15 @@ export async function liveRoutes(instance: FastifyInstance) {
           .groupBy(enrollment.classId);
         const countOf = new Map(counts.map((c) => [c.classId, c]));
 
-        const running = teaching
+        const day = teaching ? await examDay(tx, date) : null;
+        const runningAll = teaching
           ? await tx
               .select({
                 classId: scheduleEntry.classId,
                 subjectName: subject.name,
                 periodNumber: lessonPeriod.number,
+                startsAt: lessonPeriod.startsAt,
+                endsAt: lessonPeriod.endsAt,
               })
               .from(scheduleEntry)
               .innerJoin(
@@ -445,6 +459,7 @@ export async function liveRoutes(instance: FastifyInstance) {
               )
               .orderBy(asc(subject.name))
           : [];
+        const running = runningAll.filter((r) => day?.keeps(r) ?? true);
         const lessonOf = new Map<string, { subjectName: string; periodNumber: number }>();
         for (const r of running) if (!lessonOf.has(r.classId)) lessonOf.set(r.classId, r);
 

@@ -45,6 +45,7 @@ import { documentTemplateRoutes } from './routes/document-templates';
 import { examBankRoutes } from './routes/exam-bank';
 import { examParticipantNumberRoutes } from './routes/exam-participant-numbers';
 import { portalExamsRoutes } from './routes/exam-portal';
+import { examProctorRoutes } from './routes/exam-proctors';
 import { examRoomRoutes } from './routes/exam-rooms';
 import { examScoreRoutes } from './routes/exam-scores';
 import { examRoutes } from './routes/exams';
@@ -353,6 +354,7 @@ export async function buildApp(env: Env, deps: { dns?: DomainDns } = {}) {
   await app.register(schoolIdentityRoutes);
   await app.register(examBankRoutes);
   await app.register(examRoomRoutes);
+  await app.register(examProctorRoutes);
   await app.register(examParticipantNumberRoutes);
   await app.register(documentTemplateRoutes);
   await app.register(examRoutes);

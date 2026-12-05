@@ -15,6 +15,7 @@ import {
   teacher,
 } from '@edusync/db';
 import { closureOn } from './attendance-lib';
+import { examPeriodsOn, gateTimesFor } from './exam-period-lib';
 import { isOnDuty, jakarta, type Policy } from './gate';
 import { HttpError } from './http-error';
 import type { TenantContext } from './identity/guards';
@@ -179,6 +180,8 @@ export async function applyManual(
     );
   }
   const tz = currentTimezone();
+  // Satu query untuk semua murid; jam masa ujian per murid hanya dicari bila ada masa ujian yang mengubah jam gerbang.
+  const examGate = (await examPeriodsOn(tx, date)).some((p) => p.lateAfter || p.departureFrom);
   const unique = new Map<string, ManualInput['entries'][number]>();
   for (const e of input.entries) if (!unique.has(e.studentId)) unique.set(e.studentId, e);
   const ids = [...unique.keys()];
@@ -239,7 +242,11 @@ export async function applyManual(
         done('invalid_time');
         continue;
       }
-      const late = entry.status ? entry.status === 'late' : localParts(at, tz).time > policy.lateAfter;
+      const lateAfter =
+        entry.status || !examGate
+          ? policy.lateAfter
+          : (await gateTimesFor(tx, studentId, date, policy)).lateAfter;
+      const late = entry.status ? entry.status === 'late' : localParts(at, tz).time > lateAfter;
       const status = late ? 'late' : 'present';
       await tx.insert(tapEvent).values({
         schoolId: ctx.schoolId,

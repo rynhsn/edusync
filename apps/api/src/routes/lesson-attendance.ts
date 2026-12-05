@@ -20,6 +20,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { closureOn, todayInJakarta } from '../attendance-lib';
+import { assertNotReplaced, examDay } from '../exam-period-lib';
 import { isOnDuty, jakarta, weekdayOf } from '../gate';
 import { errorSchema, HttpError } from '../http-error';
 import { requireModule, requirePermission, type TenantContext } from '../identity/guards';
@@ -103,8 +104,21 @@ export async function combinedCells(tx: Tx, combinedKey: string, date: string) {
     .orderBy(asc(classRoom.name));
   if (rows.length === 0) throw new HttpError(404, 'not_found', 'Pertemuan gabungan tidak ditemukan.');
   const day = weekdayOf(date);
+  const exams = await examDay(tx, date);
   const cells: CombinedCell[] = [];
-  for (const r of rows) if (r.weekday === day && (await entryAppliesOn(tx, r, date))) cells.push(r);
+  let replaced = 0;
+  for (const r of rows) {
+    if (r.weekday !== day || !(await entryAppliesOn(tx, r, date))) continue;
+    if (exams.keeps(r)) cells.push(r);
+    else replaced++;
+  }
+  if (replaced && cells.length === 0) {
+    throw new HttpError(
+      409,
+      'replaced_by_exam',
+      'Pertemuan gabungan ini digantikan jadwal ujian pada tanggal itu.',
+    );
+  }
   const head = cells[0];
   if (!head)
     throw new HttpError(400, 'invalid_date', 'Tanggal itu bukan hari jadwal pertemuan gabungan ini.');
@@ -149,7 +163,9 @@ export async function lessonAttendanceRoutes(instance: FastifyInstance) {
           'murid yang sudah diabsen. Guru biasa melihat jam miliknya; pengurus dan guru piket (hari ini) melihat semua ' +
           'sehingga bisa menggantikan. `mine` menandai jam milik pengguna. Untuk mapel yang berpenanda pilihan di rombelnya, `total` ' +
           'hanya menghitung murid yang mengambil mapel itu. `lane` (jalur paralel, hanya bila > 0) dan `combinedKey` (pertemuan gabungan) ' +
-          'hanya muncul pada sel yang memakainya.',
+          'hanya muncul pada sel yang memakainya. Pada masa ujian ber-`scheduleMode`, sel yang digantikan ujian disembunyikan ' +
+          'dan `examDay` memuat masa ujian serta jadwal ujian hari itu (`exams` dengan `classNames`: semua bagi yang bisa menggantikan, selain itu hanya ' +
+          'kelas jam miliknya); `examDay` null bila tidak ada masa ujian pada tanggal itu.',
         headers: schoolHeader,
         querystring: z.object({ date: dateField }),
         response: {
@@ -157,6 +173,30 @@ export async function lessonAttendanceRoutes(instance: FastifyInstance) {
             date: z.string(),
             closed: z.object({ type: z.enum(['holiday', 'break']), title: z.string() }).nullable(),
             canCover: z.boolean(),
+            examDay: z
+              .object({
+                periods: z.array(
+                  z.object({
+                    id: z.uuid(),
+                    title: z.string(),
+                    scheduleMode: z.enum(['replace', 'overlap']).nullable(),
+                  }),
+                ),
+                exams: z.array(
+                  z.object({
+                    examId: z.uuid(),
+                    title: z.string(),
+                    subjectName: z.string(),
+                    label: z.string().nullable(),
+                    mode: z.enum(['cbt', 'paper', 'both']),
+                    classIds: z.array(z.uuid()),
+                    classNames: z.array(z.string()),
+                    startsAt: z.string(),
+                    endsAt: z.string(),
+                  }),
+                ),
+              })
+              .nullable(),
             lessons: z.array(
               z.object({
                 id: z.uuid(),
@@ -223,7 +263,9 @@ export async function lessonAttendanceRoutes(instance: FastifyInstance) {
                 .innerJoin(lessonPeriod, eq(lessonPeriod.id, scheduleEntry.periodId))
                 .where(and(eq(scheduleEntry.weekday, weekday), scheduleAppliesOn(date)))
                 .orderBy(asc(lessonPeriod.number), asc(classRoom.name));
-        const visible = canCover ? rows : rows.filter((r) => r.teacherId === mine?.id);
+        const day = await examDay(tx, date);
+        const kept = rows.filter((r) => day.keeps(r));
+        const visible = canCover ? kept : kept.filter((r) => r.teacherId === mine?.id);
         const ids = visible.map((r) => r.id);
         const filled = ids.length
           ? await tx
@@ -233,6 +275,18 @@ export async function lessonAttendanceRoutes(instance: FastifyInstance) {
               .groupBy(lessonAttendance.scheduleEntryId)
           : [];
         const classIds = [...new Set(visible.map((r) => r.classId))];
+        // Guru biasa melihat ujian kelas jamnya, termasuk jam yang digantikan (sehingga kelasnya tidak lenyap dari layar).
+        const myClassIds = new Set(rows.filter((r) => r.teacherId === mine?.id).map((r) => r.classId));
+        const shownExams = canCover
+          ? day.exams
+          : day.exams.filter((e) => e.classIds.some((c) => myClassIds.has(c)));
+        const examClassIds = [...new Set(shownExams.flatMap((e) => e.classIds))];
+        const examClasses = examClassIds.length
+          ? await tx
+              .select({ id: classRoom.id, name: classRoom.name })
+              .from(classRoom)
+              .where(inArray(classRoom.id, examClassIds))
+          : [];
         const totals = classIds.length
           ? await tx
               .select({ id: enrollment.classId, n: count() })
@@ -246,6 +300,18 @@ export async function lessonAttendanceRoutes(instance: FastifyInstance) {
           date,
           closed: closed as { type: 'holiday' | 'break'; title: string } | null,
           canCover,
+          examDay: day.periods.length
+            ? {
+                periods: day.periods.map((p) => ({ id: p.id, title: p.title, scheduleMode: p.scheduleMode })),
+                exams: shownExams.map((e) => ({
+                  ...e,
+                  classNames: examClasses
+                    .filter((c) => e.classIds.includes(c.id))
+                    .map((c) => c.name)
+                    .sort(),
+                })),
+              }
+            : null,
           lessons: visible.map(
             ({ teacherId, subjectId: _s, semesterId: _m, academicYearId: _y, lane, combinedKey, ...r }) => ({
               ...r,
@@ -340,7 +406,7 @@ export async function lessonAttendanceRoutes(instance: FastifyInstance) {
           '(menggantikan, ditandai `substitute`), atau `attendance:configure`; selain itu 403 `not_your_lesson`. ' +
           'Tanggal harus hari yang sama dengan hari jadwal dan, untuk sel khusus semester, jatuh di dalam semester itu ' +
           '(400 `invalid_date`), tidak boleh belum tiba (409 ' +
-          '`future_date`) atau libur/jeda (409 `school_closed`).',
+          '`future_date`), libur/jeda (409 `school_closed`), atau jam yang digantikan jadwal ujian pada masa ujian (409 `replaced_by_exam`).',
         headers: schoolHeader,
         body: z.object({
           scheduleEntryId: z.uuid(),
@@ -389,6 +455,7 @@ export async function lessonAttendanceRoutes(instance: FastifyInstance) {
         }
         const closed = await closureOn(tx, date);
         if (closed) throw new HttpError(409, 'school_closed', `Tanggal itu ${closed.title}.`);
+        await assertNotReplaced(tx, entry, date);
         const { rows } = await lessonRosterOf(tx, entry, date);
         const allowed = new Set(rows.map((r) => r.id));
         if (records.some((r) => !allowed.has(r.studentId))) {
@@ -491,6 +558,7 @@ export async function lessonAttendanceRoutes(instance: FastifyInstance) {
           }),
           400: errorSchema,
           404: errorSchema,
+          409: errorSchema,
           ...guarded,
         },
       },

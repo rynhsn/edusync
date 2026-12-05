@@ -1689,15 +1689,30 @@ export const calendarEvent = pgTable(
       .notNull()
       .references(() => academicYear.id),
     type: text('type', { enum: ['holiday', 'break', 'exam', 'activity'] }).notNull(),
-    /** Cakupan: seluruh sekolah, satu kelas, atau satu jurusan. Hanya cakupan sekolah yang mengurangi hari efektif. */
-    scope: text('scope', { enum: ['school', 'class', 'program'] })
+    /**
+     * Cakupan: seluruh sekolah, satu kelas, satu jurusan, atau satu tingkat (`level`, mis. "X"). Hanya cakupan sekolah yang
+     * mengurangi hari efektif. CHECK kecocokan cakupan dan kolomnya di SQL tangan 0135.
+     */
+    scope: text('scope', { enum: ['school', 'class', 'program', 'level'] })
       .notNull()
       .default('school'),
     classId: uuid('class_id').references(() => classRoom.id),
     programId: uuid('program_id').references(() => program.id),
+    /** Tingkat kelas (`class_room.level`) untuk cakupan `level`. */
+    level: text('level'),
     title: text('title').notNull(),
     startsOn: date('starts_on').notNull(),
     endsOn: date('ends_on').notNull(),
+    /**
+     * Masa ujian (hanya tipe `exam`; CHECK di 0135). Kosong = penanda saja. `replace`: seluruh jam pelajaran kelas tercakup
+     * diganti jadwal ujian; `overlap`: hanya jam pelajaran yang beririsan dengan ujian kelas itu pada tanggal itu.
+     */
+    scheduleMode: text('schedule_mode', { enum: ['replace', 'overlap'] }),
+    /** Jam absensi gerbang khusus masa ujian (HH:MM); kosong = ikut kebijakan sekolah. */
+    lateAfter: text('late_after'),
+    departureFrom: text('departure_from'),
+    /** Jenis ujian masa ini (dipakai ruang dan pengawas). */
+    examTypeId: uuid('exam_type_id').references(() => examType.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => [index('calendar_event_year_idx').on(t.academicYearId, t.startsOn)],
@@ -3954,6 +3969,33 @@ export const examRoomAssignment = pgTable(
   (t) => [
     unique('exam_room_assignment_student_uq').on(t.semesterId, t.examTypeId, t.studentId),
     index('exam_room_assignment_room_idx').on(t.schoolId, t.roomId),
+  ],
+);
+
+/**
+ * Pengawas ujian: satu guru mengawasi satu ruang (atau satu kelas bila sekolah tidak memakai ruang) pada satu sesi (tanggal + jam)
+ * masa ujian (`calendar_event` tipe `exam`). FK komposit (CASCADE), CHECK tempat/jam, dan indeks unik ber-COALESCE di SQL tangan 0135.
+ */
+export const examProctor = pgTable(
+  'exam_proctor',
+  {
+    id: id(),
+    schoolId: uuid('school_id')
+      .notNull()
+      .references(() => school.id),
+    eventId: uuid('event_id').notNull(),
+    roomId: uuid('room_id'),
+    classId: uuid('class_id'),
+    date: date('date').notNull(),
+    startsAt: text('starts_at').notNull(),
+    endsAt: text('ends_at').notNull(),
+    teacherId: uuid('teacher_id').notNull(),
+    createdBy: text('created_by'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('exam_proctor_teacher_idx').on(t.schoolId, t.teacherId, t.date),
+    index('exam_proctor_event_idx').on(t.schoolId, t.eventId, t.date),
   ],
 );
 

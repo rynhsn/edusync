@@ -17,6 +17,7 @@ import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { nowHm as schoolNowHm, todayIso } from '@/lib/school-time';
 import { cn } from '@/lib/utils';
+import { MyProctorDutiesCard } from '../exams/proctors/my-duties-card';
 import { JournalSection } from './journal-section';
 
 const STATUSES = ['present', 'excused', 'sick', 'absent'] as const;
@@ -408,6 +409,35 @@ export function LessonsView() {
           <AlertDescription>{t('closedToday', { title: lessons.data.closed.title })}</AlertDescription>
         </Alert>
       )}
+
+      {lessons.data?.examDay && !open && !openCombined && (
+        <Alert className={ENTER}>
+          <AlertDescription className="grid gap-2">
+            <p className="font-medium">
+              {t('examDayTitle', { names: lessons.data.examDay.periods.map((p) => p.title).join(', ') })}
+            </p>
+            {lessons.data.examDay.periods.some((p) => p.scheduleMode) && (
+              <p className="text-xs">{t('examDayHint')}</p>
+            )}
+            {lessons.data.examDay.exams.length > 0 && <p className="text-xs">{t('examDayToday')}</p>}
+            {lessons.data.examDay.exams.length > 0 && (
+              <ul className="grid gap-1 text-sm">
+                {lessons.data.examDay.exams.map((e) => (
+                  <li key={e.examId} className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="tabular-nums">
+                      {e.startsAt}–{e.endsAt}
+                    </span>
+                    <span className="font-medium">{e.label ?? e.subjectName}</span>
+                    <span className="text-muted-foreground text-xs">{e.classNames.join(', ')}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {!open && !openCombined && <MyProctorDutiesCard />}
 
       {lessons.data && items.length > 0 && !open && !openCombined && (
         <StatGrid className={ENTER}>

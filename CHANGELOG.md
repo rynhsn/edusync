@@ -7,6 +7,22 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.14.0] - 2026-12-05
+
+### Ditambahkan
+
+- **Masa ujian**: acara kalender bertipe Ujian dapat mengatur jadwal pelajaran selama masa ujian (tetap, hanya jam yang
+  bentrok dengan ujian, atau ganti seluruhnya), cakupan per tingkat, jenis ujian, serta jam terlambat dan pulang gerbang
+  khusus. Jam pelajaran yang digantikan disembunyikan dari absensi per jam, jurnal, pemantauan, dan rekap; halaman absensi
+  per jam menampilkan jadwal ujian hari itu.
+- **Pengawas ujian**: penugasan pengawas per ruang (atau per kelas) per sesi dengan cek bentrok, halaman Tugas mengawas
+  untuk guru, dan kehadiran ruang oleh pengawas. Endpoint baru `/v1/exam/periods`, `/v1/exam/proctors`.
+
+### Diubah
+
+- **Waktu ujian CBT dihitung sejak siswa mulai**: durasi penuh berlaku dari saat siswa menekan Mulai; jadwal ujian hanya
+  membatasi kapan ujian boleh dimulai.
+
 ## [0.13.0] - 2026-12-02
 
 ### Diubah

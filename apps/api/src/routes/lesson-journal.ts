@@ -21,6 +21,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { closureOn, todayInJakarta } from '../attendance-lib';
+import { assertNotReplaced } from '../exam-period-lib';
 import { weekdayOf } from '../gate';
 import { errorSchema, HttpError } from '../http-error';
 import { requireModule, requirePermission, type TenantContext } from '../identity/guards';
@@ -91,6 +92,7 @@ async function resolve(
     if (!(await entryAppliesOn(tx, entry, date))) {
       throw new HttpError(400, 'invalid_date', 'Jadwal pelajaran ini tidak berlaku pada tanggal itu.');
     }
+    await assertNotReplaced(tx, entry, date);
   }
   return { cells: [entry], head: entry, combinedKey: undefined };
 }

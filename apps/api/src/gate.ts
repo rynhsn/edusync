@@ -17,6 +17,7 @@ import {
   teacher,
 } from '@edusync/db';
 import { closureOn } from './attendance-lib';
+import { gateTimesFor } from './exam-period-lib';
 import { HttpError } from './http-error';
 import type { TenantContext } from './identity/guards';
 
@@ -66,7 +67,7 @@ export interface TapInput {
  * rentang debounce diabaikan, tap masuk kedua pada hari yang sama tidak mengubah jam masuk, dan clientId yang sama
  * (kirim ulang dari perangkat offline) tidak dicatat dua kali. Hasilnya langsung memperbarui absensi harian.
  */
-export async function recordTap(tx: Tx, ctx: { schoolId: string }, input: TapInput, policy: Policy) {
+export async function recordTap(tx: Tx, ctx: { schoolId: string }, input: TapInput, basePolicy: Policy) {
   const { date, time } = jakarta(input.at);
   const closed = await closureOn(tx, date);
   if (closed) throw new HttpError(409, 'school_closed', `Tanggal itu ${closed.title}.`);
@@ -86,6 +87,8 @@ export async function recordTap(tx: Tx, ctx: { schoolId: string }, input: TapInp
     .where(eq(enrollment.studentId, stu.id))
     .orderBy(desc(enrollment.createdAt))
     .limit(1);
+  // Masa ujian bisa mengganti jam terlambat/pulang untuk kelas murid ini pada tanggal itu.
+  const policy = { ...basePolicy, ...(await gateTimesFor(tx, stu.id, date, basePolicy)) };
   const info = { id: stu.id, name: stu.name, className: cls?.name ?? null };
   const direction: 'in' | 'out' = time < policy.departureFrom ? 'in' : 'out';
   const done = (result: TapResult, late = false) => ({

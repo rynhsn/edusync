@@ -258,7 +258,8 @@ export async function portalExamsRoutes(instance: FastifyInstance) {
         summary: 'Mulai (atau lanjutkan) ujian',
         description:
           'Izin: `portal:read` (akun murid); modul `exams`. Hanya saat `state` = `open`/`in_progress`. Waktu dihitung ' +
-          'server: batas akhir = yang lebih awal antara mulai + durasi dan akhir jendela ujian. Memanggil lagi ' +
+          'server: batas akhir = saat siswa mulai + durasi penuh; jadwal (jam mulai sampai jam mulai + durasi) hanya membatasi kapan ' +
+          'ujian boleh dimulai. Memanggil lagi ' +
           'melanjutkan percobaan yang sama (tidak mengulang waktu). Sudah dikumpulkan: 409 `already_submitted`; ' +
           'belum waktunya/lewat: 409 `not_open`. Soal dikirim tanpa kunci jawaban.',
         headers: schoolHeader,
@@ -282,9 +283,8 @@ export async function portalExamsRoutes(instance: FastifyInstance) {
           // Jawaban yang dimasukkan guru dari kertas tidak boleh terbawa ke percobaan CBT siswa.
           if (at) await tx.delete(examAnswer).where(eq(examAnswer.attemptId, at.id));
           const startedAt = new Date(now);
-          const deadlineAt = new Date(
-            Math.min(now + (found.e.durationMinutes as number) * 60_000, win.end.getTime()),
-          );
+          // Hitung mundur penuh sejak siswa mulai; jadwal hanya membatasi kapan boleh mulai.
+          const deadlineAt = new Date(now + (found.e.durationMinutes as number) * 60_000);
           [at] = await tx
             .insert(examAttempt)
             .values({

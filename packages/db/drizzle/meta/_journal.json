@@ -946,6 +946,13 @@
       "when": 1799976600000,
       "tag": "0134_whatsapp_in_bundles",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1800063000000,
+      "tag": "0135_exam_period",
+      "breakpoints": true
     }
   ]
 }

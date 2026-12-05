@@ -300,6 +300,20 @@ export const NAV_GROUPS = [
         module: 'exams',
       },
       {
+        href: '/exams/proctors/mine',
+        labelKey: 'myProctorDuties',
+        icon: UserCheck,
+        permission: 'exam:read',
+        module: 'exams',
+      },
+      {
+        href: '/exams/proctors',
+        labelKey: 'examProctors',
+        icon: UserCheck,
+        permission: 'exam:manage',
+        module: 'exams',
+      },
+      {
         href: '/exams/paper',
         labelKey: 'examPaper',
         icon: FileText,
