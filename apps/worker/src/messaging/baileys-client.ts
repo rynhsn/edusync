@@ -211,6 +211,9 @@ export async function createBaileysClient(
     warn() {},
     error() {},
   };
+  // Versi protokol bawaan Baileys cepat usang dan ditolak WhatsApp (405 Connection Failure, QR tak pernah muncul);
+  // ambil versi WhatsApp Web terbaru (gagal = Baileys mengembalikan versi bawaannya).
+  const { version } = await baileys.fetchLatestBaileysVersion();
   return new BaileysClient({
     ...(log ? { log } : {}),
     loadAuth: () => useDbAuthState(db, schoolId, secret),
@@ -219,6 +222,7 @@ export async function createBaileysClient(
       return baileys.default({
         auth: { creds: state.creds, keys: baileys.makeCacheableSignalKeyStore(state.keys, silent) },
         logger: silent,
+        version,
         browser: baileys.Browsers.appropriate('Edusync'),
         syncFullHistory: false,
         shouldSyncHistoryMessage: () => false,
