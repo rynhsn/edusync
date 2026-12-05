@@ -13,6 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { TimeField } from '@/components/ui/time-field';
 import { api, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
@@ -450,6 +451,10 @@ export function SettingsPanel() {
     queryKey: key,
     queryFn: async () => unwrap(await api.GET('/v1/messaging/templates', { params: header })),
   });
+  const [tplTab, setTplTab] = useState('');
+  const activeKey = templates.data?.some((x) => x.eventKey === tplTab)
+    ? tplTab
+    : (templates.data?.[0]?.eventKey ?? '');
 
   return (
     <div className="grid gap-6">
@@ -460,14 +465,28 @@ export function SettingsPanel() {
         <p className="text-muted-foreground max-w-2xl text-sm">{t('templatesHint')}</p>
       </div>
       {templates.isPending && <Skeleton className="h-48 w-full" />}
-      {templates.data?.map((tpl) => (
-        <TemplateCard
-          // Remount saat data server berubah agar isian lokal mengikuti hasil simpan/kembalikan.
-          key={`${tpl.eventKey}:${tpl.body}:${tpl.enabled}`}
-          tpl={tpl}
-          canManage={canManage}
-          onChanged={() => queryClient.invalidateQueries({ queryKey: key })}
+      {templates.data && templates.data.length > 0 && (
+        <Tabs
+          idPrefix="msg-tpl"
+          label={t('templateTabsLabel')}
+          value={activeKey}
+          onValueChange={setTplTab}
+          tabs={templates.data.map((tpl) => ({
+            id: tpl.eventKey,
+            label: t(`event.${tpl.eventKey}` as 'event.arrival'),
+          }))}
         />
+      )}
+      {templates.data?.map((tpl) => (
+        <TabPanel key={tpl.eventKey} id={tpl.eventKey} value={activeKey} idPrefix="msg-tpl">
+          <TemplateCard
+            // Remount saat data server berubah agar isian lokal mengikuti hasil simpan/kembalikan.
+            key={`${tpl.eventKey}:${tpl.body}:${tpl.enabled}`}
+            tpl={tpl}
+            canManage={canManage}
+            onChanged={() => queryClient.invalidateQueries({ queryKey: key })}
+          />
+        </TabPanel>
       ))}
     </div>
   );

@@ -405,6 +405,19 @@ export const entitlement = pgTable(
   (t) => [primaryKey({ columns: [t.schoolId, t.moduleKey] })],
 );
 
+/** Modul berbayar yang dimatikan sekolah sendiri (baris = mati). RLS entitlement menyembunyikannya dari peran aplikasi. */
+export const schoolModuleOff = pgTable(
+  'school_module_off',
+  {
+    schoolId: uuid('school_id')
+      .notNull()
+      .references(() => school.id),
+    moduleKey: text('module_key').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.schoolId, t.moduleKey] })],
+);
+
 /**
  * Kupon langganan platform. Hanya ditulis/dibaca peran platform. `code` selalu huruf besar (unik tanpa peduli
  * huruf besar/kecil). `usedCount` dinaikkan atomik di bawah kunci baris saat penebusan; CHECK menjaga kuota.

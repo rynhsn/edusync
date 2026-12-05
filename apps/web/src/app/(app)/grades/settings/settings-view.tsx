@@ -20,6 +20,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { EmptyPanel, IconTile, MODULE_TONE, TONES, ToneBadge } from '@/components/ui-kit';
 import { ApiError, api, schoolHeader, unwrap } from '@/lib/api';
 import {
@@ -777,6 +778,12 @@ function ComponentsCard() {
 /** Pengaturan penilaian: KKM, batas predikat, dan komponen nilai berbobot. */
 export function GradeSettingsView() {
   const t = useTranslations('grades');
+  const [tab, setTab] = useState('semester');
+  const panels = [
+    { id: 'semester', label: t('tabSemester'), body: <SemesterConfigCard /> },
+    { id: 'thresholds', label: t('tabThresholds'), body: <ThresholdsCard /> },
+    { id: 'components', label: t('tabComponents'), body: <ComponentsCard /> },
+  ];
   return (
     <PageBody>
       <PageHeader
@@ -786,9 +793,18 @@ export function GradeSettingsView() {
         description={t('settingsSubtitle')}
         actions={<BackLink href="/grades" />}
       />
-      <SemesterConfigCard />
-      <ThresholdsCard />
-      <ComponentsCard />
+      <Tabs
+        idPrefix="grade-set"
+        label={t('settingsTabsLabel')}
+        value={tab}
+        onValueChange={setTab}
+        tabs={panels}
+      />
+      {panels.map((p) => (
+        <TabPanel key={p.id} id={p.id} value={tab} idPrefix="grade-set" className="grid gap-6">
+          {p.body}
+        </TabPanel>
+      ))}
     </PageBody>
   );
 }

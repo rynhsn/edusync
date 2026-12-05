@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
 import { formatRupiah } from '@/lib/money';
 import type { PortalMe, PortalOverview } from '@/lib/portal-api';
+import { cn } from '@/lib/utils';
 import { AnnouncementsList } from './announcements-list';
 import { attendanceTone, type BadgeKey, childBadges, dayPart } from './logic';
 import { useOverview, usePortalMe } from './queries';
@@ -147,7 +148,7 @@ function ChildCard({ child }: { child: PortalMe['children'][number] }) {
       ) : overview.isError ? (
         <p className="text-muted-foreground text-sm">{t('overviewError')}</p>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
+        <div className={cn('grid gap-2', o?.tahfidz.available ? 'grid-cols-3' : 'grid-cols-2')}>
           <Stat
             icon={Coins}
             label={t('arrears')}
@@ -165,11 +166,9 @@ function ChildCard({ child }: { child: PortalMe['children'][number] }) {
                   : '–'
             }
           />
-          <Stat
-            icon={BookHeart}
-            label={t('tahfidz')}
-            value={o?.tahfidz.available ? t('ayahs', { count: o.tahfidz.ayahs }) : '–'}
-          />
+          {o?.tahfidz.available && (
+            <Stat icon={BookHeart} label={t('tahfidz')} value={t('ayahs', { count: o.tahfidz.ayahs })} />
+          )}
         </div>
       )}
 

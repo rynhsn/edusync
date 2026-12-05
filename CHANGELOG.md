@@ -7,6 +7,24 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.16.0] - 2026-12-05
+
+### Ditambahkan
+
+- **Sakelar modul sekolah**: tab Modul di Pengaturan Sekolah untuk mematikan atau menyalakan modul berbayar milik
+  sekolah. Modul yang dimatikan hilang dari menu, portal wali/siswa, rute API, dan halaman publik tanpa menghapus data
+  atau mengubah langganan. Rute baru `GET /v1/school/modules` dan `PUT /v1/school/modules/{key}` (izin `school:manage`);
+  migrasi 0137 menambah tabel `school_module_off`.
+- **Absensi datang & pulang**: opsi "Semua kelas" untuk pengurus absensi dan petugas piket, serta tampilan ponsel baru
+  (kartu per siswa, tombol besar, status jelas, pencarian menempel di atas).
+- **Tab** untuk template notifikasi WhatsApp (satu tab per jenis pesan), Pengaturan Keuangan, Pengaturan Nilai, dan
+  Pengaturan Sekolah agar tidak perlu menggulir panjang.
+- **Konfirmasi hapus paket** di katalog platform.
+
+### Diubah
+
+- Portal wali/siswa menyembunyikan tab dan ringkasan Tahfidz bila modul Tahfidz tidak aktif.
+
 ## [0.15.0] - 2026-12-05
 
 ### Ditambahkan

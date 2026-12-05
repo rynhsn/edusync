@@ -1,12 +1,16 @@
-import { DEFAULT_LEVELS, isValidTimezone, MAX_SEMESTERS } from '@edusync/contracts';
+import { DEFAULT_LEVELS, isCoreModule, isValidTimezone, MAX_SEMESTERS } from '@edusync/contracts';
 import {
   achievementCriteria,
   admissionPeriod,
+  and,
   asc,
+  catalogItem,
   classRoom,
   curriculumSubjectAllocation,
+  entitlement,
   eq,
   finFeePlan,
+  gt,
   invalidateSchoolTimezone,
   learningFlow,
   max,
@@ -15,6 +19,7 @@ import {
   school,
   schoolCurriculumVersion,
   schoolLevel,
+  schoolModuleOff,
   schoolSetting,
   type Tx,
   withTenant,
@@ -459,6 +464,114 @@ export async function schoolSettingsRoutes(instance: FastifyInstance) {
         await audit(tx, ctx, 'school.level_delete', 'school_level', lv.id, { code: lv.code });
       });
       return { ok: true as const };
+    },
+  );
+
+  const moduleSchema = z.object({
+    key: z.string().describe('Kunci modul, mis. tahfidz'),
+    name: z.string().describe('Nama modul dari katalog'),
+    enabled: z
+      .boolean()
+      .describe('false = dimatikan sekolah (menu, portal, dan API menganggap modul tidak aktif)'),
+  });
+
+  // Entitlement yang terlihat sudah tanpa modul yang dimatikan (RLS), jadi modul milik = terlihat + baris mati.
+  // shortcut: modul yang dimatikan lalu langganannya habis tetap terdaftar (sebagai mati) sampai dinyalakan lagi.
+  async function listModules(tx: Tx) {
+    const [on, off, names] = await Promise.all([
+      tx
+        .select({ key: entitlement.moduleKey })
+        .from(entitlement)
+        .where(gt(entitlement.validUntil, new Date())),
+      tx.select({ key: schoolModuleOff.moduleKey }).from(schoolModuleOff),
+      tx
+        .select({ key: catalogItem.key, name: catalogItem.name, sort: catalogItem.sort })
+        .from(catalogItem)
+        .where(eq(catalogItem.kind, 'module')),
+    ]);
+    const byKey = new Map(names.map((n) => [n.key, n]));
+    const rows = [
+      ...on.map((r) => ({ key: r.key, enabled: true })),
+      ...off.map((r) => ({ key: r.key, enabled: false })),
+    ].filter((r) => !isCoreModule(r.key));
+    return rows
+      .map((r) => ({ ...r, name: byKey.get(r.key)?.name ?? r.key, sort: byKey.get(r.key)?.sort ?? 999 }))
+      .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
+      .map(({ sort: _s, ...r }) => r);
+  }
+
+  app.get(
+    '/v1/school/modules',
+    {
+      onRequest: [requirePermission('school:manage')],
+      schema: {
+        tags,
+        summary: 'Modul berbayar milik sekolah beserta sakelarnya',
+        description:
+          'Izin: `school:manage`. Modul inti tidak ikut didaftar (selalu aktif). `enabled` false berarti sekolah ' +
+          'mematikan modul itu: menu, portal wali/siswa, rute API, dan halaman publik menganggapnya tidak aktif. ' +
+          'Langganan dan tagihan tidak berubah.',
+        headers: schoolHeader,
+        response: { 200: z.object({ items: z.array(moduleSchema) }), ...guarded },
+      },
+    },
+    async (request) => ({ items: await tenant(request, listModules) }),
+  );
+
+  app.put(
+    '/v1/school/modules/:key',
+    {
+      onRequest: [requirePermission('school:manage')],
+      schema: {
+        tags,
+        summary: 'Nyalakan atau matikan modul milik sekolah',
+        description:
+          'Izin: `school:manage`. Mematikan modul menyembunyikannya dari menu, portal, dan API tanpa menghapus data; ' +
+          'menyalakannya mengembalikan semuanya. Hanya modul berbayar yang dimiliki sekolah (404 bila tidak); modul ' +
+          'inti tidak bisa dimatikan (400 `core_module`).',
+        headers: schoolHeader,
+        params: z.object({ key: z.string().max(60) }),
+        body: z.object({ enabled: z.boolean() }),
+        response: {
+          200: z.object({ items: z.array(moduleSchema) }),
+          400: errorSchema,
+          404: errorSchema,
+          ...guarded,
+        },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const { key } = request.params;
+      if (isCoreModule(key)) throw new HttpError(400, 'core_module', 'Modul inti tidak bisa dimatikan.');
+      const items = await tenant(request, async (tx) => {
+        const current = (await listModules(tx)).find((m) => m.key === key);
+        if (!current) throw new HttpError(404, 'not_found', 'Modul tidak dimiliki sekolah ini.');
+        if (current.enabled !== request.body.enabled) {
+          if (request.body.enabled) {
+            await tx
+              .delete(schoolModuleOff)
+              .where(and(eq(schoolModuleOff.schoolId, ctx.schoolId), eq(schoolModuleOff.moduleKey, key)));
+          } else {
+            await tx
+              .insert(schoolModuleOff)
+              .values({ schoolId: ctx.schoolId, moduleKey: key })
+              .onConflictDoNothing();
+          }
+          await audit(
+            tx,
+            ctx,
+            request.body.enabled ? 'school.module_on' : 'school.module_off',
+            'school',
+            ctx.schoolId,
+            {
+              module: key,
+            },
+          );
+        }
+        return listModules(tx);
+      });
+      return { items };
     },
   );
 }

@@ -960,6 +960,13 @@
       "when": 1800149400000,
       "tag": "0136_wa_pairing_code",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1800235700000,
+      "tag": "0137_school_module_off",
+      "breakpoints": true
     }
   ]
 }

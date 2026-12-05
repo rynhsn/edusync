@@ -32,10 +32,13 @@ export function ChildView({ studentId }: { studentId: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const tabParam = params.get('tab');
-  const tab: TabKey = isTab(tabParam) ? tabParam : 'attendance';
   const me = usePortalMe();
   const overview = useOverview(studentId);
+  // Tab modul yang dinonaktifkan sekolah disembunyikan (selama belum diketahui, tetap tampil).
+  const sections = me.data?.sections ?? overview.data?.sections;
+  const tabs = TABS.filter((x) => x.key !== 'tahfidz' || sections?.tahfidz !== false);
+  const tabParam = params.get('tab');
+  const tab: TabKey = isTab(tabParam) && tabs.some((x) => x.key === tabParam) ? tabParam : 'attendance';
   const child = me.data?.children.find((c) => c.id === studentId) ?? overview.data?.child;
 
   const go = (key: TabKey) => router.replace(`${pathname}?tab=${key}`, { scroll: false });
@@ -87,7 +90,7 @@ export function ChildView({ studentId }: { studentId: string }) {
         aria-label={t('sections')}
         className="bg-muted hidden gap-1 overflow-x-auto rounded-2xl p-1 md:flex"
       >
-        {TABS.map(({ key, icon: Icon }) => (
+        {tabs.map(({ key, icon: Icon }) => (
           <button
             key={key}
             type="button"
@@ -129,8 +132,8 @@ export function ChildView({ studentId }: { studentId: string }) {
         className="bg-background/95 fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <ul className="mx-auto grid max-w-3xl grid-cols-6">
-          {TABS.map(({ key, icon: Icon }) => (
+        <ul className="mx-auto grid max-w-3xl auto-cols-fr grid-flow-col">
+          {tabs.map(({ key, icon: Icon }) => (
             <li key={key}>
               <button
                 type="button"

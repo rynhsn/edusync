@@ -39,6 +39,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { TimeField } from '@/components/ui/time-field';
 import { EmptyPanel, IconTile, TONES, type Tone, ToneBadge } from '@/components/ui-kit';
 import { api, schoolHeader, unwrap } from '@/lib/api';
@@ -61,6 +62,7 @@ import {
 } from '@/lib/report-v2';
 import { cn } from '@/lib/utils';
 import { IdentityPanel } from './identity-panel';
+import { ModulesPanel } from './modules-panel';
 import {
   GENERAL_ORDER,
   type GeneralField,
@@ -1030,12 +1032,23 @@ function LevelsPanel() {
 
 export function SchoolSettingsView() {
   const t = useTranslations('schoolSettings');
+  const canManage = useSchool().can('school:manage');
+  const [tab, setTab] = useState('identity');
+  const panels = [
+    { id: 'identity', label: t('tabIdentity'), body: <IdentityPanel /> },
+    { id: 'general', label: t('tabGeneral'), body: <GeneralSettings /> },
+    { id: 'levels', label: t('tabLevels'), body: <LevelsPanel /> },
+    ...(canManage ? [{ id: 'modules', label: t('tabModules'), body: <ModulesPanel /> }] : []),
+  ];
   return (
     <PageBody>
       <PageHeader icon={Settings2} tone="slate" title={t('title')} description={t('subtitle')} />
-      <IdentityPanel />
-      <GeneralSettings />
-      <LevelsPanel />
+      <Tabs idPrefix="school-set" label={t('tabsLabel')} value={tab} onValueChange={setTab} tabs={panels} />
+      {panels.map((p) => (
+        <TabPanel key={p.id} id={p.id} value={tab} idPrefix="school-set" className="grid gap-6">
+          {p.body}
+        </TabPanel>
+      ))}
     </PageBody>
   );
 }

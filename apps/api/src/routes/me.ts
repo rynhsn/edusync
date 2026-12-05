@@ -11,6 +11,7 @@ import {
   role,
   rolePermission,
   school,
+  schoolModuleOff,
 } from '@edusync/db';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -131,7 +132,16 @@ export async function meRoutes(instance: FastifyInstance) {
           .select({ schoolId: entitlement.schoolId, moduleKey: entitlement.moduleKey })
           .from(entitlement)
           .where(and(inArray(entitlement.schoolId, ids), gt(entitlement.validUntil, new Date())));
-        for (const a of active) bySchool.get(a.schoolId)?.modules.push(a.moduleKey);
+        // Koneksi platform melewati RLS, jadi modul yang dimatikan sekolah (school_module_off) disaring di sini.
+        const off = await request.server.platformDb
+          .select({ schoolId: schoolModuleOff.schoolId, moduleKey: schoolModuleOff.moduleKey })
+          .from(schoolModuleOff)
+          .where(inArray(schoolModuleOff.schoolId, ids));
+        const offKeys = new Set(off.map((o) => `${o.schoolId}:${o.moduleKey}`));
+        for (const a of active) {
+          if (!offKeys.has(`${a.schoolId}:${a.moduleKey}`))
+            bySchool.get(a.schoolId)?.modules.push(a.moduleKey);
+        }
       }
       // Modul inti selalu aktif (tidak bergantung pada entitlement).
       for (const entry of bySchool.values()) {

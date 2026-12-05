@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { EmptyPanel, MODULE_TONE, ToneBadge } from '@/components/ui-kit';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { withoutBlur } from '@/lib/area-rules';
@@ -78,6 +79,7 @@ export function FinanceSettingsView() {
   const manage = can('finance:manage');
   const { years, yearId, setYear } = useFinanceYear();
 
+  const [tab, setTab] = useState('fees');
   const [fee, setFee] = useState<FeeDraft>(EMPTY_FEE);
   const [plan, setPlan] = useState<PlanDraft>(EMPTY_PLAN);
   const [error, setError] = useState<string | null>(null);
@@ -408,210 +410,230 @@ export function FinanceSettingsView() {
 
       {manage && (
         <>
-          <SectionCard
-            icon={Tags}
-            tone="amber"
-            title={t('feeTypes')}
-            description={t('feeTypesHint')}
-            actions={
-              <FormDialog
-                trigger={
-                  <Button>
-                    <Plus className="size-4" /> {t('addFeeType')}
-                  </Button>
-                }
-                title={t('addFeeType')}
-                submitLabel={tm('add')}
-                size="wide"
-                validation={feeValidation}
-                error={error}
-                onOpenChange={() => {
-                  setFee(EMPTY_FEE);
-                  setError(null);
-                }}
-                onSubmit={() => saveFee.mutateAsync(fee)}
-              >
-                {feeFields}
-              </FormDialog>
-            }
-          >
-            {feeTypes.isPending && <ListSkeleton rows={3} />}
-            {feeTypes.isError && (
-              <Alert variant="destructive">
-                <AlertDescription>{te(errorKey(feeTypes.error))}</AlertDescription>
-              </Alert>
-            )}
-            {feeTypes.data?.length === 0 && (
-              <EmptyPanel icon={Tags} tone="amber" title={t('noFeeTypes')} body={t('noFeeTypesHint')} />
-            )}
-            {feeList.length > 0 && (
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {feeList.map((f) => (
-                  <li
-                    key={f.id}
-                    className={`bg-background flex items-start gap-3 rounded-xl border p-3 ${f.active ? '' : 'opacity-70'}`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{f.name}</p>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <ToneBadge tone="sky" dot={false}>
-                          {t(KIND_KEY[f.kind])}
-                        </ToneBadge>
-                        <ToneBadge tone={f.active ? 'emerald' : 'slate'}>
-                          {f.active ? t('active') : t('inactive')}
-                        </ToneBadge>
-                        <ToneBadge tone={f.scope === 'all' ? 'slate' : 'violet'} dot={false}>
-                          {t(
-                            f.scope === 'all'
-                              ? 'feeScopeAll'
-                              : f.scope === 'class'
-                                ? 'feeScopeClass'
-                                : 'feeScopeStudent',
-                          )}
-                        </ToneBadge>
-                      </div>
-                      {f.scope !== 'all' && f.targetCount > 0 && (
-                        <p className="text-muted-foreground mt-1.5 text-xs">
-                          {summarizeTargets(f.targetNames, f.targetCount).shown.join(', ')}
-                          {summarizeTargets(f.targetNames, f.targetCount).more > 0 &&
-                            ` ${t('feeScopeMore', { count: summarizeTargets(f.targetNames, f.targetCount).more })}`}
-                        </p>
-                      )}
-                    </div>
-                    <RowMenu
-                      label={t('rowActions')}
-                      items={[
-                        {
-                          key: 'edit',
-                          label: tm('edit'),
-                          icon: Pencil,
-                          onClick: () => editFee(f),
-                        },
-                        {
-                          key: 'delete',
-                          label: tm('delete'),
-                          icon: Trash2,
-                          destructive: true,
-                          onClick: () => setDeletingFee({ id: f.id, name: f.name }),
-                        },
-                      ]}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SectionCard>
-
-          <SectionCard
-            icon={Coins}
-            tone="emerald"
-            title={t('plans')}
-            description={t('plansHint')}
-            actions={
-              <>
-                <YearSelect className="sm:w-44" years={years} yearId={yearId} onChange={setYear} />
+          <Tabs
+            idPrefix="fin-set"
+            label={t('tabsLabel')}
+            value={tab}
+            onValueChange={setTab}
+            tabs={[
+              { id: 'fees', label: t('tabFees') },
+              { id: 'discounts', label: t('tabDiscounts') },
+              { id: 'billing', label: t('tabBilling') },
+              { id: 'payments', label: t('tabPayments') },
+            ]}
+          />
+          <TabPanel id="fees" value={tab} idPrefix="fin-set" className="grid gap-6">
+            <SectionCard
+              icon={Tags}
+              tone="amber"
+              title={t('feeTypes')}
+              description={t('feeTypesHint')}
+              actions={
                 <FormDialog
                   trigger={
-                    <Button disabled={feeList.length === 0 || !yearId}>
-                      <Plus className="size-4" /> {t('addPlan')}
+                    <Button>
+                      <Plus className="size-4" /> {t('addFeeType')}
                     </Button>
                   }
-                  title={t('addPlan')}
+                  title={t('addFeeType')}
                   submitLabel={tm('add')}
+                  size="wide"
+                  validation={feeValidation}
                   error={error}
-                  validation={planValidation}
                   onOpenChange={() => {
-                    setPlan(EMPTY_PLAN);
+                    setFee(EMPTY_FEE);
                     setError(null);
                   }}
-                  onSubmit={() => savePlan.mutateAsync(plan)}
+                  onSubmit={() => saveFee.mutateAsync(fee)}
                 >
-                  {planFields}
+                  {feeFields}
                 </FormDialog>
-              </>
-            }
-          >
-            {plans.isPending && <ListSkeleton rows={3} />}
-            {plans.isError && (
-              <Alert variant="destructive">
-                <AlertDescription>{te(errorKey(plans.error))}</AlertDescription>
-              </Alert>
-            )}
-            {plans.data?.length === 0 && (
-              <EmptyState
-                icon={Coins}
-                tone="emerald"
-                title={t('noPlans')}
-                body={t('noPlansHint')}
-                first={te('emptyState.pages.plans')}
-                canAct={manage}
-              />
-            )}
-            {planList.length > 0 && (
-              <>
-                <div className="hidden overflow-hidden rounded-xl border md:block">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t('feeType')}</TableHead>
-                        <TableHead>{t('level')}</TableHead>
-                        <TableHead className="text-right">{t('amount')}</TableHead>
-                        <TableHead className="w-10">
-                          <span className="sr-only">{t('rowActions')}</span>
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {planList.map((p) => (
-                        <TableRow key={p.id}>
-                          <TableCell className="font-medium">{feeName(p.feeTypeId)}</TableCell>
-                          <TableCell>
-                            <ToneBadge tone={p.level ? 'violet' : 'slate'} dot={false}>
-                              {p.level ?? t('allLevels')}
-                            </ToneBadge>
-                          </TableCell>
-                          <TableCell className="text-right font-semibold">
-                            <Money value={p.amount} />
-                          </TableCell>
-                          <TableCell className="text-right">{planMenu(p)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                <ul className="grid content-start gap-2 md:hidden">
-                  {planList.map((p) => (
-                    <li key={p.id} className="bg-background flex items-center gap-3 rounded-xl border p-3">
+              }
+            >
+              {feeTypes.isPending && <ListSkeleton rows={3} />}
+              {feeTypes.isError && (
+                <Alert variant="destructive">
+                  <AlertDescription>{te(errorKey(feeTypes.error))}</AlertDescription>
+                </Alert>
+              )}
+              {feeTypes.data?.length === 0 && (
+                <EmptyPanel icon={Tags} tone="amber" title={t('noFeeTypes')} body={t('noFeeTypesHint')} />
+              )}
+              {feeList.length > 0 && (
+                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {feeList.map((f) => (
+                    <li
+                      key={f.id}
+                      className={`bg-background flex items-start gap-3 rounded-xl border p-3 ${f.active ? '' : 'opacity-70'}`}
+                    >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{feeName(p.feeTypeId)}</p>
-                        <ToneBadge tone={p.level ? 'violet' : 'slate'} dot={false} className="mt-1">
-                          {p.level ?? t('allLevels')}
-                        </ToneBadge>
+                        <p className="truncate font-medium">{f.name}</p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <ToneBadge tone="sky" dot={false}>
+                            {t(KIND_KEY[f.kind])}
+                          </ToneBadge>
+                          <ToneBadge tone={f.active ? 'emerald' : 'slate'}>
+                            {f.active ? t('active') : t('inactive')}
+                          </ToneBadge>
+                          <ToneBadge tone={f.scope === 'all' ? 'slate' : 'violet'} dot={false}>
+                            {t(
+                              f.scope === 'all'
+                                ? 'feeScopeAll'
+                                : f.scope === 'class'
+                                  ? 'feeScopeClass'
+                                  : 'feeScopeStudent',
+                            )}
+                          </ToneBadge>
+                        </div>
+                        {f.scope !== 'all' && f.targetCount > 0 && (
+                          <p className="text-muted-foreground mt-1.5 text-xs">
+                            {summarizeTargets(f.targetNames, f.targetCount).shown.join(', ')}
+                            {summarizeTargets(f.targetNames, f.targetCount).more > 0 &&
+                              ` ${t('feeScopeMore', { count: summarizeTargets(f.targetNames, f.targetCount).more })}`}
+                          </p>
+                        )}
                       </div>
-                      <Money value={p.amount} className="font-semibold" />
-                      {planMenu(p)}
+                      <RowMenu
+                        label={t('rowActions')}
+                        items={[
+                          {
+                            key: 'edit',
+                            label: tm('edit'),
+                            icon: Pencil,
+                            onClick: () => editFee(f),
+                          },
+                          {
+                            key: 'delete',
+                            label: tm('delete'),
+                            icon: Trash2,
+                            destructive: true,
+                            onClick: () => setDeletingFee({ id: f.id, name: f.name }),
+                          },
+                        ]}
+                      />
                     </li>
                   ))}
                 </ul>
-              </>
-            )}
-          </SectionCard>
+              )}
+            </SectionCard>
 
-          <DiscountsCard
-            feeTypes={feeList.map((f) => ({ id: f.id, name: f.name }))}
-            classes={(classes.data ?? []).map((c) => ({ id: c.id, name: c.name }))}
-          />
+            <SectionCard
+              icon={Coins}
+              tone="emerald"
+              title={t('plans')}
+              description={t('plansHint')}
+              actions={
+                <>
+                  <YearSelect className="sm:w-44" years={years} yearId={yearId} onChange={setYear} />
+                  <FormDialog
+                    trigger={
+                      <Button disabled={feeList.length === 0 || !yearId}>
+                        <Plus className="size-4" /> {t('addPlan')}
+                      </Button>
+                    }
+                    title={t('addPlan')}
+                    submitLabel={tm('add')}
+                    error={error}
+                    validation={planValidation}
+                    onOpenChange={() => {
+                      setPlan(EMPTY_PLAN);
+                      setError(null);
+                    }}
+                    onSubmit={() => savePlan.mutateAsync(plan)}
+                  >
+                    {planFields}
+                  </FormDialog>
+                </>
+              }
+            >
+              {plans.isPending && <ListSkeleton rows={3} />}
+              {plans.isError && (
+                <Alert variant="destructive">
+                  <AlertDescription>{te(errorKey(plans.error))}</AlertDescription>
+                </Alert>
+              )}
+              {plans.data?.length === 0 && (
+                <EmptyState
+                  icon={Coins}
+                  tone="emerald"
+                  title={t('noPlans')}
+                  body={t('noPlansHint')}
+                  first={te('emptyState.pages.plans')}
+                  canAct={manage}
+                />
+              )}
+              {planList.length > 0 && (
+                <>
+                  <div className="hidden overflow-hidden rounded-xl border md:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{t('feeType')}</TableHead>
+                          <TableHead>{t('level')}</TableHead>
+                          <TableHead className="text-right">{t('amount')}</TableHead>
+                          <TableHead className="w-10">
+                            <span className="sr-only">{t('rowActions')}</span>
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {planList.map((p) => (
+                          <TableRow key={p.id}>
+                            <TableCell className="font-medium">{feeName(p.feeTypeId)}</TableCell>
+                            <TableCell>
+                              <ToneBadge tone={p.level ? 'violet' : 'slate'} dot={false}>
+                                {p.level ?? t('allLevels')}
+                              </ToneBadge>
+                            </TableCell>
+                            <TableCell className="text-right font-semibold">
+                              <Money value={p.amount} />
+                            </TableCell>
+                            <TableCell className="text-right">{planMenu(p)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <ul className="grid content-start gap-2 md:hidden">
+                    {planList.map((p) => (
+                      <li key={p.id} className="bg-background flex items-center gap-3 rounded-xl border p-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium">{feeName(p.feeTypeId)}</p>
+                          <ToneBadge tone={p.level ? 'violet' : 'slate'} dot={false} className="mt-1">
+                            {p.level ?? t('allLevels')}
+                          </ToneBadge>
+                        </div>
+                        <Money value={p.amount} className="font-semibold" />
+                        {planMenu(p)}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </SectionCard>
+          </TabPanel>
 
-          <AutoBillingCard
-            feeTypes={feeList.map((f) => ({ id: f.id, name: f.name, kind: f.kind, active: f.active }))}
-            classes={(classes.data ?? []).map((c) => ({ id: c.id, name: c.name }))}
-          />
+          <TabPanel id="discounts" value={tab} idPrefix="fin-set" className="grid gap-6">
+            <DiscountsCard
+              feeTypes={feeList.map((f) => ({ id: f.id, name: f.name }))}
+              classes={(classes.data ?? []).map((c) => ({ id: c.id, name: c.name }))}
+            />
+          </TabPanel>
 
-          <LateFeeCard feeTypes={feeList.map((f) => ({ id: f.id, name: f.name, active: f.active }))} />
+          <TabPanel id="billing" value={tab} idPrefix="fin-set" className="grid gap-6">
+            <AutoBillingCard
+              feeTypes={feeList.map((f) => ({ id: f.id, name: f.name, kind: f.kind, active: f.active }))}
+              classes={(classes.data ?? []).map((c) => ({ id: c.id, name: c.name }))}
+            />
 
-          <PaymentMethodsCard />
+            <LateFeeCard feeTypes={feeList.map((f) => ({ id: f.id, name: f.name, active: f.active }))} />
+          </TabPanel>
 
-          <BankAccountsCard />
+          <TabPanel id="payments" value={tab} idPrefix="fin-set" className="grid gap-6">
+            <PaymentMethodsCard />
+
+            <BankAccountsCard />
+          </TabPanel>
         </>
       )}
 

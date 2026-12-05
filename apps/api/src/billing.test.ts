@@ -241,6 +241,40 @@ describe('pendaftaran dan aktivasi otomatis', () => {
     const blocked = await hit(smk.schoolId);
     expect(blocked.statusCode).toBe(403);
     expect(blocked.json().error.code).toBe('module_disabled');
+
+    // Sakelar modul sekolah: mematikan absensi menutup aksesnya tanpa mengubah entitlement; menyalakan memulihkannya.
+    const smpHeaders = { ...json, cookie: owner.cookie, 'x-school-id': smp.schoolId };
+    const listMods = async () =>
+      (await app.inject({ url: '/v1/school/modules', headers: smpHeaders })).json().items as {
+        key: string;
+        enabled: boolean;
+      }[];
+    expect((await listMods()).map((m) => m.key).sort()).toEqual([
+      'administration',
+      'attendance',
+      'internship',
+    ]);
+    const toggle = (key: string, enabled: boolean) =>
+      app.inject({
+        method: 'PUT',
+        url: `/v1/school/modules/${key}`,
+        headers: smpHeaders,
+        payload: { enabled },
+      });
+    expect((await toggle('attendance', false)).statusCode).toBe(200);
+    expect((await hit(smp.schoolId)).statusCode).toBe(403);
+    expect((await listMods()).find((m) => m.key === 'attendance')?.enabled).toBe(false);
+    const meMods = async () =>
+      (await app.inject({ url: '/v1/me', headers: { cookie: owner.cookie } }))
+        .json()
+        .memberships.find((m: { schoolId: string }) => m.schoolId === smp.schoolId).modules as string[];
+    expect(await meMods()).not.toContain('attendance');
+    expect(await mods(smp.schoolId)).toEqual(['administration', 'attendance', 'internship']);
+    expect((await toggle('attendance', true)).statusCode).toBe(200);
+    expect((await hit(smp.schoolId)).statusCode).toBe(200);
+    expect(await meMods()).toContain('attendance');
+    expect((await toggle('finance', false)).statusCode).toBe(404);
+    expect((await toggle('schedule', false)).json().error.code).toBe('core_module');
   });
 
   it('webhook yang sama dikirim ulang tidak membuat sekolah ganda', async () => {

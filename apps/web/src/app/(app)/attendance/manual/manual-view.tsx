@@ -86,6 +86,8 @@ function browserStorage(): Storage | null {
   }
 }
 
+const ALL = 'all';
+
 const toneOfStatus = (s: string) => STATUS_TONE[s as keyof typeof STATUS_TONE] ?? 'slate';
 
 /**
@@ -171,21 +173,28 @@ export function ManualView() {
     queryFn: async () => unwrap(await api.GET('/v1/gate/manual/classes', { params: header })),
   });
   const classes = classesQ.data?.classes ?? [];
+  // "Semua kelas" hanya bila boleh mencatat semua kelas (pengurus/piket); wali kelas biasa tetap per kelas.
+  const canAll = classesQ.data?.scope === 'all' || classesQ.data?.scope === 'duty';
+  const allMode = canAll && classId === ALL;
 
   // Pilih kelas pertama (kelas yang diwalikan lebih dulu) bila belum ada pilihan yang berlaku.
   useEffect(() => {
     if (classes.length === 0) return;
-    if (!classes.some((c) => c.id === classId)) {
+    if (!(canAll && classId === ALL) && !classes.some((c) => c.id === classId)) {
       setClassId((classes.find((c) => c.homeroom) ?? classes[0])?.id ?? '');
     }
-  }, [classes, classId]);
+  }, [classes, classId, canAll]);
 
   const daily = useQuery({
     queryKey: ['gate-daily', school.schoolId, date, classId],
     enabled: allowed && classId !== '' && !future,
     refetchInterval: POLL_MS,
     queryFn: async () =>
-      unwrap(await api.GET('/v1/gate/daily', { params: { ...header, query: { date, classId } } })),
+      unwrap(
+        await api.GET('/v1/gate/daily', {
+          params: { ...header, query: allMode ? { date } : { date, classId } },
+        }),
+      ),
   });
   const closed = daily.data?.closed ?? null;
 
@@ -581,6 +590,18 @@ export function ManualView() {
                 <div className="grid content-start gap-1.5">
                   <Label htmlFor="manual-class">{t('class')}</Label>
                   <SelectField id="manual-class" value={classId} onChange={(e) => setClassId(e.target.value)}>
+                    {canAll && (
+                      <option value={ALL}>
+                        {date === today
+                          ? t('allClassesCounts', {
+                              total: classes.reduce((n, c) => n + c.total, 0),
+                              checkedIn: classes.reduce((n, c) => n + c.checkedIn, 0),
+                              checkedOut: classes.reduce((n, c) => n + c.checkedOut, 0),
+                              notYet: classes.reduce((n, c) => n + c.notYet, 0),
+                            })
+                          : t('allClasses')}
+                      </option>
+                    )}
                     {classes.map((c) => (
                       <option key={c.id} value={c.id}>
                         {classLabel(c)}
@@ -620,7 +641,7 @@ export function ManualView() {
                         role="tab"
                         aria-selected={mode === d}
                         variant={mode === d ? 'default' : 'ghost'}
-                        className="h-9 min-w-24 px-4"
+                        className="h-11 min-w-24 px-4 sm:h-9"
                         onClick={() => setMode(d)}
                       >
                         {d === 'in' ? <LogIn className="size-4" /> : <LogOut className="size-4" />}
@@ -700,8 +721,8 @@ export function ManualView() {
                   </StatGrid>
 
                   <section className="grid gap-3">
-                    <Toolbar className="gap-2 p-2.5">
-                      <div className="relative min-w-40 flex-1 sm:max-w-60">
+                    <Toolbar className="gap-2 p-2.5 max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:shadow-md">
+                      <div className="relative min-w-40 basis-full sm:basis-auto sm:flex-1 sm:max-w-60">
                         <Search
                           aria-hidden
                           className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -709,20 +730,24 @@ export function ManualView() {
                         <Input
                           aria-label={t('search')}
                           placeholder={t('search')}
-                          className="pl-9"
+                          className="h-11 pl-9 sm:h-9"
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
                         />
                       </div>
+                      {!allMode && (
+                        <Button
+                          variant="outline"
+                          className="max-sm:h-11 max-sm:flex-1"
+                          disabled={!canAct || candidates.length === 0}
+                          onClick={() => setMarkAllOpen(true)}
+                        >
+                          <CheckCheck className="size-4" />
+                          {mode === 'in' ? t('markAllIn') : t('markAllOut')}
+                        </Button>
+                      )}
                       <Button
-                        variant="outline"
-                        disabled={!canAct || candidates.length === 0}
-                        onClick={() => setMarkAllOpen(true)}
-                      >
-                        <CheckCheck className="size-4" />
-                        {mode === 'in' ? t('markAllIn') : t('markAllOut')}
-                      </Button>
-                      <Button
+                        className="max-sm:h-11 max-sm:flex-1"
                         variant={selecting ? 'secondary' : 'outline'}
                         onClick={() => {
                           setSelecting((s) => !s);
@@ -731,7 +756,10 @@ export function ManualView() {
                       >
                         {selecting ? t('selectDone') : t('select')}
                       </Button>
-                      <p className="text-muted-foreground ml-auto text-xs tabular-nums" aria-live="polite">
+                      <p
+                        className="text-muted-foreground text-xs tabular-nums sm:ml-auto max-sm:basis-full"
+                        aria-live="polite"
+                      >
                         {tg('shown', { shown: shown.length, total: views.length })} · {t('live')}
                       </p>
                     </Toolbar>
@@ -781,7 +809,7 @@ export function ManualView() {
                               style={stagger(i)}
                               className={cn(
                                 ENTER,
-                                'flex items-center gap-3 px-3 py-3 transition-colors sm:px-4',
+                                'flex flex-wrap items-center gap-x-3 gap-y-2.5 px-3 py-3.5 transition-colors sm:flex-nowrap sm:px-4 sm:py-3',
                                 selecting && selected.has(id) && 'bg-primary/5',
                               )}
                             >
@@ -803,7 +831,7 @@ export function ManualView() {
                                   <PersonCell name={name} sub={sub} />
                                 </button>
                               ) : (
-                                <PersonCell className="flex-1" name={name} sub={sub} />
+                                <PersonCell className="min-w-0 flex-1 basis-40" name={name} sub={sub} />
                               )}
 
                               <div className="flex shrink-0 flex-col items-end gap-1">
@@ -820,13 +848,18 @@ export function ManualView() {
                                 {!v.row.status && !v.pending && !v.inAt && (
                                   <ToneBadge tone="slate">{t('notYetBadge')}</ToneBadge>
                                 )}
+                                {!v.away && !v.pending && (v.outAt || v.inAt) && (
+                                  <ToneBadge tone={v.outAt ? 'sky' : 'emerald'}>
+                                    {v.outAt ? t('statusOut') : t('statusIn')}
+                                  </ToneBadge>
+                                )}
                               </div>
 
                               {!selecting && (
-                                <div className="flex shrink-0 items-center gap-1.5">
+                                <div className="flex w-full shrink-0 items-center gap-1.5 sm:w-auto">
                                   {markable ? (
                                     <Button
-                                      className="h-12 min-w-28 text-base"
+                                      className="h-14 flex-1 text-base sm:h-12 sm:min-w-28 sm:flex-none"
                                       disabled={!canAct}
                                       aria-label={t(mode === 'in' ? 'tapInFor' : 'tapOutFor', { name })}
                                       onClick={() => void tap(v)}
@@ -841,7 +874,7 @@ export function ManualView() {
                                   ) : (
                                     <Button
                                       variant="secondary"
-                                      className="h-12 min-w-28 text-base tabular-nums"
+                                      className="h-14 flex-1 text-base tabular-nums sm:h-12 sm:min-w-28 sm:flex-none"
                                       disabled={v.pending !== null}
                                       aria-label={t('editFor', { name })}
                                       onClick={() => setCorrecting(v.row)}
@@ -863,7 +896,7 @@ export function ManualView() {
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="size-10"
+                                    className="size-14 sm:size-10"
                                     aria-label={t('editFor', { name })}
                                     title={t('editFor', { name })}
                                     onClick={() => setCorrecting(v.row)}

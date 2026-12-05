@@ -5,6 +5,7 @@ import { Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormDialog } from '@/components/form-dialog';
 import { PageBody, PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -591,15 +592,19 @@ export function CatalogView() {
                     >
                       <Pencil className="size-4" />
                     </Button>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={t('delete')}
-                      disabled={removePlan.isPending}
-                      onClick={() => removePlan.mutate(p.key)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                    <ConfirmDialog
+                      destructive
+                      title={t('deletePlanTitle', { name: p.name })}
+                      description={t('deletePlanBody')}
+                      confirmLabel={t('delete')}
+                      pending={removePlan.isPending}
+                      onConfirm={() => removePlan.mutateAsync(p.key)}
+                      trigger={
+                        <Button size="icon-sm" variant="ghost" aria-label={t('delete')}>
+                          <Trash2 className="size-4" />
+                        </Button>
+                      }
+                    />
                   </div>
                 )}
               </div>
