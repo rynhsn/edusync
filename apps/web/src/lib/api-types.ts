@@ -40527,6 +40527,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/report-cards/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar cek kesiapan rapor satu kelas
+         * @description Izin: `report_card:read` + hak lihat kelas; modul `grades`. Mapel yang diharapkan = alokasi kurikulum tingkat/program kelas, pengampu kelas, dan mapel yang sudah dinilai. Tiap mapel: pengampu (null = belum ada), `teacherLinked` (pengampu punya akun; tanpa akun guru tidak bisa mengisi nilai), dan `assessed` (punya penilaian yang dihitung ke nilai akhir; tanpa itu mapel tidak muncul di rapor dan finalisasi tidak memperingatkan). `exams`: ujian semester itu untuk kelas ini yang sudah dikerjakan tetapi hasilnya belum dikirim ke nilai kelas ini. Hanya baca; tidak memblokir finalisasi.
+         */
+        get: {
+            parameters: {
+                query: {
+                    semesterId: string;
+                    classId: string;
+                };
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            subjects: {
+                                /** Format: uuid */
+                                subjectId: string;
+                                name: string;
+                                teacherName: string | null;
+                                teacherLinked: boolean;
+                                assessed: boolean;
+                            }[];
+                            exams: {
+                                /** Format: uuid */
+                                examId: string;
+                                title: string;
+                                subjectName: string;
+                                /** @description Jumlah pengerjaan yang sudah dikumpulkan (semua kelas peserta) */
+                                submitted: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/report-cards/ledger": {
         parameters: {
             query?: never;

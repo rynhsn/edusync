@@ -4823,6 +4823,26 @@
     "noSubjects": "Kelas ieu can boga penilaian dina semester ieu, jadi can aya kolom mata pelajaran."
   },
   "reportCards": {
+    "readiness": {
+      "title": "Daptar cék kasiapan rapor",
+      "hint": "Hal nu ngajadikeun mapel leungit tina rapor atawa peunteunna can asup.",
+      "issues": "{count} kudu dicék",
+      "allGood": "Siap",
+      "allGoodBody": "Sakabéh mapel kelas ieu geus boga pangampu jeung penilaian sumatif, sarta euweuh hasil ujian nu katunda.",
+      "loadError": "Daptar cék can bisa dimuat.",
+      "noTeacher": "Mapel tanpa pangampu",
+      "noTeacherHint": "Guru can bisa ngeusian peunteun mapel ieu (admin tetep bisa).",
+      "toClasses": "Atur di Kelas",
+      "noAccount": "Pangampu can boga akun",
+      "noAccountHint": "Guru ieu can dihubungkeun ka akun, jadi can bisa asup jeung ngeusian peunteun.",
+      "toTeachers": "Atur di Guru",
+      "notAssessed": "Mapel can boga penilaian sumatif",
+      "notAssessedHint": "Mapel ieu moal némbongan dina rapor nepi ka aya penilaian nu diitung kana peunteun ahir. Finalisasi henteu méré peringatan.",
+      "toGrades": "Buka Peunteun",
+      "examsPending": "Hasil ujian can dikirim ka peunteun",
+      "examsPendingHint": "Buka ujianna, tuluy kirim hasilna ka komponén peunteun (contona Sumatif Ahir Semester).",
+      "submitted": "dikerjakeun ku {count} siswa"
+    },
     "title": "Rapor",
     "subtitle": "Eusian catetan wali kelas, finalisasi, tuluy citak rapor semester per murid atawa per kelas.",
     "semester": "Semester",

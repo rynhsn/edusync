@@ -51,6 +51,7 @@ import {
   requireSemesterClass,
 } from '../report-card-lib';
 import { assertStudentsReportNotFinal } from '../report-lock-lib';
+import { reportReadiness } from '../report-readiness-lib';
 import { withResponses } from '../report-response-lib';
 import { audit, guarded, schoolHeader } from './helpers';
 
@@ -382,6 +383,60 @@ export async function reportCardRoutes(instance: FastifyInstance) {
               : {}),
           };
         });
+      });
+    },
+  );
+
+  app.get(
+    '/v1/report-cards/readiness',
+    {
+      onRequest: readGate,
+      schema: {
+        tags: tag,
+        summary: 'Daftar cek kesiapan rapor satu kelas',
+        description:
+          'Izin: `report_card:read` + hak lihat kelas; modul `grades`. Mapel yang diharapkan = alokasi kurikulum tingkat/program kelas, pengampu ' +
+          'kelas, dan mapel yang sudah dinilai. Tiap mapel: pengampu (null = belum ada), `teacherLinked` (pengampu punya akun; ' +
+          'tanpa akun guru tidak bisa mengisi nilai), dan `assessed` (punya penilaian yang dihitung ke nilai akhir; tanpa itu ' +
+          'mapel tidak muncul di rapor dan finalisasi tidak memperingatkan). `exams`: ujian semester itu untuk kelas ini yang ' +
+          'sudah dikerjakan tetapi hasilnya belum dikirim ke nilai kelas ini. Hanya baca; tidak memblokir finalisasi.',
+        headers: schoolHeader,
+        querystring: listQuery,
+        response: {
+          200: z.object({
+            subjects: z.array(
+              z.object({
+                subjectId: z.uuid(),
+                name: z.string(),
+                teacherName: z.string().nullable(),
+                teacherLinked: z.boolean(),
+                assessed: z.boolean(),
+              }),
+            ),
+            exams: z.array(
+              z.object({
+                examId: z.uuid(),
+                title: z.string(),
+                subjectName: z.string(),
+                submitted: z
+                  .number()
+                  .int()
+                  .describe('Jumlah pengerjaan yang sudah dikumpulkan (semua kelas peserta)'),
+              }),
+            ),
+          }),
+          400: errorSchema,
+          ...guarded,
+        },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const { semesterId, classId } = request.query;
+      return tenant(request, async (tx) => {
+        const { cls } = await requireSemesterClass(tx, semesterId, classId);
+        if (!(await canViewClass(tx, ctx, cls.homeroomTeacherId))) throw notAllowed();
+        return reportReadiness(tx, semesterId, cls);
       });
     },
   );

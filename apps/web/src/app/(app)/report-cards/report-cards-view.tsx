@@ -65,6 +65,7 @@ import { slugify } from './pdf/format';
 import type { ReportCardDoc } from './pdf/types';
 import { useSignLabels } from './pdf/use-sign-labels';
 import { ReportCardPreview } from './preview';
+import { ReadinessPanel } from './readiness-panel';
 import { reportSettingsKey, useReportCard, useReportDisplay } from './report-data';
 import { ResponsesDialog } from './responses-dialog';
 
@@ -526,6 +527,8 @@ export function ReportCardsView() {
               <AlertDescription>{t('allFinalNotice')}</AlertDescription>
             </Alert>
           )}
+
+          <ReadinessPanel semesterId={semesterId} classId={classId} />
 
           <NarrativesPanel
             key={`${semesterId}-${classId}-${descriptive}`}

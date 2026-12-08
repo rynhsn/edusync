@@ -4823,6 +4823,26 @@
     "noSubjects": "Belum ada penilaian di kelas ini pada semester ini, jadi belum ada kolom mata pelajaran."
   },
   "reportCards": {
+    "readiness": {
+      "title": "Daftar cek kesiapan rapor",
+      "hint": "Hal yang membuat mapel hilang dari rapor atau nilainya belum masuk.",
+      "issues": "{count} perlu dicek",
+      "allGood": "Siap",
+      "allGoodBody": "Semua mapel kelas ini sudah punya pengampu dan penilaian sumatif, dan tidak ada hasil ujian yang tertunda.",
+      "loadError": "Daftar cek belum bisa dimuat.",
+      "noTeacher": "Mapel tanpa pengampu",
+      "noTeacherHint": "Guru belum bisa mengisi nilai mapel ini (admin tetap bisa).",
+      "toClasses": "Atur di Kelas",
+      "noAccount": "Pengampu belum punya akun",
+      "noAccountHint": "Guru ini belum tertaut ke akun, sehingga belum bisa masuk dan mengisi nilai.",
+      "toTeachers": "Atur di Guru",
+      "notAssessed": "Mapel belum punya penilaian sumatif",
+      "notAssessedHint": "Mapel ini tidak akan muncul di rapor sampai ada penilaian yang dihitung ke nilai akhir. Finalisasi tidak memperingatkan hal ini.",
+      "toGrades": "Buka Nilai",
+      "examsPending": "Hasil ujian belum dikirim ke nilai",
+      "examsPendingHint": "Buka ujiannya, lalu kirim hasilnya ke komponen nilai (mis. Sumatif Akhir Semester).",
+      "submitted": "dikerjakan {count} siswa"
+    },
     "title": "Rapor",
     "subtitle": "Isi catatan wali kelas, finalisasi, lalu cetak rapor semester per murid atau per kelas.",
     "semester": "Semester",

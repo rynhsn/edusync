@@ -27,6 +27,7 @@ import {
   subject,
   subscription,
   teacher,
+  teachingAssignment,
   teachingAssignmentHistory,
   user,
   withTenant,
@@ -617,6 +618,41 @@ describe('daftar rapor kelas', () => {
     expect((await bad(ids.otherYearClass, ids.semester)).statusCode).toBe(400);
     expect((await bad(ids.foreignClass, ids.semester)).statusCode).toBe(400);
     expect((await bad(ids.class7A, ids.foreignSemester)).statusCode).toBe(400);
+  });
+});
+
+describe('kesiapan rapor', () => {
+  it('mapel dinilai, pengampu tanpa penilaian, dan hak akses', async () => {
+    const db = app.platformDb;
+    const [seni] = await db
+      .insert(subject)
+      .values({ schoolId, code: `SBK-${run}`, name: 'Seni Budaya' })
+      .returning();
+    await db
+      .insert(teachingAssignment)
+      .values({ schoolId, classId: ids.class7A, subjectId: seni!.id, teacherId: ids.tWali });
+    const url = `/v1/report-cards/readiness?semesterId=${ids.semester}&classId=${ids.class7A}`;
+    const res = await call('GET', url, waliCookie);
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as {
+      subjects: {
+        subjectId: string;
+        teacherName: string | null;
+        teacherLinked: boolean;
+        assessed: boolean;
+      }[];
+      exams: unknown[];
+    };
+    const of = (id: string) => body.subjects.find((x) => x.subjectId === id);
+    expect(of(ids.mat)?.assessed).toBe(true);
+    expect(of(ids.ipa)?.assessed).toBe(true);
+    // Punya pengampu tetapi belum ada penilaian: tidak akan muncul di rapor.
+    expect(of(seni!.id)).toMatchObject({ assessed: false, teacherLinked: true });
+    expect(of(seni!.id)?.teacherName).toBeTruthy();
+    expect(body.exams).toEqual([]);
+    expect((await call('GET', url, lainCookie)).statusCode).toBe(403);
+    await db.delete(teachingAssignment).where(eq(teachingAssignment.subjectId, seni!.id));
+    await db.delete(subject).where(eq(subject.id, seni!.id));
   });
 });
 

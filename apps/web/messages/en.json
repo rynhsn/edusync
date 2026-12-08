@@ -4823,6 +4823,26 @@
     "noSubjects": "This class has no assessments in this semester yet, so there are no subject columns."
   },
   "reportCards": {
+    "readiness": {
+      "title": "Report card readiness checklist",
+      "hint": "Things that leave a subject off the report card or keep its scores out.",
+      "issues": "{count} to check",
+      "allGood": "Ready",
+      "allGoodBody": "Every subject in this class has a teacher and a summative assessment, and no exam results are pending.",
+      "loadError": "The checklist could not be loaded.",
+      "noTeacher": "Subjects without a teacher",
+      "noTeacherHint": "Teachers cannot enter scores for these subjects yet (admins still can).",
+      "toClasses": "Set in Classes",
+      "noAccount": "Teachers without an account",
+      "noAccountHint": "These teachers are not linked to an account, so they cannot sign in and enter scores.",
+      "toTeachers": "Set in Teachers",
+      "notAssessed": "Subjects without a summative assessment",
+      "notAssessedHint": "These subjects will not appear on the report card until an assessment counted toward the final grade exists. Finalizing does not warn about this.",
+      "toGrades": "Open Grades",
+      "examsPending": "Exam results not sent to grades",
+      "examsPendingHint": "Open the exam and send its results to a grade component (e.g. end-of-semester summative).",
+      "submitted": "taken by {count} students"
+    },
     "title": "Report cards",
     "subtitle": "Write homeroom notes, finalize, then print semester report cards per student or per class.",
     "semester": "Semester",

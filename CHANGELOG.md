@@ -7,6 +7,14 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.17.0] - 2026-12-08
+
+### Ditambahkan
+
+- **Daftar cek kesiapan rapor** di halaman Rapor per kelas: mapel tanpa pengampu, pengampu yang belum punya akun, mapel
+  tanpa penilaian sumatif (tidak akan muncul di rapor), dan ujian yang sudah dikerjakan tetapi hasilnya belum dikirim ke
+  nilai. Rute baru `GET /v1/report-cards/readiness` (izin `report_card:read` + hak lihat kelas; modul `grades`).
+
 ## [0.16.0] - 2026-12-05
 
 ### Ditambahkan
