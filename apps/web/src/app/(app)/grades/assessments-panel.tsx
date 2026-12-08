@@ -298,7 +298,26 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, subjectI
   return (
     <div className="grid gap-4">
       {list.data && items.length > 0 && (
-        <StatGrid className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+        <p className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-sm sm:hidden">
+          <span>
+            {t('statAssessments')}: <b className="text-foreground tabular-nums">{items.length}</b>
+          </span>
+          <span>
+            {t('statComplete')}:{' '}
+            <b className="text-foreground tabular-nums">
+              {completeCount}/{items.length}
+            </b>
+          </span>
+          <span>
+            {t('statScoresFilled')}:{' '}
+            <b className="text-foreground tabular-nums">
+              {sumTotal ? `${Math.round((sumFilled / sumTotal) * 100)}%` : '-'}
+            </b>
+          </span>
+        </p>
+      )}
+      {list.data && items.length > 0 && (
+        <StatGrid className="max-sm:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
           <StatCard
             icon={ClipboardList}
             tone={MODULE_TONE.academic}
@@ -395,14 +414,14 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, subjectI
                     </span>
                     <button
                       type="button"
-                      className="focus-visible:ring-ring/60 min-w-0 truncate rounded text-left font-medium outline-none hover:underline focus-visible:ring-2"
+                      className="focus-visible:ring-ring/60 line-clamp-2 min-w-0 rounded text-left font-medium break-words outline-none hover:underline focus-visible:ring-2 md:truncate"
                       onClick={() => setOpen(a.id)}
                     >
                       {a.title}
                     </button>
                   </div>
-                  <div className="col-start-1 flex flex-wrap items-center gap-2 md:contents">
-                    <span className="flex flex-wrap items-center gap-1.5 md:order-none">
+                  <div className="col-span-2 col-start-1 flex flex-wrap items-center gap-x-3 gap-y-2 md:contents">
+                    <span className="flex flex-wrap items-center gap-1.5 max-md:basis-full md:order-none">
                       <ToneBadge tone={ct}>{componentName(a.componentId)}</ToneBadge>
                       {a.category === 'formative' && (
                         <ToneBadge tone="slate" dot={false}>
@@ -453,7 +472,7 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, subjectI
                       {a.maxScore}
                     </span>
                   </div>
-                  <div className="col-start-1 flex items-center gap-3 md:col-start-auto">
+                  <div className="col-span-2 col-start-1 flex items-center gap-3 md:col-span-1 md:col-start-auto">
                     <div
                       role="progressbar"
                       aria-valuemin={0}

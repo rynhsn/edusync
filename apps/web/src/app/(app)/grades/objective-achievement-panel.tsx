@@ -310,6 +310,8 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
   const te = useTranslations();
   const [includeAll, setIncludeAll] = useState(false);
   const [target, setTarget] = useState<{ student: Student; objective: Objective; cell: Cell } | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const locale = useLocale();
   const q = useAchievement(semesterId, classId, subjectId, includeAll);
   const data = q.data;
 
@@ -363,6 +365,12 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
   const open = (student: Student, objective: Objective, cell: Cell) =>
     setTarget({ student, objective, cell });
   const total = data.students.length;
+  // Layar sempit: satu TP ditampilkan sekaligus, dipilih lewat deretan tombol TP.
+  const focusIndex = Math.max(
+    0,
+    data.objectives.findIndex((o) => o.id === focusId),
+  );
+  const focus = data.objectives[focusIndex];
 
   const editButton = (student: Student, objective: Objective, cell: Cell) =>
     canEdit && !student.locked ? (
@@ -411,7 +419,7 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
         </p>
       )}
 
-      <section aria-labelledby="oa-summary-title" className="grid gap-2">
+      <section aria-labelledby="oa-summary-title" className="grid gap-2 max-lg:hidden">
         <h2 id="oa-summary-title" className="font-heading text-base font-semibold">
           {t('oaSummaryTitle')}
         </h2>
@@ -498,44 +506,96 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
             </table>
           </div>
 
-          {/* Di bawah lg: satu kartu per murid, tanpa gulir mendatar. */}
-          <ul className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 lg:hidden">
-            {data.students.map((s) => (
-              <li
-                key={s.studentId}
-                className="bg-card grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border p-3.5"
+          {/* Di bawah lg: pilih satu TP, lalu satu baris ringkas per murid; ketuk baris untuk mengubah keputusan. */}
+          {focus && (
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:hidden">
+              <fieldset
+                aria-label={t('oaPickObjective')}
+                className="flex min-w-0 gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <PersonCell name={s.name} sub={s.nis} />
-                  {s.locked && (
-                    <ToneBadge tone="amber" dot={false}>
-                      <Lock className="size-3" aria-hidden />
-                      {t('oaLockedBadge')}
-                    </ToneBadge>
-                  )}
-                </div>
-                <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
-                  {data.objectives.map((o, i) => {
-                    const cell = s.cells[i];
-                    if (!cell) return null;
-                    return (
-                      <li
-                        key={o.id}
-                        className="bg-muted/40 grid grid-cols-[minmax(0,1fr)] gap-2 rounded-xl border p-3"
-                      >
-                        <p className="text-xs font-medium break-words">
-                          {o.code ? `${o.code} · ` : ''}
-                          <span className="text-muted-foreground font-normal">{o.description}</span>
-                        </p>
-                        <CellBody cell={cell} />
-                        {editButton(s, o, cell)}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            ))}
-          </ul>
+                {data.objectives.map((o) => {
+                  const rate = achievementRate(o.summary);
+                  const on = o.id === focus.id;
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setFocusId(o.id)}
+                      className={cn(
+                        'focus-visible:ring-ring/60 flex min-h-11 shrink-0 flex-col items-start rounded-xl border px-3 py-1.5 text-left text-xs outline-none focus-visible:ring-2',
+                        on ? 'border-primary bg-primary/10 text-foreground' : 'bg-card text-muted-foreground',
+                      )}
+                    >
+                      <span className="font-semibold whitespace-nowrap">
+                        {o.code ?? t('oaObjectiveShort')}
+                      </span>
+                      <span className="tabular-nums">{rate === null ? '-' : `${rate}%`}</span>
+                    </button>
+                  );
+                })}
+              </fieldset>
+              <ul className="grid grid-cols-[minmax(0,1fr)]">
+                <ObjectiveSummary objective={focus} students={total} />
+              </ul>
+              <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
+                {data.students.map((s) => {
+                  const cell = s.cells[focusIndex];
+                  if (!cell) return null;
+                  const editable = canEdit && !s.locked;
+                  const body = (
+                    <>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-sm font-medium break-words">{s.name}</span>
+                        <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
+                          {s.nis}
+                          {cell.source === 'override' && (
+                            <span className="inline-flex items-center gap-1">
+                              <GraduationCap className="size-3.5" aria-hidden />
+                              {t('oaSource_override')}
+                            </span>
+                          )}
+                          {s.locked && (
+                            <span className="inline-flex items-center gap-1">
+                              <Lock className="size-3" aria-hidden />
+                              {t('oaLockedBadge')}
+                            </span>
+                          )}
+                        </span>
+                        {cell.note && (
+                          <span className="text-muted-foreground line-clamp-1 text-xs italic">
+                            {cell.note}
+                          </span>
+                        )}
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-0.5">
+                        <StatusBadge status={cellStatus(cell)} />
+                        <span className="text-xs font-semibold tabular-nums">
+                          {formatPercent(cell.percent, locale)}
+                        </span>
+                      </span>
+                      {editable && <Pencil className="text-muted-foreground size-4 shrink-0" aria-hidden />}
+                    </>
+                  );
+                  return (
+                    <li key={s.studentId}>
+                      {editable ? (
+                        <button
+                          type="button"
+                          className="hover:bg-muted/30 focus-visible:ring-ring/60 flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                          onClick={() => open(s, focus, cell)}
+                        >
+                          {body}
+                        </button>
+                      ) : (
+                        <div className="flex min-h-14 items-center gap-3 px-3 py-2.5">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </>
       )}
 

@@ -7,6 +7,15 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.17.1] - 2026-12-08
+
+### Diubah
+
+- **Tampilan Penilaian di ponsel** dirapikan: tab satu baris yang bisa digeser, ringkasan statistik satu baris, judul
+  penilaian dua baris, kolom catatan di lembar nilai dilipat sampai dibuka, Rekap menjadi satu baris per murid yang bisa
+  diketuk untuk rincian komponen, Ketercapaian TP menampilkan satu TP sekaligus (dipilih lewat tombol TP) dengan satu baris
+  per murid, dan daftar Remedial dilipat per murid.
+
 ## [0.17.0] - 2026-12-08
 
 ### Ditambahkan

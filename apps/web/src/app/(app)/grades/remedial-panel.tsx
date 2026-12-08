@@ -1,7 +1,18 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { HandHeart, Lock, Pencil, Plus, Search, Sparkles, Trash2, UserCheck, Users } from 'lucide-react';
+import {
+  ChevronDown,
+  HandHeart,
+  Lock,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -57,51 +68,70 @@ function CandidateCard({
   const t = useTranslations('grades');
   const locale = useLocale() as Locale;
   return (
-    <li className="bg-card grid grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-2xl border p-3.5">
-      <PersonCell name={student.name} sub={student.nis} />
-      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
-        {student.items.map((i) => (
-          <li
-            key={i.assessmentId}
-            className="bg-muted/40 grid grid-cols-[minmax(0,1fr)] gap-1.5 rounded-xl border p-3 text-xs"
-          >
-            <p className="text-sm font-medium break-words">{i.title}</p>
-            <p className="text-muted-foreground">
-              {i.componentName} · {formatCalendarDate(locale, i.date)}
-            </p>
-            <p className="tabular-nums">
-              {t('rmItemOriginal', { score: fmt(i.original), max: i.maxScore, percent: fmt(i.percent) })}
-              {' · '}
-              {t('kkmInfo', { kkm: formatKkm(kkm) })}
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ToneBadge tone={i.stillBelow ? 'rose' : 'emerald'} dot={false}>
-                {i.stillBelow ? t('rmStillBelow') : t('rmReached')}
-              </ToneBadge>
-              <ToneBadge tone="slate" dot={false}>
-                {i.attempts > 0 ? t('rmItemAttempts', { count: i.attempts }) : t('rmItemNoAttempt')}
-              </ToneBadge>
-            </div>
-            {i.attempts > 0 && (
-              <p className="text-muted-foreground tabular-nums">
-                {t('rmItemEffective', { score: fmt(i.effective), percent: fmt(i.effectivePercent) })}
-              </p>
-            )}
-            {canRecord && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-fit max-lg:min-h-11"
-                aria-label={t('rmRecordAria', { name: student.name, title: i.title })}
-                onClick={() => onRecord(i.assessmentId)}
-              >
-                <Pencil className="size-3.5" aria-hidden /> {t('rmRecord')}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+    <li className="bg-card overflow-hidden rounded-2xl border">
+      <details className="group">
+        <summary className="hover:bg-muted/30 flex min-h-14 cursor-pointer list-none items-center gap-3 p-3.5 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1">
+            <PersonCell name={student.name} sub={student.nis} />
+            <span className="text-muted-foreground mt-1 block text-xs">
+              {t('rmItemsCount', {
+                count: student.items.length,
+                below: student.items.filter((i) => i.stillBelow).length,
+              })}
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
+          />
+        </summary>
+        <ul className="divide-y border-t px-3.5">
+          {student.items.map((i) => (
+            <li
+              key={i.assessmentId}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2.5 text-xs"
+            >
+              <div className="grid min-w-0 gap-1">
+                <p className="text-sm font-medium break-words">{i.title}</p>
+                <p className="text-muted-foreground">
+                  {i.componentName} · {formatCalendarDate(locale, i.date)}
+                </p>
+                <p className="tabular-nums">
+                  {t('rmItemOriginal', { score: fmt(i.original), max: i.maxScore, percent: fmt(i.percent) })}
+                  {' · '}
+                  {t('kkmInfo', { kkm: formatKkm(kkm) })}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToneBadge tone={i.stillBelow ? 'rose' : 'emerald'} dot={false}>
+                    {i.stillBelow ? t('rmStillBelow') : t('rmReached')}
+                  </ToneBadge>
+                  <ToneBadge tone="slate" dot={false}>
+                    {i.attempts > 0 ? t('rmItemAttempts', { count: i.attempts }) : t('rmItemNoAttempt')}
+                  </ToneBadge>
+                </div>
+                {i.attempts > 0 && (
+                  <p className="text-muted-foreground tabular-nums">
+                    {t('rmItemEffective', { score: fmt(i.effective), percent: fmt(i.effectivePercent) })}
+                  </p>
+                )}
+              </div>
+              {canRecord && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="max-lg:min-h-11"
+                  aria-label={t('rmRecordAria', { name: student.name, title: i.title })}
+                  onClick={() => onRecord(i.assessmentId)}
+                >
+                  <Pencil className="size-3.5" aria-hidden />
+                  <span className="max-sm:hidden">{t('rmRecord')}</span>
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </details>
     </li>
   );
 }

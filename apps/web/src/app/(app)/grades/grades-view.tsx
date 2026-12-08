@@ -153,7 +153,7 @@ export function GradesView() {
       <div
         role="tablist"
         aria-label={t('tabsLabel')}
-        className="bg-muted grid w-full grid-cols-2 gap-0.5 rounded-xl p-0.5 lg:flex lg:w-fit lg:overflow-x-auto"
+        className="bg-muted flex w-full gap-0.5 overflow-x-auto rounded-xl p-0.5 [scrollbar-width:none] lg:w-fit"
       >
         {MODES.map((m) => {
           const Icon = MODE_ICONS[m];
@@ -167,7 +167,7 @@ export function GradesView() {
               aria-controls="grades-panel"
               onClick={() => setMode(m)}
               className={cn(
-                'focus-visible:ring-ring/60 inline-flex items-center justify-center gap-1.5 rounded-[10px] px-3 py-1.5 text-center text-sm font-medium outline-none transition-colors focus-visible:ring-2 max-lg:min-h-11 lg:whitespace-nowrap',
+                'focus-visible:ring-ring/60 inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-1.5 text-center text-sm font-medium outline-none transition-colors focus-visible:ring-2 max-lg:min-h-11',
                 mode === m
                   ? 'bg-card text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',

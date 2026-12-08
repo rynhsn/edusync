@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Users } from 'lucide-react';
+import { ArrowLeft, MessageSquarePlus, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -38,6 +38,8 @@ export function ScoreSheet({ assessmentId, onClose }: { assessmentId: string; on
   const header = { header: schoolHeader(school.schoolId) };
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [dirty, setDirty] = useState(false);
+  // Di layar sempit kolom catatan dilipat sampai dibuka, agar daftar nilai tidak dua kali lebih panjang.
+  const [notesOpen, setNotesOpen] = useState<Set<string>>(new Set());
 
   const key = ['assessment-scores', school.schoolId, assessmentId];
   const sheet = useQuery({
@@ -201,6 +203,7 @@ export function ScoreSheet({ assessmentId, onClose }: { assessmentId: string; on
               const row = rows[s.studentId] ?? { value: '', note: '' };
               const bad = invalid(row.value);
               const empty = row.value.trim() === '';
+              const showNote = row.note !== '' || notesOpen.has(s.studentId);
               return (
                 <li
                   key={s.studentId}
@@ -209,7 +212,18 @@ export function ScoreSheet({ assessmentId, onClose }: { assessmentId: string; on
                   <span className="text-muted-foreground hidden pt-2 text-sm tabular-nums md:block">
                     {i + 1}
                   </span>
-                  <PersonCell name={s.name} sub={s.nis} className="md:pt-0.5" />
+                  <div className="min-w-0">
+                    <PersonCell name={s.name} sub={s.nis} className="md:pt-0.5" />
+                    {canInput && !showNote && (
+                      <button
+                        type="button"
+                        className="text-muted-foreground hover:text-foreground mt-1 inline-flex min-h-8 items-center gap-1 text-xs md:hidden"
+                        onClick={() => setNotesOpen((o) => new Set(o).add(s.studentId))}
+                      >
+                        <MessageSquarePlus className="size-3.5" aria-hidden /> {t('note')}
+                      </button>
+                    )}
+                  </div>
                   <div>
                     <Input
                       data-score-row={i}
@@ -230,7 +244,7 @@ export function ScoreSheet({ assessmentId, onClose }: { assessmentId: string; on
                     {bad && <p className="text-destructive mt-1 text-xs">{t('outOfRange', { max })}</p>}
                   </div>
                   <Input
-                    className="col-span-2 md:col-span-1"
+                    className={cn('col-span-2 md:col-span-1', !showNote && 'max-md:hidden')}
                     disabled={!canInput}
                     aria-label={`${t('note')} ${s.name}`}
                     placeholder={t('note')}

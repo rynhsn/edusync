@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Download, Gauge, TrendingUp, TriangleAlert, Users } from 'lucide-react';
+import { ChevronDown, Download, Gauge, TrendingUp, TriangleAlert, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
@@ -333,78 +333,101 @@ export function RecapPanel({ semesterId, classId, subjectId }: Props) {
             </table>
           </div>
 
-          {/* Layar sempit: satu kartu per siswa. */}
-          <ul className="grid content-start gap-2 md:hidden">
+          {/* Layar sempit: satu baris ringkas per siswa (nilai akhir + predikat); ketuk untuk rincian komponen. */}
+          <ul className="bg-card divide-y overflow-hidden rounded-2xl border md:hidden">
             {data.students.map((s, i) => (
-              <li
-                key={s.studentId}
-                className="bg-card grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border p-3.5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <PersonCell name={s.name} sub={s.nis ? `${i + 1} · ${s.nis}` : String(i + 1)} />
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <PredicateBadge predicate={s.predicate} />
-                    {s.final !== null && s.final !== undefined && (
-                      <ScoreChip predicate={s.predicate} below={s.belowKkm}>
-                        {fmt(s.final)}
-                      </ScoreChip>
-                    )}
-                  </div>
-                </div>
-                {(s.belowKkm || isFromReport(s) || remedialMarkState(s.remedial)) && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {s.belowKkm && (
-                      <ToneBadge tone="rose" dot={false} className="w-fit">
-                        {t('belowKkmBadge')}
-                      </ToneBadge>
-                    )}
-                    {isFromReport(s) && <ReportSourceBadge label={t('fromReportBadge')} />}
-                    <RemedialBadge mark={s.remedial} detail />
-                  </div>
-                )}
-                <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                  {counted.map((c) => {
-                    const v = s.perComponent.find((p) => p.componentId === c.id)?.average;
-                    return (
-                      <div key={c.id} className="bg-muted/50 rounded-lg px-2 py-1.5">
-                        <dt className="text-muted-foreground break-words">{c.name}</dt>
-                        <dd
-                          className={cn(
-                            'font-semibold tabular-nums',
-                            belowKkmApplies(c, v, kkm) && TONES.rose.text,
+              <li key={s.studentId}>
+                <details className="group">
+                  <summary className="hover:bg-muted/30 flex min-h-14 cursor-pointer list-none items-center gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+                    <span className="text-muted-foreground w-5 shrink-0 text-right text-xs tabular-nums">
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-sm font-medium break-words">{s.name}</span>
+                      {(s.belowKkm || isFromReport(s) || remedialMarkState(s.remedial)) && (
+                        <span className="mt-1 flex flex-wrap items-center gap-1">
+                          {s.belowKkm && (
+                            <ToneBadge tone="rose" dot={false}>
+                              {t('belowKkmBadge')}
+                            </ToneBadge>
                           )}
-                        >
-                          {fmt(v)}
-                        </dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-                {hasFeedback && (
-                  <div className="grid gap-1.5 rounded-xl border border-dashed p-2.5">
-                    <p className="text-muted-foreground text-xs font-medium">{t('feedbackHeading')}</p>
-                    <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                      {feedback.map((c) => {
+                          {isFromReport(s) && <ReportSourceBadge label={t('fromReportBadge')} />}
+                          <RemedialBadge mark={s.remedial} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <PredicateBadge predicate={s.predicate} />
+                      {s.final !== null && s.final !== undefined ? (
+                        <ScoreChip predicate={s.predicate} below={s.belowKkm}>
+                          {fmt(s.final)}
+                        </ScoreChip>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">-</span>
+                      )}
+                      <ChevronDown
+                        aria-hidden
+                        className="text-muted-foreground size-4 transition-transform group-open:rotate-180"
+                      />
+                    </span>
+                  </summary>
+                  <div className="grid gap-2 px-3 pb-3 pl-11">
+                    {s.nis && <p className="text-muted-foreground text-xs">NIS {s.nis}</p>}
+                    {s.remedial && remedialMarkState(s.remedial) && (
+                      <p className="text-muted-foreground text-xs">
+                        {t(
+                          remedialMarkState(s.remedial) === 'used'
+                            ? 'rmRecapDetail_used'
+                            : 'rmRecapDetail_recorded',
+                          { count: s.remedial.attempts },
+                        )}
+                      </p>
+                    )}
+                    <dl className="grid grid-cols-2 gap-1.5 text-xs">
+                      {counted.map((c) => {
                         const v = s.perComponent.find((p) => p.componentId === c.id)?.average;
                         return (
-                          <div key={c.id} className="rounded-lg px-2 py-1">
-                            <dt className="text-muted-foreground break-words">{c.name}</dt>
-                            <dd className="font-semibold tabular-nums">{fmt(v)}</dd>
+                          <div key={c.id} className="bg-muted/50 rounded-lg px-2 py-1.5">
+                            <dt className="text-muted-foreground break-words">
+                              {c.name} <span className="opacity-70">({c.weight}%)</span>
+                            </dt>
+                            <dd
+                              className={cn(
+                                'font-semibold tabular-nums',
+                                belowKkmApplies(c, v, kkm) && TONES.rose.text,
+                              )}
+                            >
+                              {fmt(v)}
+                            </dd>
                           </div>
                         );
                       })}
-                      {s.formative && (
-                        <div className="rounded-lg px-2 py-1">
-                          <dt className="text-muted-foreground break-words">{t('feedbackAverage')}</dt>
-                          <dd className="font-semibold tabular-nums">
-                            {fmt(Math.round(s.formative.average * 10) / 10)}{' '}
-                            <span className="text-muted-foreground font-normal">({s.formative.count})</span>
-                          </dd>
-                        </div>
-                      )}
                     </dl>
+                    {hasFeedback && (
+                      <dl className="grid grid-cols-2 gap-1.5 rounded-lg border border-dashed p-2 text-xs">
+                        <p className="text-muted-foreground col-span-2 font-medium">{t('feedbackHeading')}</p>
+                        {feedback.map((c) => {
+                          const v = s.perComponent.find((p) => p.componentId === c.id)?.average;
+                          return (
+                            <div key={c.id}>
+                              <dt className="text-muted-foreground break-words">{c.name}</dt>
+                              <dd className="font-semibold tabular-nums">{fmt(v)}</dd>
+                            </div>
+                          );
+                        })}
+                        {s.formative && (
+                          <div>
+                            <dt className="text-muted-foreground break-words">{t('feedbackAverage')}</dt>
+                            <dd className="font-semibold tabular-nums">
+                              {fmt(Math.round(s.formative.average * 10) / 10)}{' '}
+                              <span className="text-muted-foreground font-normal">({s.formative.count})</span>
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    )}
                   </div>
-                )}
+                </details>
               </li>
             ))}
           </ul>
