@@ -2349,6 +2349,10 @@
   "profile": {
     "subtitle": "Atur ngaran, kecap sandi, jeung parangkat nu keur asup maké akun anjeun.",
     "profileTitle": "Profil",
+    "teacherDataTitle": "Data guru",
+    "teacherDataHint": "Data kapagawéan anjeun di sakola ieu, dianggo dina rapor, serat, sareng dokumén sakola. Bénten sareng profil login di luhur.",
+    "teacherDataSave": "Simpen data guru",
+    "teacherDataSaved": "Data guru parantos disimpen.",
     "name": "Ngaran lengkep",
     "saveName": "Simpen profil",
     "nameSaved": "Profil geus diropéa.",
@@ -2981,6 +2985,7 @@
     "addTitle": "Tambih guru",
     "nuptk": "NUPTK",
     "nuptkHint": "Kosongkeun upami acan gaduh (contona guru honorer)",
+    "selfLockedHint": "NIP sareng status diatur ku admin sakola. Hubungi admin upami kedah dirobih.",
     "nik": "NIK",
     "education": "Pendidikan panungtung",
     "educationHint": "Upamana S1 Pendidikan Matematika",

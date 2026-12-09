@@ -2349,6 +2349,10 @@
   "profile": {
     "subtitle": "Atur nama, kata sandi, dan perangkat yang sedang masuk dengan akun Anda.",
     "profileTitle": "Profil",
+    "teacherDataTitle": "Data guru",
+    "teacherDataHint": "Data kepegawaian Anda di sekolah ini, dipakai di rapor, surat, dan dokumen sekolah. Berbeda dengan profil login di atas.",
+    "teacherDataSave": "Simpan data guru",
+    "teacherDataSaved": "Data guru disimpan.",
     "name": "Nama lengkap",
     "saveName": "Simpan profil",
     "nameSaved": "Profil diperbarui.",
@@ -2981,6 +2985,7 @@
     "addTitle": "Tambah guru",
     "nuptk": "NUPTK",
     "nuptkHint": "Kosongkan bila belum punya (mis. guru honorer)",
+    "selfLockedHint": "NIP dan status diatur admin sekolah. Hubungi admin bila perlu diubah.",
     "nik": "NIK",
     "education": "Pendidikan terakhir",
     "educationHint": "Mis. S1 Pendidikan Matematika",

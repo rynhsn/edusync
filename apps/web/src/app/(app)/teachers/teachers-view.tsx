@@ -71,7 +71,7 @@ import {
 const RELIGIONS = ['islam', 'christian', 'catholic', 'hindu', 'buddhist', 'confucian', 'other'] as const;
 type Religion = (typeof RELIGIONS)[number];
 
-interface Draft {
+export interface Draft {
   name: string;
   nip: string;
   nuptk: string;
@@ -86,7 +86,7 @@ interface Draft {
   email: string;
   address: string;
 }
-const EMPTY: Draft = {
+export const EMPTY: Draft = {
   name: '',
   nip: '',
   nuptk: '',
@@ -103,7 +103,7 @@ const EMPTY: Draft = {
 };
 
 /** Badan permintaan API: PUT mengganti semua isian, jadi selalu kirim seluruhnya. */
-const toBody = (d: Draft) => ({
+export const toBody = (d: Draft) => ({
   name: d.name,
   nip: d.nip.trim() || null,
   nuptk: d.nuptk.trim() || null,
@@ -119,12 +119,13 @@ const toBody = (d: Draft) => ({
   education: d.education.trim() || null,
 });
 
-function TeacherFields({
+export function TeacherFields({
   idPrefix,
   draft,
   onChange,
   v,
   nikPlaceholder,
+  lockAdminFields,
 }: {
   idPrefix: string;
   draft: Draft;
@@ -133,6 +134,8 @@ function TeacherFields({
   v: FormValidation<TeacherField>;
   /** NIK tersamar sebagai petunjuk bila NIK utuh tidak dikirim server. */
   nikPlaceholder?: string | null;
+  /** Guru mengubah datanya sendiri: NIP dan status hanya ditampilkan, diatur pengelola. */
+  lockAdminFields?: boolean;
 }) {
   const t = useTranslations('teachers');
   const tm = useTranslations('masterData');
@@ -162,6 +165,7 @@ function TeacherFields({
           className={TOUCH_INPUT}
           autoComplete="off"
           maxLength={30}
+          disabled={lockAdminFields}
           value={draft.nip}
           onChange={(e) => onChange({ ...draft, nip: e.target.value })}
         />
@@ -269,6 +273,7 @@ function TeacherFields({
         <SelectField
           id={`${idPrefix}-status`}
           className={TOUCH_SELECT}
+          disabled={lockAdminFields}
           value={draft.status}
           onChange={(e) => onChange({ ...draft, status: e.target.value as Draft['status'] })}
         >
@@ -276,6 +281,9 @@ function TeacherFields({
           <option value="inactive">{t('inactive')}</option>
         </SelectField>
       </div>
+      {lockAdminFields && (
+        <p className="text-muted-foreground -mt-2 text-xs sm:col-span-2">{t('selfLockedHint')}</p>
+      )}
       <p className="font-heading border-t pt-4 text-sm font-semibold sm:col-span-2">{tc('sectionContact')}</p>
       <div className="grid content-start gap-2">
         <Label htmlFor={`${idPrefix}-phone`}>{t('phone')}</Label>

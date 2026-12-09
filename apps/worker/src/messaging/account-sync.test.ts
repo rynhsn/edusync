@@ -118,7 +118,9 @@ describe('WhatsAppManager (klien tiruan)', () => {
   it('peristiwa klien ditulis ke wa_account', async () => {
     const sid = await fx.newSchool({ account: { desiredState: 'on', status: 'disconnected' } });
     const client = new FakeClient();
-    const manager = new WhatsAppManager(fx.db, { factory: async () => client });
+    const again = new FakeClient();
+    const queue = [client, again];
+    const manager = new WhatsAppManager(fx.db, { factory: async () => queue.shift() as FakeClient });
     await manager.connect(sid);
     expect((await account(sid)).status).toBe('connecting');
 
@@ -135,6 +137,14 @@ describe('WhatsAppManager (klien tiruan)', () => {
     client.emit('disconnected', 'LOGOUT');
     await waitAccount(sid, { status: 'disconnected' });
     expect(manager.isReady(sid)).toBe(false);
+    // Alasan putus tercatat dan tetap terlihat saat menautkan ulang, sampai akun siap lagi.
+    expect((await account(sid)).lastError).toContain('dikeluarkan dari WhatsApp');
+    await manager.connect(sid);
+    again.emit('qr', 'KODE-2');
+    await waitAccount(sid, { status: 'qr', qr: 'KODE-2' });
+    expect((await account(sid)).lastError).toContain('dikeluarkan dari WhatsApp');
+    again.emit('ready');
+    await waitAccount(sid, { status: 'ready', lastError: null });
   });
 
   it('penulisan status berurutan: ready yang lambat tidak menimpa disconnected', async () => {

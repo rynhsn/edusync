@@ -199,3 +199,43 @@ describe('tautan akun guru', () => {
     expect(res.statusCode).toBe(400);
   });
 });
+
+describe('data guru milik sendiri', () => {
+  it('guru tertaut membaca dan mengubah datanya sendiri, tanpa bisa mengubah NIP/status; akun tanpa tautan 404', async () => {
+    const guruAkun = await makeUser('guru-mandiri');
+    const memberId = await join(guruAkun.id, ['teacher']);
+    const created = await call('POST', '/v1/teachers', adminCookie, {
+      name: `Guru Mandiri ${run}`,
+      nip: `nip-${run}`,
+      status: 'active',
+    });
+    const id = created.json().id as string;
+    expect((await call('PUT', `/v1/teachers/${id}/account`, adminCookie, { memberId })).statusCode).toBe(200);
+    const cookie = await login(guruAkun.email);
+
+    const mine = await call('GET', '/v1/me/teacher', cookie);
+    expect(mine.statusCode).toBe(200);
+    expect(mine.json().id).toBe(id);
+
+    const saved = await call('PUT', '/v1/me/teacher', cookie, {
+      name: `Guru Mandiri, S.Pd. ${run}`,
+      phone: '0812 3456 7890',
+      education: 'S1 Pendidikan Matematika',
+      nip: 'diabaikan',
+      status: 'inactive',
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json()).toMatchObject({
+      id,
+      name: `Guru Mandiri, S.Pd. ${run}`,
+      phone: '6281234567890',
+      education: 'S1 Pendidikan Matematika',
+      nip: `nip-${run}`,
+      status: 'active',
+    });
+
+    // Admin tanpa data guru tertaut tidak punya data guru sendiri.
+    expect((await call('GET', '/v1/me/teacher', adminCookie)).statusCode).toBe(404);
+    expect((await call('PUT', '/v1/me/teacher', adminCookie, { name: 'Bukan Guru' })).statusCode).toBe(404);
+  });
+});

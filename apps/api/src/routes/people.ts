@@ -19,7 +19,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { todayInSchool } from '../attendance-lib';
 import { errorSchema, HttpError } from '../http-error';
-import { requirePermission, type TenantContext } from '../identity/guards';
+import { requirePermission, requireTenant, type TenantContext } from '../identity/guards';
 import {
   nikConflictAs409,
   nikField,
@@ -126,6 +126,9 @@ const teacherBody = z.object({
   religion: z.enum(RELIGIONS).nullable().default(null),
   education: optionalText(120),
 });
+
+/** Isian yang boleh diubah guru sendiri: semua kecuali NIP dan status (diatur pengelola). */
+const teacherSelfBody = teacherBody.omit({ nip: true, status: true });
 
 function teacherOut(canManage: boolean, t: typeof teacher.$inferSelect) {
   return {
@@ -420,6 +423,65 @@ export async function peopleRoutes(instance: FastifyInstance) {
             .returning();
           if (!r) throw notFound('Guru');
           await audit(tx, ctx, 'teacher.update', 'teacher', r.id, { name: r.name, status: r.status });
+          return r;
+        }),
+      );
+      return teacherOut(true, row);
+    },
+  );
+
+  app.get(
+    '/v1/me/teacher',
+    {
+      onRequest: [requireTenant],
+      schema: {
+        tags: ['People'],
+        summary: 'Data guru milik akun yang sedang masuk',
+        description:
+          'Izin: cukup anggota sekolah; hanya membaca data guru yang tertaut ke akun ini di sekolah ini, jadi NIK dan ' +
+          'NUPTK dikirim utuh. 404 `not_found` bila akun ini tidak tertaut ke data guru.',
+        headers: schoolHeader,
+        response: { 200: teacherSchema, 404: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const [r] = await tenant(request, (tx) =>
+        tx.select().from(teacher).where(eq(teacher.memberId, ctx.memberId)),
+      );
+      if (!r) throw notFound('Guru');
+      return teacherOut(true, r);
+    },
+  );
+
+  app.put(
+    '/v1/me/teacher',
+    {
+      onRequest: [requireTenant],
+      schema: {
+        tags: ['People'],
+        summary: 'Ubah data guru milik sendiri',
+        description:
+          'Izin: cukup anggota sekolah; hanya mengubah data guru yang tertaut ke akun ini. Isian sama dengan ubah guru ' +
+          'kecuali NIP dan status, yang tetap diatur pengelola. NIK atau NUPTK yang sudah dipakai guru lain menghasilkan ' +
+          '409 `nik_taken` / `nuptk_taken`. 404 `not_found` bila akun ini tidak tertaut ke data guru. Dicatat di riwayat ' +
+          'aktivitas sebagai `teacher.self_update`.',
+        headers: schoolHeader,
+        body: teacherSelfBody,
+        response: { 200: teacherSchema, 404: errorSchema, 409: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const row = await nikConflictAs409(null, () =>
+        tenant(request, async (tx) => {
+          const [r] = await tx
+            .update(teacher)
+            .set(request.body)
+            .where(eq(teacher.memberId, ctx.memberId))
+            .returning();
+          if (!r) throw notFound('Guru');
+          await audit(tx, ctx, 'teacher.self_update', 'teacher', r.id, { name: r.name });
           return r;
         }),
       );

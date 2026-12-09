@@ -7,6 +7,16 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.18.0] - 2026-12-09
+
+### Ditambahkan
+
+- **Guru mengubah data gurunya sendiri** dari halaman Profil (kartu "Data guru", tampil bila akun tertaut ke data guru).
+  NIP dan status tetap diatur admin. Rute baru `GET /v1/me/teacher` dan `PUT /v1/me/teacher`; perubahan dicatat sebagai
+  `teacher.self_update`.
+- **Alasan WhatsApp terputus** (dikeluarkan dari ponsel, sesi dipakai di tempat lain, atau galat koneksi) beserta waktunya
+  ditampilkan di menu Notifikasi WhatsApp sampai akun tertaut lagi, dan ditulis ke log worker.
+
 ## [0.17.1] - 2026-12-08
 
 ### Diubah

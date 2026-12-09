@@ -269,7 +269,8 @@ function ChangeEmailDialog({
 }
 
 /** Halaman profil akun yang sama untuk portal akun, panel sekolah, dan konsol platform: nama, kata sandi, dan perangkat. */
-export function ProfilePage() {
+/** `extra`: kartu tambahan khusus konteks (mis. data guru di halaman profil sekolah), tampil di bawah kartu akun. */
+export function ProfilePage({ extra }: { extra?: React.ReactNode } = {}) {
   const t = useTranslations('profile');
   const te = useTranslations('errors');
   const queryClient = useQueryClient();
@@ -517,6 +518,7 @@ export function ProfilePage() {
           />
         </div>
       )}
+      {user && extra}
     </PageBody>
   );
 }

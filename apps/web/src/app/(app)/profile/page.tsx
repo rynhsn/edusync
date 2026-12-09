@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { ProfilePage } from '@/components/profile-kit';
+import { TeacherSelfCard } from './teacher-self-card';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('profile');
@@ -8,5 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function MyProfilePage() {
-  return <ProfilePage />;
+  return <ProfilePage extra={<TeacherSelfCard />} />;
 }

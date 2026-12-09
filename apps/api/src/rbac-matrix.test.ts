@@ -259,9 +259,11 @@ describe('katalog route', () => {
     expect(rows).toEqual([
       'GET /v1/live/events',
       'GET /v1/live/snapshot',
+      'GET /v1/me/teacher',
       'GET /v1/school/identifier',
       'GET /v1/school/identity',
       'GET /v1/school/settings',
+      'PUT /v1/me/teacher',
     ]);
   });
 

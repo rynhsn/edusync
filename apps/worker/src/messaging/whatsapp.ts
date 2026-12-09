@@ -104,7 +104,7 @@ export class WhatsAppManager implements MessageSender {
     }
     this.connecting.add(schoolId);
     try {
-      await this.write(schoolId, { status: 'connecting', qr: null, lastError: null });
+      await this.write(schoolId, { status: 'connecting', qr: null });
       const client = await this.createClient(schoolId);
       const entry: Entry = { client, ready: false };
       this.clients.set(schoolId, entry);
@@ -115,11 +115,10 @@ export class WhatsAppManager implements MessageSender {
       const current = () => this.clients.get(schoolId) === entry;
 
       client.on('qr', (qr: string) => {
-        if (current()) safe(() => this.write(schoolId, { status: 'qr', qr, lastError: null }));
+        if (current()) safe(() => this.write(schoolId, { status: 'qr', qr }));
       });
       client.on('code', (pairingCode: string) => {
-        if (current())
-          safe(() => this.write(schoolId, { status: 'qr', qr: null, pairingCode, lastError: null }));
+        if (current()) safe(() => this.write(schoolId, { status: 'qr', qr: null, pairingCode }));
       });
       const connecting = () => {
         if (!current()) return;
@@ -136,15 +135,19 @@ export class WhatsAppManager implements MessageSender {
       });
       client.on('auth_failure', (message: string) => {
         if (!current()) return;
+        this.log.error(`[wa] ${schoolId} sesi gagal: ${message}`);
         entry.ready = false;
         this.clients.delete(schoolId);
         safe(() => this.write(schoolId, { status: 'failed', qr: null, lastError: String(message) }));
       });
-      client.on('disconnected', () => {
+      client.on('disconnected', (reason: string) => {
         if (!current()) return;
         entry.ready = false;
         this.clients.delete(schoolId);
-        safe(() => this.write(schoolId, { status: 'disconnected', qr: null }));
+        this.log.error(`[wa] ${schoolId} terputus: ${reason}`);
+        safe(() =>
+          this.write(schoolId, { status: 'disconnected', qr: null, lastError: disconnectReason(reason) }),
+        );
       });
 
       // initialize memuat sesi dan membuka soket; galatnya (mis. DB tak terjangkau) dicatat sebagai 'failed'.
@@ -183,7 +186,7 @@ export class WhatsAppManager implements MessageSender {
     }
     // Putus sengaja = sesi dibuang, juga bila worker baru menyala dan belum memegang klien.
     await this.db.delete(waAuthState).where(eq(waAuthState.schoolId, schoolId));
-    await this.write(schoolId, { status: 'disconnected', qr: null });
+    await this.write(schoolId, { status: 'disconnected', qr: null, lastError: null });
   }
 
   /** Tutup satu klien tanpa logout (sesi tersimpan tetap); status tidak ditulis. */
@@ -220,4 +223,21 @@ export class WhatsAppManager implements MessageSender {
       return { ok: false, retryable: true, error: error instanceof Error ? error.message : String(error) };
     }
   }
+}
+
+/**
+ * Alasan putus yang dibaca admin sekolah, beserta waktunya. Dipertahankan sampai akun siap lagi agar tetap terlihat saat
+ * menautkan ulang. shortcut: waktu ditulis dalam WIB, ganti ke zona waktu sekolah bila ada sekolah di luar WIB.
+ */
+export function disconnectReason(reason: string, at: Date = new Date()): string {
+  const when = at.toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  if (reason === 'LOGOUT')
+    return `Perangkat tertaut dikeluarkan dari WhatsApp di ponsel (atau WhatsApp di ponsel keluar/diinstal ulang) pada ${when} WIB. Tautkan ulang.`;
+  if (reason === 'REPLACED')
+    return `Sesi WhatsApp dipakai di tempat lain sehingga koneksi ini ditutup pada ${when} WIB.`;
+  return `Koneksi WhatsApp terputus pada ${when} WIB: ${reason}`;
 }

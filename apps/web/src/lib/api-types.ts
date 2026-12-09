@@ -20205,6 +20205,263 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/teacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Data guru milik akun yang sedang masuk
+         * @description Izin: cukup anggota sekolah; hanya membaca data guru yang tertaut ke akun ini di sekolah ini, jadi NIK dan NUPTK dikirim utuh. 404 `not_found` bila akun ini tidak tertaut ke data guru.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            nip: string | null;
+                            /** @enum {string} */
+                            status: "active" | "inactive";
+                            /** Format: uuid */
+                            memberId: string | null;
+                            /** @description NIK utuh; null bila tidak punya izin kelola atau belum diisi */
+                            nik: string | null;
+                            /** @description NIK tersamar (empat digit terakhir); null bila belum diisi */
+                            nikMasked: string | null;
+                            /** @description NUPTK utuh; null bila tidak punya izin kelola atau belum diisi */
+                            nuptk: string | null;
+                            /** @description NUPTK tersamar (empat digit terakhir); null bila belum diisi */
+                            nuptkMasked: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            /** @enum {string|null} */
+                            gender: "L" | "P" | null;
+                            birthPlace: string | null;
+                            /** Format: date */
+                            birthDate: string | null;
+                            address: string | null;
+                            /** @enum {string|null} */
+                            religion: "islam" | "christian" | "catholic" | "hindu" | "buddhist" | "confucian" | "other" | null;
+                            education: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /**
+         * Ubah data guru milik sendiri
+         * @description Izin: cukup anggota sekolah; hanya mengubah data guru yang tertaut ke akun ini. Isian sama dengan ubah guru kecuali NIP dan status, yang tetap diatur pengelola. NIK atau NUPTK yang sudah dipakai guru lain menghasilkan 409 `nik_taken` / `nuptk_taken`. 404 `not_found` bila akun ini tidak tertaut ke data guru. Dicatat di riwayat aktivitas sebagai `teacher.self_update`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @default null */
+                        nik?: string | null;
+                        /**
+                         * @description NUPTK 16 angka, opsional (guru honorer sering belum punya; tidak pernah menghalangi penyimpanan). Spasi, titik, dan strip dibuang. Unik per sekolah bila terisi (409 `nuptk_taken`).
+                         * @default null
+                         */
+                        nuptk?: string | null;
+                        /** @default null */
+                        phone?: string | null;
+                        /** @default null */
+                        email?: ("" | string) | null;
+                        /**
+                         * @default null
+                         * @enum {string|null}
+                         */
+                        gender?: "L" | "P" | null;
+                        birthPlace?: string | null;
+                        /**
+                         * Format: date
+                         * @default null
+                         */
+                        birthDate?: string | null;
+                        address?: string | null;
+                        /**
+                         * @default null
+                         * @enum {string|null}
+                         */
+                        religion?: "islam" | "christian" | "catholic" | "hindu" | "buddhist" | "confucian" | "other" | null;
+                        education?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            nip: string | null;
+                            /** @enum {string} */
+                            status: "active" | "inactive";
+                            /** Format: uuid */
+                            memberId: string | null;
+                            /** @description NIK utuh; null bila tidak punya izin kelola atau belum diisi */
+                            nik: string | null;
+                            /** @description NIK tersamar (empat digit terakhir); null bila belum diisi */
+                            nikMasked: string | null;
+                            /** @description NUPTK utuh; null bila tidak punya izin kelola atau belum diisi */
+                            nuptk: string | null;
+                            /** @description NUPTK tersamar (empat digit terakhir); null bila belum diisi */
+                            nuptkMasked: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            /** @enum {string|null} */
+                            gender: "L" | "P" | null;
+                            birthPlace: string | null;
+                            /** Format: date */
+                            birthDate: string | null;
+                            address: string | null;
+                            /** @enum {string|null} */
+                            religion: "islam" | "christian" | "catholic" | "hindu" | "buddhist" | "confucian" | "other" | null;
+                            education: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/teachers/{id}/account": {
         parameters: {
             query?: never;

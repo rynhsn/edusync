@@ -2349,6 +2349,10 @@
   "profile": {
     "subtitle": "Manage your name, password, and the devices signed in to your account.",
     "profileTitle": "Profile",
+    "teacherDataTitle": "Teacher data",
+    "teacherDataHint": "Your staff record at this school, used on report cards, letters, and school documents. Separate from the login profile above.",
+    "teacherDataSave": "Save teacher data",
+    "teacherDataSaved": "Teacher data saved.",
     "name": "Full name",
     "saveName": "Save profile",
     "nameSaved": "Profile updated.",
@@ -2981,6 +2985,7 @@
     "addTitle": "Add a teacher",
     "nuptk": "NUPTK",
     "nuptkHint": "Leave empty if not issued yet (e.g. honorary teachers)",
+    "selfLockedHint": "NIP and status are managed by the school admin. Contact the admin to change them.",
     "nik": "NIK",
     "education": "Highest education",
     "educationHint": "E.g. Bachelor of Mathematics Education",
