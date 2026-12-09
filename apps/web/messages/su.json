@@ -1563,7 +1563,9 @@
     "newVersionBody": "Eusi ATP disalin jadi konsép vérsi saterusna nu bisa dirobah. Vérsi nu terbit tetep utuh.",
     "newVersionDone": "Konsép vérsi {version} geus dijieun.",
     "deleteDraft": "Piceun konsép",
-    "versionWarningAssessed": "Pikeun TP nu geus dikaitkeun ka panilaian: ngarobah téksna nyieun vérsi anyar, jeung panilaian nu geus aya tetep migunakeun téks heubeul sarta skorna. Upami hayang panilaian migunakeun téks anyar, robah TP dina panilaian éta. TP nu geus dikaitkeun ka panilaian teu tiasa dihapus; pareuman wungkul."
+    "versionWarningAssessed": "Pikeun TP nu geus dikaitkeun ka panilaian: ngarobah téksna nyieun vérsi anyar, jeung panilaian nu geus aya tetep migunakeun téks heubeul sarta skorna. Upami hayang panilaian migunakeun téks anyar, robah TP dina panilaian éta. TP nu geus dikaitkeun ka panilaian teu tiasa dihapus; pareuman wungkul.",
+    "exportErapor": "Ékspor TP e-Rapor",
+    "exportEraporLong": "{count} TP leuwih ti {max} karakter. e-Rapor bisa nolak, jadi pondokkeun heula saméméh diimpor."
   },
   "errors": {
     "framework_not_for_profile": "Kerangka ieu teu lumaku pikeun jenjang unit sakola Anjeun.",

@@ -7,6 +7,14 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.19.0] - 2026-12-09
+
+### Ditambahkan
+
+- Tombol **Ekspor TP e-Rapor** di editor ATP (Perangkat ajar): mengunduh TP satu ATP sebagai Excel berformat impor TP
+  e-Rapor (No, Tingkat, Fase, Semester, Tujuan pembelajaran). Tingkat ditulis angka, semester 1/2, dan ada peringatan
+  bila TP lebih dari 100 karakter. Dokumentasi Perangkat ajar diperbarui.
+
 ## [0.18.2] - 2026-12-09
 
 ### Diubah

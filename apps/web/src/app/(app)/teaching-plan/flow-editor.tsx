@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowUp,
   CopyPlus,
+  Download,
   GitBranch,
   Lock,
   Pencil,
@@ -33,7 +34,9 @@ import { SelectField } from '@/components/ui/select-field';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { EmptyPanel, MODULE_TONE, ToneBadge } from '@/components/ui-kit';
 import { ApiError, api, schoolHeader, unwrap } from '@/lib/api';
+import { buildEraporTp, ERAPOR_TP_MAX, eraporTpRows } from '@/lib/erapor-tp';
 import { errorKey } from '@/lib/errors';
+import { saveBlob } from '@/lib/sheet';
 import {
   addObjectives,
   type DraftItem,
@@ -272,6 +275,23 @@ export function FlowEditor({
   const inactiveCount = data.inactiveItemCount ?? 0;
   const busy = save.isPending || publish.isPending || newVersion.isPending || remove.isPending;
 
+  async function exportErapor() {
+    if (!data) return;
+    const rows = eraporTpRows(data, data.items, semesters.data ?? []);
+    const blob = await buildEraporTp(`FORMAT IMPORT TP ${data.subjectName.toUpperCase()}`, rows);
+    const slug = (x: string) =>
+      x
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+    saveBlob(
+      blob,
+      `tp-erapor-${slug(data.subjectName)}${data.levelCode ? `-${slug(data.levelCode)}` : ''}.xlsx`,
+    );
+    const long = rows.filter((r) => r.objective.length > ERAPOR_TP_MAX).length;
+    if (long > 0) toast.warning(t('exportEraporLong', { count: long, max: ERAPOR_TP_MAX }));
+  }
+
   function setField(index: number, field: keyof DraftItem, value: string) {
     setItems(items.map((it, i) => (i === index ? { ...it, [field]: value } : it)));
   }
@@ -307,11 +327,16 @@ export function FlowEditor({
               .join(' | ')}
           </p>
         </div>
-        {editable && (
-          <Button variant="outline" onClick={() => setEditingMeta(true)}>
-            <Pencil className="size-4" aria-hidden /> {t('editFlow')}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={data.items.length === 0} onClick={exportErapor}>
+            <Download className="size-4" aria-hidden /> {t('exportErapor')}
           </Button>
-        )}
+          {editable && (
+            <Button variant="outline" onClick={() => setEditingMeta(true)}>
+              <Pencil className="size-4" aria-hidden /> {t('editFlow')}
+            </Button>
+          )}
+        </div>
       </div>
 
       {inactiveCount > 0 && (

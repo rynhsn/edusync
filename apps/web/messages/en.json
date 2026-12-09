@@ -1563,7 +1563,9 @@
     "newVersionBody": "The ATP contents are copied into a draft of the next version that you can edit. The published version stays intact.",
     "newVersionDone": "Draft version {version} created.",
     "deleteDraft": "Delete draft",
-    "versionWarningAssessed": "For a TP already linked to an assessment: changing its text creates a new version, and existing assessments keep the old text together with their scores. To make an assessment use the new text, change its TP in that assessment. A TP linked to an assessment cannot be deleted; deactivate it instead."
+    "versionWarningAssessed": "For a TP already linked to an assessment: changing its text creates a new version, and existing assessments keep the old text together with their scores. To make an assessment use the new text, change its TP in that assessment. A TP linked to an assessment cannot be deleted; deactivate it instead.",
+    "exportErapor": "Export TP for e-Rapor",
+    "exportEraporLong": "{count} learning objectives are longer than {max} characters. e-Rapor may reject them, so shorten them before importing."
   },
   "errors": {
     "framework_not_for_profile": "This framework does not apply to your school unit level.",

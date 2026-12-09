@@ -1989,6 +1989,17 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             href: '/teaching-plan',
           },
           {
+            heading: 'Mengekspor TP ke e-Rapor',
+            body: 'TP dalam satu ATP bisa diunduh sebagai berkas Excel berformat impor TP e-Rapor: kolom No, Tingkat, Fase, Semester, dan Tujuan pembelajaran, urut seperti di ATP. Tingkat ditulis angka (X menjadi 10, VII menjadi 7), dan semester ditulis 1 untuk ganjil dan 2 untuk genap.',
+            steps: [
+              'Buka bagian Alur tujuan, lalu buka ATP yang ingin diekspor.',
+              'Klik Ekspor TP e-Rapor. Yang diekspor adalah isi ATP yang sudah disimpan.',
+              'Di e-Rapor, impor berkas itu lewat menu impor TP mapel yang sama.',
+            ],
+            href: '/teaching-plan',
+            tip: 'e-Rapor membatasi teks TP sampai 100 karakter. Bila ada TP yang lebih panjang, muncul peringatan; persingkat TP tersebut sebelum mengimpor. Baris yang semesternya belum diisi dikosongkan kolom Semester-nya.',
+          },
+          {
             heading: 'Perencanaan pembelajaran (opsional)',
             body: 'Perencanaan pembelajaran adalah catatan rencana mengajar yang sederhana: tujuan, langkah, dan asesmen, dengan tautan berkas pendukung bila ada. Fitur ini mati bawaan. Admin sekolah atau kurikulum menyalakannya per sekolah lewat tab Perencanaan; selama belum dinyalakan, tab itu tidak tampil bagi guru dan tidak ada yang berubah di sekolah Anda. Perencanaan dibuat per mata pelajaran dan tahun ajaran, boleh khusus satu semester atau satu tingkat, dan boleh dikaitkan ke maksimal 20 TP aktif mata pelajaran itu. Perencanaan boleh disunting kapan saja (tanpa versi atau penerbitan), tidak memengaruhi nilai, rapor, atau kenaikan kelas, dan tidak disalin otomatis saat pergantian tahun ajaran.',
             steps: [
@@ -2107,6 +2118,17 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             href: '/teaching-plan',
           },
           {
+            heading: 'Exporting learning objectives to e-Rapor',
+            body: 'The learning objectives in one ATP can be downloaded as an Excel file in the e-Rapor TP import format: No, Level, Phase, Semester, and Learning objective columns, in ATP order. The level is written as a number (X becomes 10, VII becomes 7), and the semester as 1 for odd and 2 for even.',
+            steps: [
+              'Open Learning flow, then open the ATP to export.',
+              'Click Export TP for e-Rapor. The saved content of the ATP is exported.',
+              'In e-Rapor, import the file through the TP import of the same subject.',
+            ],
+            href: '/teaching-plan',
+            tip: 'e-Rapor limits objective text to 100 characters. If an objective is longer, a warning appears; shorten it before importing. Rows without a semester leave the Semester column empty.',
+          },
+          {
             heading: 'Lesson planning (optional)',
             body: 'Lesson planning is a simple record of how you plan to teach: goals, steps, and assessment, with a link to supporting files if you have any. It is off by default. The school admin or curriculum lead turns it on per school in the Lesson plans tab; until then the tab is hidden from teachers and nothing changes at your school. A plan belongs to a subject and an academic year, can be limited to one semester or one level, and can be linked to at most 20 active TP of that subject. Plans can be edited at any time (no versions or publishing), do not affect grades, report cards, or promotion, and are not copied automatically when the academic year rolls over.',
             steps: [
@@ -2223,6 +2245,17 @@ export const ACADEMIC_DOCS: DocArticle[] = [
               'Klik Simpen konsép. Parobahan nu acan disimpen ditandaan handapeun tabel.',
             ],
             href: '/teaching-plan',
+          },
+          {
+            heading: 'Ngékspor TP ka e-Rapor',
+            body: 'TP dina hiji ATP bisa diundeur jadi berkas Excel dina format impor TP e-Rapor: kolom No, Tingkat, Fase, Semester, jeung Tujuan pembelajaran, ngaruntuy siga dina ATP. Tingkat ditulis angka (X jadi 10, VII jadi 7), sarta semester ditulis 1 pikeun ganjil jeung 2 pikeun genap.',
+            steps: [
+              'Buka bagian Alur tujuan, tuluy buka ATP nu rék diékspor.',
+              'Klik Ékspor TP e-Rapor. Nu diékspor téh eusi ATP nu geus disimpen.',
+              'Di e-Rapor, impor berkas éta ngaliwatan impor TP mapel nu sarua.',
+            ],
+            href: '/teaching-plan',
+            tip: 'e-Rapor ngawatesan téks TP nepi ka 100 karakter. Upami aya TP nu leuwih panjang, mucunghul pépéling; pondokkeun heula saméméh diimpor. Baris nu can dieusian semesterna, kolom Semester-na dikosongkeun.',
           },
           {
             heading: 'Rencana pangajaran (opsional)',

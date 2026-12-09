@@ -1563,7 +1563,9 @@
     "newVersionBody": "Isi ATP disalin menjadi draf versi berikutnya yang dapat diubah. Versi yang terbit tetap utuh.",
     "newVersionDone": "Draf versi {version} dibuat.",
     "deleteDraft": "Hapus draf",
-    "versionWarningAssessed": "Khusus TP yang sudah dikaitkan ke penilaian: mengubah teksnya membuat versi baru, dan penilaian yang sudah ada tetap memakai teks lama beserta skornya. Bila ingin penilaian memakai teks baru, ubah TP di penilaian tersebut. TP yang sudah dikaitkan ke penilaian tidak bisa dihapus; nonaktifkan saja."
+    "versionWarningAssessed": "Khusus TP yang sudah dikaitkan ke penilaian: mengubah teksnya membuat versi baru, dan penilaian yang sudah ada tetap memakai teks lama beserta skornya. Bila ingin penilaian memakai teks baru, ubah TP di penilaian tersebut. TP yang sudah dikaitkan ke penilaian tidak bisa dihapus; nonaktifkan saja.",
+    "exportErapor": "Ekspor TP e-Rapor",
+    "exportEraporLong": "{count} TP lebih dari {max} karakter. e-Rapor bisa menolaknya, jadi persingkat dulu sebelum diimpor."
   },
   "errors": {
     "framework_not_for_profile": "Kerangka ini tidak berlaku untuk jenjang unit sekolah Anda.",
