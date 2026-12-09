@@ -40,7 +40,12 @@ export function PortalAdminView() {
 
   const [q, setQ] = useState('');
   const debounced = useDebounced(q.trim());
-  const [student, setStudent] = useState<{ id: string; name: string; className: string | null } | null>(null);
+  const [student, setStudent] = useState<{
+    id: string;
+    name: string;
+    className: string | null;
+    email: string | null;
+  } | null>(null);
   const [target, setTarget] = useState<InviteTarget | null>(null);
   const createdRef = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -102,8 +107,13 @@ export function PortalAdminView() {
   const accountItems = accounts.data ?? [];
   const targets: InviteTarget[] = student
     ? [
-        { kind: 'student', id: student.id, name: student.name },
-        ...(guardians.data ?? []).map((g) => ({ kind: 'guardian' as const, id: g.guardianId, name: g.name })),
+        { kind: 'student', id: student.id, name: student.name, email: student.email },
+        ...(guardians.data ?? []).map((g) => ({
+          kind: 'guardian' as const,
+          id: g.guardianId,
+          name: g.name,
+          email: g.email,
+        })),
       ]
     : [];
   const relationOf = (id: string) => guardians.data?.find((g) => g.guardianId === id)?.relation;
@@ -178,7 +188,9 @@ export function PortalAdminView() {
                   <button
                     type="button"
                     className="hover:bg-muted focus-visible:ring-ring/50 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm outline-none focus-visible:ring-3"
-                    onClick={() => setStudent({ id: s.id, name: s.name, className: s.className })}
+                    onClick={() =>
+                      setStudent({ id: s.id, name: s.name, className: s.className, email: s.email })
+                    }
                   >
                     <span className="font-medium">{s.name}</span>
                     <span className="text-muted-foreground text-xs">

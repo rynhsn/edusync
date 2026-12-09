@@ -24,6 +24,8 @@ export interface InviteTarget {
   kind: PortalKind;
   id: string;
   name: string;
+  /** Email dari data wali/siswa, dipakai sebagai isian awal. */
+  email?: string | null;
 }
 
 /**
@@ -53,10 +55,10 @@ export function PortalInviteFlow({
     idPrefix: 'pa',
   });
 
-  // Setiap kali dialog dibuka untuk target baru, isian dikosongkan.
+  // Setiap kali dialog dibuka untuk target baru, email diisi dari data orangnya (bila ada).
   useEffect(() => {
     if (target) {
-      setEmail('');
+      setEmail(target.email ?? '');
       setError(null);
     }
   }, [target]);

@@ -356,7 +356,12 @@ export function GuardiansView() {
                               label: t('invite'),
                               icon: g.portalStatus === 'invited' ? MailCheck : KeyRound,
                               onSelect: () =>
-                                setInviting({ kind: 'guardian' as const, id: g.id, name: g.name }),
+                                setInviting({
+                                  kind: 'guardian' as const,
+                                  id: g.id,
+                                  name: g.name,
+                                  email: g.email,
+                                }),
                             },
                           ]
                         : []),

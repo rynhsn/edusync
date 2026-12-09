@@ -7,6 +7,13 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.18.1] - 2026-12-09
+
+### Diubah
+
+- **Email undangan terisi otomatis** dari data orangnya: undangan akun guru (menu Guru → Akun login → Undang lewat
+  email) dan undangan portal wali/siswa (Akun portal dan Data wali). Tetap bisa diubah sebelum dikirim.
+
 ## [0.18.0] - 2026-12-09
 
 ### Ditambahkan

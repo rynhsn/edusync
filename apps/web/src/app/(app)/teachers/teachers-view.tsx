@@ -477,11 +477,11 @@ export function TeachersView() {
   const invitedFor = (teacherId: string) =>
     (invitations.data ?? []).find((i) => i.teacherId === teacherId && new Date(i.expiresAt).getTime() > now);
   const linkedMember = (memberId: string | null) => (members.data ?? []).find((m) => m.id === memberId);
-  const openAccount = (r: { id: string; name: string; memberId: string | null }) => {
+  const openAccount = (r: { id: string; name: string; memberId: string | null; email: string | null }) => {
     setAccountError(null);
     setMode('link');
     setPick('');
-    setInviteEmail('');
+    setInviteEmail(r.email ?? '');
     setAccount({ id: r.id, name: r.name, memberId: r.memberId });
   };
   const activePercent = allRows.length ? Math.round((activeCount / allRows.length) * 100) : 0;
