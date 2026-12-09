@@ -508,6 +508,18 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             tip: 'Mata pelajaran di rapor adalah yang punya penilaian di kelas itu pada semester tersebut. Bila ada mapel yang hilang, periksa apakah gurunya sudah membuat penilaian.',
           },
           {
+            heading: 'Daftar cek kesiapan rapor',
+            body: 'Setelah semester dan kelas dipilih, di atas daftar murid tampil Daftar cek kesiapan rapor. Daftar ini menunjukkan hal yang membuat mapel hilang dari rapor atau nilainya belum masuk: mapel tanpa pengampu, pengampu yang belum punya akun, mapel yang belum punya penilaian sumatif, dan hasil ujian yang belum dikirim ke nilai. Bila semuanya beres, tampil tanda Siap.',
+            steps: [
+              'Buka menu Rapor, lalu pilih semester dan kelas.',
+              'Baca setiap butir di Daftar cek kesiapan rapor.',
+              'Bereskan lewat tombol di tiap butir: Atur di Kelas, Atur di Guru, atau Buka Nilai.',
+            ],
+            href: '/report-cards',
+            warning:
+              'Mapel yang belum punya penilaian sumatif tidak muncul di rapor, dan finalisasi tidak memperingatkan hal ini. Periksa daftar cek sebelum memfinalisasi.',
+          },
+          {
             heading: 'Memfinalisasi rapor satu kelas',
             body: 'Finalisasi mengunci rapor satu kelas. Setelah final, nilai dan catatan wali kelas tidak bisa berubah, sehingga rapor yang dibagikan selalu sama. Bila ada murid yang nilainya belum lengkap, muncul peringatan dan Anda bisa memilih Finalisasi tetap.',
             steps: [
@@ -645,6 +657,18 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             tip: 'The subjects on a report card are those that have assessments in that class in that semester. If a subject is missing, check whether its teacher has created an assessment.',
           },
           {
+            heading: 'Report card readiness checklist',
+            body: 'After you pick the semester and class, the Report card readiness checklist appears above the student list. It shows what makes a subject disappear from the report card or keeps its grades out: subjects without a teacher, teachers without an account, subjects without a summative assessment, and exam results not yet sent to grades. When everything is in order, it shows Ready.',
+            steps: [
+              'Open Report cards, then pick the semester and class.',
+              'Read each item in the Report card readiness checklist.',
+              'Fix it with the button on each item: Set in Classes, Set in Teachers, or Open Grades.',
+            ],
+            href: '/report-cards',
+            warning:
+              'A subject without a summative assessment does not appear on the report card, and finalizing does not warn about it. Check the list before finalizing.',
+          },
+          {
             heading: 'Finalizing the report cards of one class',
             body: 'Finalizing locks the report cards of one class. After that, scores and homeroom notes cannot change, so the report cards you hand out always stay the same. If some students have incomplete scores, a warning appears and you can choose Finalize anyway.',
             steps: [
@@ -780,6 +804,18 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             ],
             href: '/report-cards',
             tip: 'Mata pelajaran dina rapor nyaéta nu gaduh panilaian di kelas éta dina semester éta. Upami aya mapel nu leungit, pariksa gurunya tos nyieun panilaian atanapi can.',
+          },
+          {
+            heading: 'Daptar cék kasiapan rapor',
+            body: 'Sanggeus semester jeung kelas dipilih, di luhureun daptar murid mucunghul Daptar cék kasiapan rapor. Daptar ieu nuduhkeun hal nu ngajadikeun mapel leungit tina rapor atawa peunteunna can asup: mapel tanpa pangajar, pangajar nu can boga akun, mapel nu can boga penilaian sumatif, jeung hasil ujian nu can dikirim ka peunteun. Upami sadayana beres, mucunghul tanda Siap.',
+            steps: [
+              'Buka ménu Rapor, tuluy pilih semester jeung kelas.',
+              'Baca unggal butir dina Daptar cék kasiapan rapor.',
+              'Bérésan ngaliwatan tombol dina unggal butir: Atur di Kelas, Atur di Guru, atawa Buka Peunteun.',
+            ],
+            href: '/report-cards',
+            warning:
+              'Mapel nu can boga penilaian sumatif teu mucunghul dina rapor, jeung finalisasi teu ngingetkeun hal ieu. Pariksa daptar cék saméméh finalisasi.',
           },
           {
             heading: 'Finalisasi rapor sakelas',
@@ -1928,7 +1964,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             heading: 'Menyusun CP dan TP',
             body: 'Pilih mata pelajaran, lalu buka bagian Capaian dan tujuan. CP dikelompokkan per fase (A sampai F). Di bawah tiap CP Anda menambahkan TP, mengubah urutannya dengan tombol naik dan turun, menonaktifkan, atau menghapusnya.',
             steps: [
-              'Buka menu Perangkat ajar saya dan pilih mata pelajaran.',
+              'Buka menu Perangkat ajar dan pilih mata pelajaran.',
               'Klik Tambah CP, pilih fase, lalu tulis capaian pembelajarannya.',
               'Di bawah CP itu, klik Tambah TP dan tulis tujuannya. Ulangi untuk TP berikutnya.',
               'Gunakan tombol naik dan turun untuk mengatur urutan TP.',
@@ -1956,7 +1992,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             heading: 'Perencanaan pembelajaran (opsional)',
             body: 'Perencanaan pembelajaran adalah catatan rencana mengajar yang sederhana: tujuan, langkah, dan asesmen, dengan tautan berkas pendukung bila ada. Fitur ini mati bawaan. Admin sekolah atau kurikulum menyalakannya per sekolah lewat tab Perencanaan; selama belum dinyalakan, tab itu tidak tampil bagi guru dan tidak ada yang berubah di sekolah Anda. Perencanaan dibuat per mata pelajaran dan tahun ajaran, boleh khusus satu semester atau satu tingkat, dan boleh dikaitkan ke maksimal 20 TP aktif mata pelajaran itu. Perencanaan boleh disunting kapan saja (tanpa versi atau penerbitan), tidak memengaruhi nilai, rapor, atau kenaikan kelas, dan tidak disalin otomatis saat pergantian tahun ajaran.',
             steps: [
-              'Admin sekolah atau kurikulum: buka Perangkat ajar saya, tab Perencanaan, lalu centang Nyalakan perencanaan pembelajaran.',
+              'Admin sekolah atau kurikulum: buka Perangkat ajar, tab Perencanaan, lalu centang Nyalakan perencanaan pembelajaran.',
               'Guru: pilih mata pelajaran, buka tab Perencanaan, lalu klik Buat perencanaan.',
               'Isi judul, tujuan, langkah pembelajaran, dan asesmen. Pilih semester dan tingkat bila perlu, serta TP yang dicakup.',
               'Tempel tautan https ke berkas pendukung bila ada, lalu klik Buat.',
@@ -1970,7 +2006,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             heading: 'Penilaian proses pembelajaran (opsional)',
             body: 'Penilaian proses mencatat pandangan atas proses pembelajaran seorang guru pada satu semester dari empat sudut: refleksi guru sendiri, sejawat, kepala sekolah, dan murid. Rubriknya tetap (perencanaan, pelaksanaan, penilaian, tindak lanjut) dengan skala 1 sampai 4 dan catatan, tidak dapat diubah per sekolah. Penilaian murid berupa agregat anonim: staf memasukkan jumlah responden dan rata-rata tiap butir dari survei kertas atau formulir sekolah, tanpa identitas murid. Fitur ini mati bawaan dan dinyalakan per sekolah oleh admin atau kurikulum lewat tab Perencanaan; selama belum dinyalakan tidak ada yang berubah. Ukuran kecakupannya adalah total tinjauan per guru per semester (bawaan minimal 1, dapat diatur 1 sampai 4), dari sudut pandang mana pun. Fitur ini hanya melaporkan: tidak memengaruhi nilai, rapor, atau kenaikan kelas, tidak memblokir apa pun, tidak ada skor gabungan atau peringkat guru, dan tidak ada notifikasi.',
             steps: [
-              'Admin sekolah atau kurikulum: buka Perangkat ajar saya, tab Perencanaan, lalu centang Nyalakan penilaian proses pembelajaran.',
+              'Admin sekolah atau kurikulum: buka Perangkat ajar, tab Perencanaan, lalu centang Nyalakan penilaian proses pembelajaran.',
               'Buka tab Penilaian proses dan pilih semester. Tiap guru aktif tampil dengan lencana Terpenuhi atau Belum terpenuhi.',
               'Pengelola (admin, kepala sekolah, kurikulum): klik Tambah tinjauan pada seorang guru, pilih jenis penilai, isi butir 1 sampai 4 dan catatan, lalu klik Buat. Untuk sejawat pilih guru penilainya; untuk murid isi jumlah responden dan rata-rata butir.',
               'Guru: buka tab Penilaian proses lalu klik Tulis refleksi untuk mencatat refleksi dirinya.',
@@ -2046,7 +2082,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             heading: 'Preparing CP and TP',
             body: 'Pick a subject and open the Outcomes and objectives section. CP are grouped by phase (A to F). Under each CP you add TP, reorder them with the up and down buttons, deactivate them, or delete them.',
             steps: [
-              'Open My teaching materials and pick a subject.',
+              'Open Teaching materials and pick a subject.',
               'Click Add CP, pick the phase, and write the learning outcome.',
               'Under that CP, click Add TP and write the objective. Repeat for the next TP.',
               'Use the up and down buttons to set the order of the TP.',
@@ -2074,7 +2110,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             heading: 'Lesson planning (optional)',
             body: 'Lesson planning is a simple record of how you plan to teach: goals, steps, and assessment, with a link to supporting files if you have any. It is off by default. The school admin or curriculum lead turns it on per school in the Lesson plans tab; until then the tab is hidden from teachers and nothing changes at your school. A plan belongs to a subject and an academic year, can be limited to one semester or one level, and can be linked to at most 20 active TP of that subject. Plans can be edited at any time (no versions or publishing), do not affect grades, report cards, or promotion, and are not copied automatically when the academic year rolls over.',
             steps: [
-              'School admin or curriculum lead: open My teaching materials, the Lesson plans tab, then tick Turn on lesson planning.',
+              'School admin or curriculum lead: open Teaching materials, the Lesson plans tab, then tick Turn on lesson planning.',
               'Teacher: pick a subject, open the Lesson plans tab, then click New lesson plan.',
               'Fill in the title, goals, learning steps, and assessment. Pick a semester and level if needed, and the TP covered.',
               'Paste an https link to supporting files if you have one, then click Create.',
@@ -2088,7 +2124,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             heading: 'Learning-process reviews (optional)',
             body: 'A learning-process review records views on how a teacher runs learning in one semester from four angles: the teacher’s own reflection, a peer, the principal, and students. The rubric is fixed (planning, implementation, assessment, follow-up) with a scale of 1 to 4 and a note, and cannot be changed per school. A student review is an anonymous aggregate: staff enter the number of respondents and the average of each item from a paper or school survey, with no student identity. It is off by default and the school admin or curriculum lead turns it on per school in the Planning tab; until then nothing changes. Coverage is the total number of reviews per teacher per semester (at least 1 by default, adjustable from 1 to 4), from any angle. It only reports: it does not affect grades, report cards, or promotion, blocks nothing, has no combined score or teacher ranking, and sends no notifications.',
             steps: [
-              'School admin or curriculum lead: open My teaching materials, the Planning tab, then tick Turn on learning-process reviews.',
+              'School admin or curriculum lead: open Teaching materials, the Planning tab, then tick Turn on learning-process reviews.',
               'Open the Process reviews tab and pick a semester. Each active teacher appears with a Met or Not met badge.',
               'Managers (admin, principal, curriculum): click Add review on a teacher, pick the reviewer kind, fill in items 1 to 4 and a note, then click Create. For a peer pick the reviewing teacher; for students enter the number of respondents and the item averages.',
               'Teacher: open the Process reviews tab and click Write reflection to record your own reflection.',
@@ -2164,7 +2200,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             heading: 'Nyusun CP jeung TP',
             body: 'Pilih mata pelajaran, tuluy buka bagian Capaian jeung tujuan. CP dikelompokkeun per fase (A nepi ka F). Handapeun unggal CP anjeun nambahan TP, ngarobah urutanana ku tombol naék jeung turun, mareuman, atawa micecun.',
             steps: [
-              'Buka ménu Parabot ngajar kuring tuluy pilih mata pelajaran.',
+              'Buka ménu Parabot ngajar tuluy pilih mata pelajaran.',
               'Klik Tambah CP, pilih fase, tuluy tulis capaian pangajaranna.',
               'Handapeun CP éta, klik Tambah TP tuluy tulis tujuanana. Ulang pikeun TP saterusna.',
               'Paké tombol naék jeung turun pikeun ngatur urutan TP.',
@@ -2192,7 +2228,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             heading: 'Rencana pangajaran (opsional)',
             body: 'Rencana pangajaran téh catetan sederhana ngeunaan cara ngajar: tujuan, léngkah, jeung asesmen, kalawan tautan berkas pangrojong upami aya. Fitur ieu pareum sacara baku. Admin sakola atawa kurikulum ngaktipkeunana per sakola lewat tab Rencana pangajaran; salami can diaktipkeun, tab éta henteu témbong ka guru jeung teu aya nu robah di sakola Anjeun. Rencana dijieun per mata pelajaran jeung taun ajaran, bisa husus hiji semester atawa hiji tingkat, jeung bisa dikaitkeun ka paling loba 20 TP aktip mata pelajaran éta. Rencana bisa dirobah iraha waé (tanpa vérsi atawa nerbitkeun), teu mangaruhan nilai, rapor, atawa kenaikan kelas, jeung henteu disalin otomatis nalika ganti taun ajaran.',
             steps: [
-              'Admin sakola atawa kurikulum: buka Parabot ngajar kuring, tab Rencana pangajaran, tuluy centang Aktipkeun rencana pangajaran.',
+              'Admin sakola atawa kurikulum: buka Parabot ngajar, tab Rencana pangajaran, tuluy centang Aktipkeun rencana pangajaran.',
               'Guru: pilih mata pelajaran, buka tab Rencana pangajaran, tuluy klik Jieun rencana pangajaran.',
               'Eusian judul, tujuan, léngkah pangajaran, jeung asesmen. Pilih semester jeung tingkat upami perlu, ogé TP nu dicakup.',
               'Témpélkeun tautan https ka berkas pangrojong upami aya, tuluy klik Jieun.',
@@ -2206,7 +2242,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             heading: 'Pangajen proses pangajaran (opsional)',
             body: 'Pangajen proses nyatet pamadegan ngeunaan proses pangajaran hiji guru dina hiji semester tina opat sudut: refleksi guru sorangan, sajawat, kepala sakola, jeung murid. Rubrikna tetep (perencanaan, palaksanaan, pangajen, tindak lanjut) kalawan skala 1 nepi ka 4 jeung catetan, teu bisa dirobah per sakola. Pangajen murid mangrupa agregat anonim: staf ngasupkeun jumlah responden jeung rata-rata unggal butir tina survey kertas atawa formulir sakola, tanpa idéntitas murid. Fitur ieu pareum sacara baku jeung diaktipkeun per sakola ku admin atawa kurikulum lewat tab Perencanaan; salami can diaktipkeun teu aya nu robah. Ukuran kacukupanna nyaéta total tinjauan per guru per semester (baku sahenteuna 1, bisa diatur 1 nepi ka 4), tina sudut pandang naon waé. Fitur ieu ngan ngalaporkeun: teu mangaruhan nilai, rapor, atawa kenaikan kelas, teu meungpeuk nanaon, euweuh skor gabungan atawa pangkat guru, jeung euweuh émbaran.',
             steps: [
-              'Admin sakola atawa kurikulum: buka Parabot ngajar kuring, tab Perencanaan, tuluy centang Aktipkeun pangajen proses pangajaran.',
+              'Admin sakola atawa kurikulum: buka Parabot ngajar, tab Perencanaan, tuluy centang Aktipkeun pangajen proses pangajaran.',
               'Buka tab Pangajen proses tuluy pilih semester. Unggal guru aktip mucunghul kalawan lencana Kacumponan atawa Can kacumponan.',
               'Pangrupa (admin, kepala sakola, kurikulum): klik Tambah tinjauan dina hiji guru, pilih jenis panilai, eusian butir 1 nepi ka 4 jeung catetan, tuluy klik Jieun. Pikeun sajawat pilih guru panilaina; pikeun murid eusian jumlah responden jeung rata-rata butir.',
               'Guru: buka tab Pangajen proses tuluy klik Tulis refleksi pikeun nyatet refleksi dirina.',
@@ -2591,7 +2627,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
           },
           {
             heading: 'Jurnal mengajar (opsional)',
-            body: 'Jurnal mengajar adalah catatan singkat materi yang diajarkan pada satu jam pelajaran: materi, catatan atau kendala, perencanaan terkait, dan TP yang tercapai. Fitur ini mati bawaan. Admin sekolah atau kurikulum menyalakannya per sekolah di Perangkat ajar saya (tab Perencanaan, centang Nyalakan jurnal mengajar). Setelah menyala, lembar Absensi per jam memiliki bagian lipat Jurnal di bawah daftar murid, yang disimpan sendiri dan terpisah dari absensi. Jurnal tidak wajib, tidak ada pengingat, tidak diblokir rapor final, dan tidak terlihat oleh murid maupun wali. Pada pertemuan gabungan, satu kali simpan menuliskan jurnal yang sama ke jam tiap kelas. Bila yang mengisi guru pengganti atau guru piket, jurnal ditandai dengan namanya. Sekolah yang tidak menyalakan sakelar ini tidak melihat perubahan apa pun.',
+            body: 'Jurnal mengajar adalah catatan singkat materi yang diajarkan pada satu jam pelajaran: materi, catatan atau kendala, perencanaan terkait, dan TP yang tercapai. Fitur ini mati bawaan. Admin sekolah atau kurikulum menyalakannya per sekolah di Perangkat ajar (tab Perencanaan, centang Nyalakan jurnal mengajar). Setelah menyala, lembar Absensi per jam memiliki bagian lipat Jurnal di bawah daftar murid, yang disimpan sendiri dan terpisah dari absensi. Jurnal tidak wajib, tidak ada pengingat, tidak diblokir rapor final, dan tidak terlihat oleh murid maupun wali. Pada pertemuan gabungan, satu kali simpan menuliskan jurnal yang sama ke jam tiap kelas. Bila yang mengisi guru pengganti atau guru piket, jurnal ditandai dengan namanya. Sekolah yang tidak menyalakan sakelar ini tidak melihat perubahan apa pun.',
             steps: [
               'Buka Absensi per jam, pilih tanggal, lalu buka lembar sebuah jam.',
               'Buka bagian Jurnal mengajar di bawah daftar murid.',
@@ -2733,7 +2769,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
           },
           {
             heading: 'Teaching journal (optional)',
-            body: 'The teaching journal is a short record of what was taught in one lesson: topic, notes or obstacles, a related lesson plan, and the TP covered. It is off by default. The school admin or curriculum lead turns it on per school in My teaching materials (Lesson plans tab, tick Turn on teaching journal). Once on, the per-lesson Attendance sheet gets a collapsible Journal section under the student list, saved on its own and separate from attendance. The journal is not mandatory, has no reminders, is not blocked by a final report card, and is not visible to students or guardians. For a combined meeting, one save writes the same journal to each class lesson. When a substitute or duty teacher fills it in, the journal is marked with their name. Schools that leave this switch off see no change at all.',
+            body: 'The teaching journal is a short record of what was taught in one lesson: topic, notes or obstacles, a related lesson plan, and the TP covered. It is off by default. The school admin or curriculum lead turns it on per school in Teaching materials (Lesson plans tab, tick Turn on teaching journal). Once on, the per-lesson Attendance sheet gets a collapsible Journal section under the student list, saved on its own and separate from attendance. The journal is not mandatory, has no reminders, is not blocked by a final report card, and is not visible to students or guardians. For a combined meeting, one save writes the same journal to each class lesson. When a substitute or duty teacher fills it in, the journal is marked with their name. Schools that leave this switch off see no change at all.',
             steps: [
               'Open Per-period attendance, pick the date, then open the sheet of a lesson.',
               'Open the Teaching journal section under the student list.',
@@ -2874,7 +2910,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
           },
           {
             heading: 'Jurnal ngajar (opsional)',
-            body: 'Jurnal ngajar téh catetan ringkes matéri nu diajarkeun dina hiji jam pelajaran: matéri, catetan atawa kandala, rencana pangajaran patali, jeung TP nu kahontal. Fitur ieu pareum sacara baku. Admin sakola atawa kurikulum ngaktipkeunana per sakola di Parabot ngajar kuring (tab Rencana pangajaran, centang Aktipkeun jurnal ngajar). Saatos aktip, lembar Absénsi per jam boga bagian lipet Jurnal handapeun daptar murid, disimpen sorangan jeung dipisah tina absénsi. Jurnal teu wajib, taya panginget, teu diblokir rapor final, jeung teu katingali ku murid atawa wali. Dina patepungan gabungan, sakali simpen nuliskeun jurnal anu sarua kana jam unggal kelas. Upami nu ngeusian guru pengganti atawa guru piket, jurnal ditandaan ku ngaranna. Sakola nu teu ngaktipkeun sakelar ieu teu aya parobahan.',
+            body: 'Jurnal ngajar téh catetan ringkes matéri nu diajarkeun dina hiji jam pelajaran: matéri, catetan atawa kandala, rencana pangajaran patali, jeung TP nu kahontal. Fitur ieu pareum sacara baku. Admin sakola atawa kurikulum ngaktipkeunana per sakola di Parabot ngajar (tab Rencana pangajaran, centang Aktipkeun jurnal ngajar). Saatos aktip, lembar Absénsi per jam boga bagian lipet Jurnal handapeun daptar murid, disimpen sorangan jeung dipisah tina absénsi. Jurnal teu wajib, taya panginget, teu diblokir rapor final, jeung teu katingali ku murid atawa wali. Dina patepungan gabungan, sakali simpen nuliskeun jurnal anu sarua kana jam unggal kelas. Upami nu ngeusian guru pengganti atawa guru piket, jurnal ditandaan ku ngaranna. Sakola nu teu ngaktipkeun sakelar ieu teu aya parobahan.',
             steps: [
               'Buka Absénsi per jam, pilih tanggal, tuluy buka lembar hiji jam.',
               'Buka bagian Jurnal ngajar handapeun daptar murid.',

@@ -1376,7 +1376,7 @@ export const SERVICE_DOCS: DocArticle[] = [
         faq: [
           {
             q: 'WhatsApp terputus, bagaimana menyambungkan lagi?',
-            a: 'Buka Notifikasi WhatsApp, tab Koneksi, lalu klik Hubungkan WhatsApp dan pindai kode QR seperti pertama kali. Gunakan ponsel dengan nomor sekolah yang sama, lewat Perangkat tertaut di WhatsApp.',
+            a: 'Buka Notifikasi WhatsApp, tab Koneksi, lalu klik Hubungkan WhatsApp dan pindai kode QR seperti pertama kali. Gunakan ponsel dengan nomor sekolah yang sama, lewat Perangkat tertaut di WhatsApp. Alasan terputusnya beserta waktunya (misalnya perangkat tertaut dikeluarkan dari WhatsApp di ponsel, atau sesi dipakai di tempat lain) tampil di tab Koneksi sampai WhatsApp tertaut lagi.',
           },
           {
             q: 'Wali mengatakan tidak menerima pesan. Apa yang harus diperiksa?',
@@ -1505,7 +1505,7 @@ export const SERVICE_DOCS: DocArticle[] = [
         faq: [
           {
             q: 'WhatsApp is disconnected. How do I connect it again?',
-            a: 'Open WhatsApp notifications, the Connection tab, then click Connect WhatsApp and scan the QR code as the first time. Use the phone with the same school number, through Linked devices in WhatsApp.',
+            a: 'Open WhatsApp notifications, the Connection tab, then click Connect WhatsApp and scan the QR code as the first time. Use the phone with the same school number, through Linked devices in WhatsApp. The reason for the disconnect and when it happened (for example, the linked device was logged out from WhatsApp on the phone, or the session was opened elsewhere) is shown in the Connection tab until WhatsApp is linked again.',
           },
           {
             q: 'A guardian says they received no message. What should I check?',
@@ -1634,7 +1634,7 @@ export const SERVICE_DOCS: DocArticle[] = [
         faq: [
           {
             q: 'WhatsApp peuntas, kumaha nyambungkeunana deui?',
-            a: 'Buka Béwara WhatsApp, tab Sambungan, tuluy klik Sambungkeun WhatsApp jeung pindai kode QR sapertos mimiti. Paké ponsel nu nomerna sarua jeung nomer sakola, lewat Parangkat tertaut dina WhatsApp.',
+            a: 'Buka Béwara WhatsApp, tab Sambungan, tuluy klik Sambungkeun WhatsApp jeung pindai kode QR sapertos mimiti. Paké ponsel nu nomerna sarua jeung nomer sakola, lewat Parangkat tertaut dina WhatsApp. Alesan pegatna jeung waktuna (contona parangkat nu nyambung dikaluarkeun tina WhatsApp di ponsel, atawa sési dipaké di tempat séjén) mucunghul dina tab Sambungan nepi ka WhatsApp disambungkeun deui.',
           },
           {
             q: 'Wali nyarios teu narima pesen. Naon nu kedah dipariksa?',
@@ -1683,7 +1683,7 @@ export const SERVICE_DOCS: DocArticle[] = [
             steps: [
               'Buka menu Akun portal, lalu ketik nama, NIS, atau NISN murid di kolom Cari murid.',
               'Pilih wali yang diundang, atau pilih murid itu sendiri.',
-              'Isi Email bila ingin undangan hanya bisa diterima dengan email itu (boleh dikosongkan).',
+              'Isi Email bila ingin undangan hanya bisa diterima dengan email itu (boleh dikosongkan). Email otomatis terisi dari data wali atau murid bila ada.',
               'Klik Buat tautan, lalu klik Salin dan kirim tautannya kepada orang yang diundang.',
             ],
             warning:
@@ -1763,7 +1763,7 @@ export const SERVICE_DOCS: DocArticle[] = [
             steps: [
               'Open the Portal accounts menu, then type the student name, student number, or NISN in the Find student field.',
               'Pick the guardian to invite, or the student themselves.',
-              'Fill in Email if the invitation should only be accepted with that email (it can be left empty).',
+              'Fill in Email if the invitation should only be accepted with that email (it can be left empty). It is prefilled from the guardian or student record when there is one.',
               'Click Create link, then click Copy and send the link to the invited person.',
             ],
             warning:
@@ -1843,7 +1843,7 @@ export const SERVICE_DOCS: DocArticle[] = [
             steps: [
               'Buka menu Akun portal, tuluy ketik nami, NIS, atawa NISN siswa dina kolom Golédah siswa.',
               'Pilih wali nu diuleman, atawa pilih siswa sorangan.',
-              'Eusian Email upami hoyong uleman ngan tiasa ditampi ku email eta (tiasa dikosongkeun).',
+              'Eusian Email upami hoyong uleman ngan tiasa ditampi ku email eta (tiasa dikosongkeun). Email otomatis dieusian tina data wali atawa siswa upami aya.',
               'Klik Jieun tautan, tuluy klik Salin sarta kirim tautanna ka jalma nu diuleman.',
             ],
             warning:

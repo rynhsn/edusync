@@ -7,6 +7,14 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.18.2] - 2026-12-09
+
+### Diubah
+
+- Menu **Perangkat ajar saya** berganti nama menjadi **Perangkat ajar**.
+- Dokumentasi diperbarui (Indonesia, Inggris, Sunda): kartu Data guru di Profil, daftar cek kesiapan rapor, alasan
+  WhatsApp terputus, dan email undangan yang terisi otomatis.
+
 ## [0.18.1] - 2026-12-09
 
 ### Diubah

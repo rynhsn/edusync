@@ -711,7 +711,7 @@
     "academicYears": "Tahun ajaran",
     "promotion": "Kenaikan kelas",
     "transfers": "Mutasi murid",
-    "teachingPlan": "Perangkat ajar saya",
+    "teachingPlan": "Perangkat ajar",
     "switchSchool": "Pindah sekolah",
     "switchContext": "Pindah ke",
     "contextPlatform": "Konsol platform",
@@ -1142,7 +1142,7 @@
     "copyTeachingPlans": "Perangkat ajar (ATP)",
     "copyTeachingPlansHint": "ATP yang sudah terbit disalin sebagai draf versi 1 ke tahun tujuan, dengan item dan urutannya; semester dikosongkan. CP dan TP tetap yang sama. Yang sudah ada di tahun tujuan tidak ditimpa.",
     "flowsCreated": "ATP draf dibuat",
-    "flowsCreatedHint": "Periksa dan terbitkan di menu Perangkat ajar saya",
+    "flowsCreatedHint": "Periksa dan terbitkan di menu Perangkat ajar",
     "participationCopied": "Mapel pilihan disalin",
     "participationCopiedHint": "Penanda mapel pilihan rombel ikut ke kelas hasil salinan; kelas yang sudah punya penanda tidak diubah.",
     "resChoicesCopied": "Pilihan mapel dibawa",
@@ -1337,7 +1337,7 @@
     "signSecretary": "Sekretaris"
   },
   "teachingPlan": {
-    "title": "Perangkat ajar saya",
+    "title": "Perangkat ajar",
     "subtitle": "Susun capaian pembelajaran (CP), tujuan pembelajaran (TP), dan alur tujuan pembelajaran (ATP) per mata pelajaran. Semuanya opsional.",
     "readOnly": "Anda hanya dapat melihat.",
     "noAccess": "Anda tidak punya akses ke halaman ini",

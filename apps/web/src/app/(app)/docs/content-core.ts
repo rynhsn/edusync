@@ -318,7 +318,7 @@ export const CORE_DOCS: DocArticle[] = [
           },
           {
             heading: 'Mengundang wali ke portal',
-            body: 'Bila modul Portal wali aktif, pilih Undang ke portal pada wali yang sudah punya anak dan belum punya akun. Email boleh diisi; bila diisi, tautan juga dikirim ke email itu dan akun hanya bisa dibuat dengan email tersebut. Tautan tampil sekali saja dengan tombol Salin dan berlaku 14 hari.',
+            body: 'Bila modul Portal wali aktif, pilih Undang ke portal pada wali yang sudah punya anak dan belum punya akun. Email boleh diisi dan otomatis terisi dari email wali bila ada; bila diisi, tautan juga dikirim ke email itu dan akun hanya bisa dibuat dengan email tersebut. Tautan tampil sekali saja dengan tombol Salin dan berlaku 14 hari.',
             steps: [
               'Pilih Undang ke portal pada wali tersebut.',
               'Isi email bila perlu, lalu klik Buat tautan.',
@@ -377,7 +377,7 @@ export const CORE_DOCS: DocArticle[] = [
           },
           {
             heading: 'Inviting a guardian to the portal',
-            body: 'When the Parent portal module is on, choose Invite to portal on a guardian who has at least one child and no account yet. An email is optional; if filled, the link is also emailed and the account can only be created with that email. The link is shown once with a Copy button and is valid for 14 days.',
+            body: 'When the Parent portal module is on, choose Invite to portal on a guardian who has at least one child and no account yet. An email is optional and is prefilled from the guardian email when there is one; if filled, the link is also emailed and the account can only be created with that email. The link is shown once with a Copy button and is valid for 14 days.',
             steps: [
               'Choose Invite to portal on the guardian.',
               'Fill in the email if needed, then click Create link.',
@@ -436,7 +436,7 @@ export const CORE_DOCS: DocArticle[] = [
           },
           {
             heading: 'Ngondang wali ka portal',
-            body: 'Lamun modul Portal wali aktip, pilih Ondang ka portal dina wali nu geus boga anak jeung acan boga akun. Surélék meunang diisi; lamun diisi, tumbu ogé dikirim ka surélék éta jeung akun ngan bisa dijieun maké surélék éta. Tumbu mucunghul sakali wungkul kalawan tombol Salin jeung lumaku 14 poé.',
+            body: 'Lamun modul Portal wali aktip, pilih Ondang ka portal dina wali nu geus boga anak jeung acan boga akun. Surélék meunang diisi sarta otomatis dieusian tina surélék wali upami aya; lamun diisi, tumbu ogé dikirim ka surélék éta jeung akun ngan bisa dijieun maké surélék éta. Tumbu mucunghul sakali wungkul kalawan tombol Salin jeung lumaku 14 poé.',
             steps: [
               'Pilih Ondang ka portal dina wali éta.',
               'Eusian surélék lamun perlu, tuluy klik Jieun tumbu.',
@@ -776,7 +776,7 @@ export const CORE_DOCS: DocArticle[] = [
             steps: [
               'Klik menu baris guru, lalu pilih Akun login.',
               'Kalau guru sudah punya akun di sekolah ini, pilih Tautkan akun yang ada, pilih namanya di Anggota sekolah, lalu klik Tautkan.',
-              'Kalau belum, pilih Undang lewat email, isi Email guru, lalu klik Kirim undangan. Guru menerima tautan yang berlaku 7 hari dengan peran Guru, dan akunnya otomatis terhubung setelah undangan diterima.',
+              'Kalau belum, pilih Undang lewat email, periksa Email guru (otomatis terisi dari email di data guru bila ada), lalu klik Kirim undangan. Guru menerima tautan yang berlaku 7 hari dengan peran Guru, dan akunnya otomatis terhubung setelah undangan diterima.',
               'Untuk memutus hubungan, buka lagi Akun login lalu klik Lepas tautan. Data guru tetap ada.',
             ],
             tip: 'Satu akun hanya bisa dihubungkan ke satu guru. Bila nama tidak muncul di pilihan, akun itu mungkin sudah terhubung atau tidak aktif. Setelah terhubung, guru juga bisa masuk dan memulihkan kata sandi dengan NIK-nya, asalkan hanya satu akun yang cocok; kode pemulihan lewat WhatsApp dikirim ke HP akun, atau ke HP guru bila akun belum punya.',
@@ -844,7 +844,7 @@ export const CORE_DOCS: DocArticle[] = [
             steps: [
               'Click the teacher row menu, then choose Login account.',
               'If the teacher already has an account at this school, choose Link an existing account, pick the name under School member, then click Link.',
-              'If not, choose Invite by email, fill in the Teacher email, then click Send invitation. The teacher gets a link valid for 7 days with the Teacher role, and the account connects automatically once the invitation is accepted.',
+              'If not, choose Invite by email, check the Teacher email (prefilled from the teacher record when it has one), then click Send invitation. The teacher gets a link valid for 7 days with the Teacher role, and the account connects automatically once the invitation is accepted.',
               'To disconnect, open Login account again and click Unlink. The teacher record stays.',
             ],
             tip: 'One account can be connected to only one teacher. If a name is missing from the choices, that account may already be connected or inactive. Once connected, the teacher can also sign in and recover the password with their NIK, as long as exactly one account matches; the WhatsApp recovery code goes to the account phone, or to the teacher phone if the account has none.',
@@ -912,7 +912,7 @@ export const CORE_DOCS: DocArticle[] = [
             steps: [
               'Klik menu baris guru, tuluy pilih Akun asup.',
               'Lamun guru geus boga akun di sakola ieu, pilih Tautkeun akun nu aya, pilih ngaranna dina Anggota sakola, tuluy klik Tautkeun.',
-              'Lamun acan, pilih Uleman ku surélék, eusian Surélék guru, tuluy klik Kirim uleman. Guru narima tumbu nu lumaku 7 poé kalayan peran Guru, sarta akunna otomatis nyambung sanggeus uleman ditarima.',
+              'Lamun acan, pilih Uleman ku surélék, pariksa Surélék guru (otomatis dieusian tina surélék dina data guru upami aya), tuluy klik Kirim uleman. Guru narima tumbu nu lumaku 7 poé kalayan peran Guru, sarta akunna otomatis nyambung sanggeus uleman ditarima.',
               'Pikeun megatkeun sambungan, buka deui Akun asup tuluy klik Pupus tautan. Data guru tetep aya.',
             ],
             tip: 'Hiji akun ngan bisa disambungkeun ka hiji guru. Lamun ngaran teu aya dina pilihan, akun éta bisa jadi geus nyambung atawa teu aktip. Sanggeus nyambung, guru ogé bisa asup jeung mulihkeun kecap sandi maké NIK-na, lamun persis hiji akun nu cocog; kode pamulihan WhatsApp dikirim ka HP akun, atawa ka HP guru lamun akun acan boga.',
@@ -2950,6 +2950,17 @@ export const CORE_DOCS: DocArticle[] = [
             tip: 'Nama minimal 2 huruf.',
           },
           {
+            heading: 'Mengubah data guru Anda',
+            body: 'Bila akun Anda tertaut ke data guru di sekolah ini, di bawah kartu Profil muncul kartu Data guru. Isinya data kepegawaian yang dipakai di rapor, surat, dan dokumen sekolah, terpisah dari profil login. Kartu ini tidak muncul bagi akun yang tidak tertaut ke data guru.',
+            steps: [
+              'Di kartu Data guru, perbaiki isian yang perlu: nama bergelar, NUPTK, NIK, jenis kelamin, agama, tempat dan tanggal lahir, pendidikan terakhir, telepon, email, atau alamat.',
+              'Klik Simpan data guru.',
+            ],
+            tip: 'NIP dan status hanya ditampilkan. Keduanya diatur admin sekolah.',
+            warning:
+              'NIK dan telepon di kartu ini juga dipakai untuk masuk dan memulihkan akun. Pastikan nomornya benar, karena kode pemulihan bisa dikirim ke nomor itu.',
+          },
+          {
             heading: 'Mengganti kata sandi',
             body: 'Anda perlu mengisi kata sandi saat ini sebelum menggantinya. Kata sandi baru minimal 12 karakter.',
             steps: [
@@ -2975,7 +2986,7 @@ export const CORE_DOCS: DocArticle[] = [
         faq: [
           {
             q: 'Bagaimana mengganti email saya?',
-            a: 'Email tidak bisa diubah sendiri dari halaman profil. Hubungi admin untuk meminta penggantian.',
+            a: 'Email tidak bisa diubah sendiri dari halaman profil. Hubungi admin untuk meminta penggantian. Email di kartu Data guru adalah email data kepegawaian, bukan email untuk masuk.',
           },
           {
             q: 'Saya lupa kata sandi saat ini, bagaimana mengganti?',
@@ -3012,6 +3023,17 @@ export const CORE_DOCS: DocArticle[] = [
             tip: 'A name needs at least 2 letters.',
           },
           {
+            heading: 'Updating your teacher data',
+            body: 'If your account is linked to a teacher record at this school, a Teacher data card appears below the Profile card. It holds the staff data used on report cards, letters, and school documents, separate from your sign-in profile. The card does not appear for accounts that are not linked to a teacher record.',
+            steps: [
+              'In the Teacher data card, correct what is needed: name with titles, NUPTK, NIK, gender, religion, place and date of birth, highest education, phone, email, or address.',
+              'Click Save teacher data.',
+            ],
+            tip: 'NIP and status are shown only. The school admin sets them.',
+            warning:
+              'The NIK and phone on this card are also used to sign in and to recover your account. Make sure the number is right, because recovery codes can be sent to it.',
+          },
+          {
             heading: 'Changing your password',
             body: 'You must enter your current password before changing it. The new password needs at least 12 characters.',
             steps: [
@@ -3038,7 +3060,7 @@ export const CORE_DOCS: DocArticle[] = [
         faq: [
           {
             q: 'How do I change my email?',
-            a: 'You cannot change your email yourself from the profile page. Ask an administrator to change it.',
+            a: 'You cannot change your email yourself from the profile page. Ask an administrator to change it. The email on the Teacher data card is the staff record email, not the sign-in email.',
           },
           {
             q: 'I forgot my current password. How do I change it?',
@@ -3076,6 +3098,17 @@ export const CORE_DOCS: DocArticle[] = [
             tip: 'Ngaran sahenteuna 2 hurup.',
           },
           {
+            heading: 'Ngarobah data guru anjeun',
+            body: 'Upami akun anjeun nyambung ka data guru di sakola ieu, di handapeun kartu Profil mucunghul kartu Data guru. Eusina data kapagawéan nu dipaké dina rapor, surat, jeung dokumén sakola, misah ti profil login. Kartu ieu teu mucunghul pikeun akun nu teu nyambung ka data guru.',
+            steps: [
+              'Dina kartu Data guru, benerkeun eusian nu perlu: ngaran jeung gelar, NUPTK, NIK, jenis kelamin, agama, tempat jeung tanggal lahir, pendidikan pamungkas, telepon, surélék, atawa alamat.',
+              'Klik Simpen data guru.',
+            ],
+            tip: 'NIP jeung status ngan ditémbongkeun. Duanana diatur ku admin sakola.',
+            warning:
+              'NIK jeung telepon dina kartu ieu ogé dipaké pikeun asup jeung mulangkeun akun. Pastikeun nomerna bener, sabab kode pamulihan bisa dikirim ka nomer éta.',
+          },
+          {
             heading: 'Ngaganti kecap akses',
             body: 'Anjeun kudu ngeusian kecap akses ayeuna samemeh ngagantina. Kecap akses anyar sahenteuna 12 karakter.',
             steps: [
@@ -3101,7 +3134,7 @@ export const CORE_DOCS: DocArticle[] = [
         faq: [
           {
             q: 'Kumaha ngaganti surélék kuring?',
-            a: 'Surélék teu bisa dirobah sorangan tina kaca profil. Hubungi admin pikeun menta diganti.',
+            a: 'Surélék teu bisa dirobah sorangan tina kaca profil. Hubungi admin pikeun menta diganti. Surélék dina kartu Data guru téh surélék data kapagawéan, lain surélék pikeun asup.',
           },
           {
             q: 'Poho kecap akses ayeuna, kumaha ngagantina?',

@@ -44,7 +44,7 @@ const TAB_LABEL = {
 } as const;
 
 /**
- * Perangkat ajar saya: capaian dan tujuan pembelajaran (CP/TP) serta alur tujuan pembelajaran (ATP) per mapel.
+ * Perangkat ajar: capaian dan tujuan pembelajaran (CP/TP) serta alur tujuan pembelajaran (ATP) per mapel.
  * Guru memilih dari mapel yang ia ampu; pengelola kurikulum dari semua mapel.
  */
 export function TeachingPlanView() {
