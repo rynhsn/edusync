@@ -190,8 +190,8 @@ export async function examScoreRoutes(instance: FastifyInstance) {
         const rows = at ? (byAttempt.get(at.id) ?? []) : [];
         const cells: Record<string, { answer: string | null; score: number | null }> = {};
         for (const r of rows) cells[r.examQuestionId] = { answer: r.answer, score: r.score };
-        const total = round2(rows.reduce((n, r) => n + (r.score ?? 0), 0));
         const absent = at?.absent ?? false;
+        const total = absent ? 0 : round2(rows.reduce((n, r) => n + (r.score ?? 0), 0));
         return {
           ...p,
           studentStatus: rosterStudentStatus(p.studentStatus),
@@ -241,7 +241,7 @@ export async function examScoreRoutes(instance: FastifyInstance) {
         summary: 'Simpan hasil ujian murid',
         description:
           'Izin: `exam:author`; modul `exams`; guru hanya untuk mapel yang ia ampu (403). Per murid: `absent` ' +
-          '(tidak hadir menghapus jawabannya) dan `answers`. Pilihan ganda: `answer` = huruf opsi atau kosong; skor ' +
+          '(tidak hadir: nilai 0/kosong, jawaban tersimpan dan kembali dihitung bila tanda dilepas) dan `answers`. Pilihan ganda: `answer` = huruf opsi atau kosong; skor ' +
           'dihitung otomatis (benar = poin soal, selain itu 0) dan `score` kiriman diabaikan. Esai: `score` 0 sampai poin ' +
           'soal (kosong = belum dinilai). Soal yang tidak disebut tidak berubah. Murid di luar kelas peserta (lulusan tidak bisa diisi; hanya murid aktif), soal ' +
           'di luar ujian, huruf di luar opsi, atau skor di luar rentang: 400 `invalid_reference`/`validation`. Ditolak ' +
@@ -302,10 +302,8 @@ export async function examScoreRoutes(instance: FastifyInstance) {
               set: { absent: rec.absent, updatedBy: ctx.userId, updatedAt: now },
             })
             .returning({ id: examAttempt.id });
-          if (rec.absent) {
-            await tx.delete(examAnswer).where(eq(examAnswer.attemptId, at!.id));
-            continue;
-          }
+          // Tidak hadir hanya menandai; jawaban (terutama CBT) disimpan supaya tanda yang keliru bisa dilepas lagi.
+          if (rec.absent) continue;
           for (const a of rec.answers) {
             const q = qById.get(a.questionId) as NonNullable<ReturnType<typeof qById.get>>;
             // Esai: teks jawaban dari CBT dipertahankan; hanya skornya yang diatur guru di sini.

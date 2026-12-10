@@ -275,6 +275,7 @@ type Sheet = {
     total: number;
     percent: number | null;
     essayPending: boolean;
+    answers: Record<string, unknown>;
   }[];
 };
 const sheetOf = async (id: string, cookie = adminCookie) =>
@@ -330,13 +331,20 @@ describe('lembar nilai', () => {
     ).json() as Sheet;
     expect(row(again, 'budi')).toMatchObject({ total: 10, percent: 100, essayPending: false });
 
-    // Tidak hadir menghapus jawaban.
+    // Tidak hadir menolkan nilai tanpa menghapus jawaban; melepas tandanya mengembalikan nilai.
+    const before = row(again, 'andi');
     const away = (
       await call('PUT', `/v1/exams/${ex.id}/scoresheet`, adminCookie, {
         records: [{ studentId: students.andi, absent: true }],
       })
     ).json() as Sheet;
     expect(row(away, 'andi')).toMatchObject({ absent: true, total: 0, percent: null });
+    const back = (
+      await call('PUT', `/v1/exams/${ex.id}/scoresheet`, adminCookie, {
+        records: [{ studentId: students.andi, absent: false, answers: [] }],
+      })
+    ).json() as Sheet;
+    expect(row(back, 'andi')).toMatchObject({ absent: false, total: before.total, answers: before.answers });
   });
 
   it('memvalidasi masukan dan izin', async () => {

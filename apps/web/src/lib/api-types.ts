@@ -69336,7 +69336,7 @@ export interface paths {
         };
         /**
          * Simpan hasil ujian murid
-         * @description Izin: `exam:author`; modul `exams`; guru hanya untuk mapel yang ia ampu (403). Per murid: `absent` (tidak hadir menghapus jawabannya) dan `answers`. Pilihan ganda: `answer` = huruf opsi atau kosong; skor dihitung otomatis (benar = poin soal, selain itu 0) dan `score` kiriman diabaikan. Esai: `score` 0 sampai poin soal (kosong = belum dinilai). Soal yang tidak disebut tidak berubah. Murid di luar kelas peserta (lulusan tidak bisa diisi; hanya murid aktif), soal di luar ujian, huruf di luar opsi, atau skor di luar rentang: 400 `invalid_reference`/`validation`. Ditolak 409 `report_final` bila hasil ujian sudah dikirim ke buku nilai kelas yang rapornya final.
+         * @description Izin: `exam:author`; modul `exams`; guru hanya untuk mapel yang ia ampu (403). Per murid: `absent` (tidak hadir: nilai 0/kosong, jawaban tersimpan dan kembali dihitung bila tanda dilepas) dan `answers`. Pilihan ganda: `answer` = huruf opsi atau kosong; skor dihitung otomatis (benar = poin soal, selain itu 0) dan `score` kiriman diabaikan. Esai: `score` 0 sampai poin soal (kosong = belum dinilai). Soal yang tidak disebut tidak berubah. Murid di luar kelas peserta (lulusan tidak bisa diisi; hanya murid aktif), soal di luar ujian, huruf di luar opsi, atau skor di luar rentang: 400 `invalid_reference`/`validation`. Ditolak 409 `report_final` bila hasil ujian sudah dikirim ke buku nilai kelas yang rapornya final.
          */
         put: {
             parameters: {
