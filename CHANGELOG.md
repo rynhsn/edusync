@@ -7,6 +7,13 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.19.1] - 2026-12-10
+
+### Diperbaiki
+
+- Menandai murid **Tidak hadir** di lembar nilai ujian tidak lagi menghapus jawabannya. Nilainya menjadi 0 dan tidak
+  dikirim ke buku nilai selama tanda itu aktif; bila tanda dilepas, jawaban CBT dan skornya kembali seperti semula.
+
 ## [0.19.0] - 2026-12-09
 
 ### Ditambahkan
