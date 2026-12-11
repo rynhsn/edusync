@@ -7,6 +7,13 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.27.1] - 2026-12-11
+
+### Ditambahkan
+
+- Kop: pilihan "Nama sekolah huruf kapital" agar hanya nama sekolah yang kapital, sementara alamat dan kontak tetap huruf
+  biasa (`uppercaseName`, opsional; kop yang sudah tersimpan tidak berubah).
+
 ## [0.27.0] - 2026-12-11
 
 ### Ditambahkan
