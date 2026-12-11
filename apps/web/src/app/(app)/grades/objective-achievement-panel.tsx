@@ -15,7 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -217,6 +217,8 @@ function CellEditor({
 }) {
   const t = useTranslations('grades');
   const [note, setNote] = useState(cell.note ?? '');
+  // useId: editor TP yang sama dirender dua kali (tabel lebar + daftar HP); nama grup harus beda.
+  const group = useId();
   const decision = decisionOf(cell);
   const computed: CellStatus =
     cell.percent === null || cell.threshold === null
@@ -232,7 +234,7 @@ function CellEditor({
           <label key={d} className="flex min-h-8 cursor-pointer items-center gap-2 text-xs max-lg:min-h-11">
             <input
               type="radio"
-              name={`oa-${studentId}-${objectiveId}`}
+              name={group}
               className="accent-primary size-4 shrink-0"
               checked={decision === d}
               onChange={() => onSave(buildOverrideRecord(studentId, objectiveId, d, note))}
