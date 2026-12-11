@@ -1,5 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { portalReportDocumentSchema, reportGuardianResponseSchema } from '@edusync/contracts';
+import {
+  portalReportDocumentSchema,
+  reportGuardianResponseSchema,
+  reportLayoutSchema,
+} from '@edusync/contracts';
 import {
   and,
   asc,
@@ -56,8 +60,10 @@ import {
   semestersWithYear,
   tahfidzFor,
 } from '../portal-lib';
+import { loadReportSettings } from '../report-card-lib';
 import { loadResponses, RESPONSE_TEXT_MAX, responseWindow, saveResponse } from '../report-response-lib';
 import { audit, guarded, idParams, ok, remedialMarkSchema, schoolHeader } from './helpers';
+import { identitySchema, readIdentity } from './school-identity';
 
 const MODULE = 'parent_portal';
 const INVITE_DAYS = 14;
@@ -1071,10 +1077,19 @@ export async function portalRoutes(instance: FastifyInstance, options: { env: En
           '`grades` tidak aktif. Bagian v2 hanya ada bila dipakai: `schemaVersion` (hanya bila 2), `reportMode`, ' +
           '`cocurricularNote`, `cocurricular`, `schoolNsm` (hanya bila NSM madrasah terisi), `expertise` dan `subjects[].group` (rapor SMK berkelompok, hanya bila dipakai), `developmentNote`, `subjects[].descriptionSource`. Mode deskriptif (Fase A) MEMPROYEKSIKAN ' +
           'dokumen tanpa `final`, `predicate`, `kkm`, `belowKkm` per mapel dan tanpa `rank`. `guardianResponses` hanya memuat ' +
-          'tanggapan milik wali pemanggil (tautan wali); tautan murid dan wali lain tidak melihatnya.',
+          'tanggapan milik wali pemanggil (tautan wali); tautan murid dan wali lain tidak melihatnya. `print` = tata letak PDF rapor ' +
+          'sekolah dan identitas kop, agar PDF unduhan wali sama dengan cetakan sekolah.',
         headers: schoolHeader,
         params: z.object({ studentId: z.uuid(), semesterId: z.uuid() }),
-        response: { 200: portalReportDocumentSchema, 404: errorSchema, ...guarded },
+        response: {
+          200: portalReportDocumentSchema.extend({
+            print: z
+              .object({ layout: reportLayoutSchema, identity: identitySchema })
+              .describe('Tata letak PDF rapor sekolah dan identitas untuk kop (terkini, bukan snapshot)'),
+          }),
+          404: errorSchema,
+          ...guarded,
+        },
       },
     },
     async (request) =>
@@ -1089,7 +1104,12 @@ export async function portalRoutes(instance: FastifyInstance, options: { env: En
           link.kind === 'guardian' ? link.guardianId : null,
         );
         if (!doc) throw notFound('Rapor');
-        return doc;
+        const schoolId = (request.ctx as TenantContext).schoolId;
+        const print = {
+          layout: (await loadReportSettings(tx)).reportLayout,
+          identity: await readIdentity(tx, schoolId),
+        };
+        return { ...doc, print };
       }),
   );
 

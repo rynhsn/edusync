@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, ListChecks, PenLine, Settings2, Signature } from 'lucide-react';
+import { FileText, LayoutTemplate, ListChecks, PenLine, Settings2, Signature } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -184,7 +184,16 @@ export function ReportCardSettingsView() {
         tone={MODULE_TONE.academic}
         title={t('settingsTitle')}
         description={t('settingsSubtitle')}
-        actions={<BackLink href="/report-cards" />}
+        actions={
+          <>
+            {manage && (
+              <Button variant="outline" nativeButton={false} render={<Link href="/report-cards/designer" />}>
+                <LayoutTemplate className="size-4" /> {t('designerOpen')}
+              </Button>
+            )}
+            <BackLink href="/report-cards" />
+          </>
+        }
       />
 
       {settings.isPending && manage && <Skeleton className="h-64 w-full rounded-2xl" />}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -14,6 +14,7 @@ import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { downloadInterimPdf } from './pdf/download';
 import { slugify } from './pdf/format';
+import { loadPrintSetup } from './pdf/print';
 import { reportSettingsKey } from './report-data';
 
 const today = () => new Date().toLocaleDateString('sv-SE');
@@ -42,6 +43,7 @@ export function InterimDialog({
   const t = useTranslations('reportCards');
   const te = useTranslations();
   const { school, can } = useSchool();
+  const queryClient = useQueryClient();
   const [date, setDate] = useState(today);
   const [error, setError] = useState<string | null>(null);
   const settings = useQuery({
@@ -62,10 +64,12 @@ export function InterimDialog({
           params: { header: schoolHeader(school.schoolId), query: { semesterId, classId } },
         }),
       );
+      const { kop } = await loadPrintSetup(queryClient, school.schoolId);
       await downloadInterimPdf(
         student ? { ...data, students: data.students.filter((x) => x.id === student.studentId) } : data,
         date || today(),
         `rapor-sementara-${slugify(student ? student.name : className)}-${slugify(semesterName)}.pdf`,
+        kop,
       );
       toast.success(t('interimDone'));
     } catch (e) {

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, FileText, Plus, X } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -29,7 +30,6 @@ interface TemplateForm {
   columns: Column[];
   titles: string[];
   showGroupHeadings: boolean;
-  signatures: { homeroom: boolean; principal: boolean; parent: boolean };
   place: string;
 }
 
@@ -37,7 +37,6 @@ const EMPTY: TemplateForm = {
   columns: [],
   titles: DEFAULT_TITLES,
   showGroupHeadings: true,
-  signatures: { homeroom: true, principal: false, parent: false },
   place: '',
 };
 
@@ -77,7 +76,6 @@ export function InterimTemplateCard() {
             columns: d.columns.map((c) => ({ componentId: c.componentId, heading: c.heading ?? '' })),
             titles: [...d.titles],
             showGroupHeadings: d.showGroupHeadings,
-            signatures: d.signatures,
             place: d.place ?? '',
           }
         : EMPTY,
@@ -113,8 +111,9 @@ export function InterimTemplateCard() {
               })),
               titles: [form.titles[0] ?? '', form.titles[1] ?? '', form.titles[2] ?? ''],
               showGroupHeadings: form.showGroupHeadings,
-              signatures: form.signatures,
               place: form.place.trim() || null,
+              // Tata letak (kertas, kop, blok, penanda tangan) diatur di designer; dibawa apa adanya.
+              layout: settings.data.interimTemplate?.layout,
             },
           },
         }),
@@ -130,16 +129,6 @@ export function InterimTemplateCard() {
 
   if (!manage || !settings.data) return null;
   const unused = (components.data ?? []).filter((c) => !form.columns.some((x) => x.componentId === c.id));
-  const sign = (k: 'homeroom' | 'principal' | 'parent', label: string) => (
-    <div className="flex items-center gap-2">
-      <Checkbox
-        id={`interim-sign-${k}`}
-        checked={form.signatures[k]}
-        onCheckedChange={(v) => patch({ signatures: { ...form.signatures, [k]: v === true } })}
-      />
-      <Label htmlFor={`interim-sign-${k}`}>{label}</Label>
-    </div>
-  );
 
   return (
     <Card className="gap-4 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
@@ -259,12 +248,15 @@ export function InterimTemplateCard() {
         <Label htmlFor="interim-groups">{t('interimShowGroups')}</Label>
       </div>
 
-      <div className="grid gap-2">
-        <Label>{t('interimSignatures')}</Label>
-        {sign('homeroom', t('signHomeroom'))}
-        {sign('principal', t('signPrincipal'))}
-        {sign('parent', t('signParent'))}
-      </div>
+      <p className="text-muted-foreground text-sm">
+        {t('interimLayoutHint')}{' '}
+        <Link
+          href="/report-cards/designer?doc=interim"
+          className="text-primary font-medium underline underline-offset-2"
+        >
+          {t('designerOpen')}
+        </Link>
+      </p>
 
       <div className="grid max-w-sm gap-2">
         <Label htmlFor="interim-place">{t('interimPlace')}</Label>

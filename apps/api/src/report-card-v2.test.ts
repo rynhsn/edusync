@@ -428,7 +428,9 @@ describe('T7: rapor v1 final dibaca lewat semua pembaca tanpa perubahan', () => 
     const [row] = (await rows(classA)).filter((r) => r.studentId === S.budi);
     const expected = { ...(row!.snapshot as object), status: 'final' };
     expect((await call('GET', docUrl(S.budi!), C.admin!)).json()).toEqual(expected);
-    expect((await call('GET', portalDoc(S.budi!), C.gBudi!)).json()).toEqual(expected);
+    const { print, ...portal } = (await call('GET', portalDoc(S.budi!), C.gBudi!)).json();
+    expect(portal).toEqual(expected);
+    expect(print.layout.blocks.length).toBeGreaterThan(0);
     const list = (await call('GET', `/v1/portal/children/${S.budi}/report-cards`, C.gBudi!)).json();
     expect(Object.keys(list.items[0]).sort()).toEqual(
       [

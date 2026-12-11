@@ -1,7 +1,14 @@
+import {
+  DEFAULT_REPORT_LAYOUT,
+  type ReportBlockKey,
+  type ReportGradeColumn,
+  type ReportLayout,
+} from '@edusync/contracts';
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { type ReportDisplayOptions, reportView, subjectGroupHeading } from '../../../../lib/report-v2';
 import { formatGrade, formatIdDate } from './format';
+import { type KopSource, PdfKop, PdfSignatures, pageProps } from './layout-pdf';
 import type { ReportCardDoc } from './types';
 
 const INK = '#111111';
@@ -10,23 +17,6 @@ const LINE = '#999999';
 const SOFT = '#E5E5E5';
 
 const styles = StyleSheet.create({
-  page: {
-    paddingTop: 36,
-    paddingBottom: 48,
-    paddingHorizontal: 40,
-    fontFamily: 'Helvetica',
-    fontSize: 9,
-    color: INK,
-  },
-  kop: {
-    alignItems: 'center',
-    paddingBottom: 6,
-    borderBottomWidth: 1.5,
-    borderBottomColor: INK,
-    marginBottom: 10,
-  },
-  school: { fontFamily: 'Helvetica-Bold', fontSize: 14, textAlign: 'center' },
-  address: { fontSize: 8, color: MUTED, marginTop: 2, textAlign: 'center' },
   title: {
     fontFamily: 'Helvetica-Bold',
     fontSize: 12,
@@ -56,10 +46,6 @@ const styles = StyleSheet.create({
   note: { borderWidth: 0.75, borderColor: LINE, padding: 6, minHeight: 36 },
   responseBox: { borderWidth: 0.75, borderColor: LINE, padding: 6, minHeight: 54 },
   responseName: { fontFamily: 'Helvetica-Bold', marginBottom: 1 },
-  sign: { flexDirection: 'row', marginTop: 14 },
-  signCol: { flex: 1, alignItems: 'center' },
-  signSpace: { height: 48 },
-  signName: { fontFamily: 'Helvetica-Bold', textDecoration: 'underline', textAlign: 'center' },
   watermark: {
     position: 'absolute',
     top: 14,
@@ -73,17 +59,6 @@ const styles = StyleSheet.create({
 
 // Lebar kolom tetap pada tabel nilai dan ekskul; kolom teks berbagi sisa lebar.
 const W = { no: 24, grade: 38, pred: 46 };
-
-function Signature({ label, name, nip }: { label: string; name?: string | null; nip?: string | null }) {
-  return (
-    <View style={styles.signCol} wrap={false}>
-      <Text>{label}</Text>
-      <View style={styles.signSpace} />
-      <Text style={styles.signName}>{name || '..............................'}</Text>
-      {nip ? <Text style={styles.small}>NIP. {nip}</Text> : null}
-    </View>
-  );
-}
 
 /**
  * Teks PDF yang mengikuti bahasa pengguna (PDF dirender di klien tanpa hook, jadi diteruskan lewat props): tanda tangan, judul,
@@ -168,328 +143,401 @@ const DEFAULT_SIGN_LABELS: Required<SignLabels> = {
   },
 };
 
-/** Rapor satu siswa: halaman A4 portrait, menyambung ke halaman berikut (header tabel berulang) bila mapel banyak. */
+/** Rapor satu siswa mengikuti tata letak designer; menyambung ke halaman berikut (header tabel berulang) bila mapel banyak. */
 export function ReportCardPage({
   doc,
   labels: given,
   display,
+  layout = DEFAULT_REPORT_LAYOUT,
+  kop,
 }: {
   doc: ReportCardDoc;
   labels?: SignLabels;
   /** Bendera pengaturan rapor (kokurikuler, kotak tanggapan). Dokumen v1 tanpa bendera tetap berwujud v1. */
   display?: ReportDisplayOptions;
+  /** Tata letak dari designer; dihilangkan = bawaan. */
+  layout?: ReportLayout;
+  /** Data kop (identitas sekolah + logo); dihilangkan = nama dan alamat dari dokumen. */
+  kop?: KopSource;
 }) {
   const { school, semester, student, attendance } = doc;
   const labels = { ...DEFAULT_SIGN_LABELS, ...given };
   const place = [school.city, formatIdDate(doc.generatedAt)].filter(Boolean).join(', ');
   const view = reportView(doc, display);
-  return (
-    <Page size="A4" style={styles.page}>
-      {doc.status === 'draft' ? (
-        <Text style={styles.watermark} fixed>
-          DRAF
+  const titles = new Map(layout.blocks.map((b) => [b.key, b.title]));
+  const title = (key: ReportBlockKey, fallback: string) => titles.get(key) || fallback;
+  const kopSrc: KopSource = kop ?? {
+    name: school.name,
+    address: school.address,
+    phone: null,
+    fax: null,
+    email: null,
+    website: null,
+    logo: null,
+  };
+  const kopExtra = [
+    ...(doc.schoolNsm ? [`${labels.nsm} ${doc.schoolNsm}`] : []),
+    ...(doc.expertise
+      ? [
+          `${labels.expertise.field}: ${doc.expertise.field}`,
+          `${labels.expertise.program}: ${doc.expertise.program}`,
+          `${labels.expertise.concentration}: ${doc.expertise.concentration}`,
+        ]
+      : []),
+  ];
+  // Nilai dan Predikat hanya ada pada rapor berangka.
+  const cols = layout.grades.columns.filter(
+    (c) => c.visible && (view.showNumbers || (c.key !== 'grade' && c.key !== 'predicate')),
+  );
+  const colHead: Record<ReportGradeColumn, string> = {
+    no: 'No',
+    subject: 'Mata Pelajaran',
+    grade: 'Nilai',
+    predicate: 'Predikat',
+    description: 'Deskripsi Capaian',
+  };
+  const centered = new Set<ReportGradeColumn>(['no', 'grade', 'predicate']);
+  let no = 0;
+
+  const blocks: Record<ReportBlockKey, ReactNode> = {
+    title: <Text style={styles.title}>{title('title', labels.title)}</Text>,
+    identity: (
+      <>
+        <View style={styles.identity} wrap={false}>
+          <View style={styles.identityCol}>
+            <View style={styles.idRow}>
+              <Text style={styles.idLabel}>Nama</Text>
+              <Text style={styles.idValue}>{student.name}</Text>
+            </View>
+            <View style={styles.idRow}>
+              <Text style={styles.idLabel}>NIS / NISN</Text>
+              <Text style={styles.idValue}>
+                {[student.nis, student.nisn].filter(Boolean).join(' / ') || '-'}
+              </Text>
+            </View>
+            <View style={styles.idRow}>
+              <Text style={styles.idLabel}>Kelas</Text>
+              <Text style={styles.idValue}>{student.className}</Text>
+            </View>
+          </View>
+          <View style={styles.identityCol}>
+            <View style={styles.idRow}>
+              <Text style={styles.idLabel}>Semester</Text>
+              <Text style={styles.idValue}>{semester.name}</Text>
+            </View>
+            <View style={styles.idRow}>
+              <Text style={styles.idLabel}>Tahun Ajaran</Text>
+              <Text style={styles.idValue}>{semester.academicYear}</Text>
+            </View>
+          </View>
+        </View>
+      </>
+    ),
+    grades: (
+      <>
+        <Text style={styles.section}>
+          {title('grades', view.descriptive ? 'Capaian Mata Pelajaran' : 'Nilai Mata Pelajaran')}
         </Text>
-      ) : null}
-
-      <View style={styles.kop}>
-        <Text style={styles.school}>{school.name}</Text>
-        {school.address ? <Text style={styles.address}>{school.address}</Text> : null}
-        {doc.schoolNsm ? (
-          <Text style={styles.address}>
-            {labels.nsm} {doc.schoolNsm}
-          </Text>
-        ) : null}
-        {doc.expertise ? (
-          <>
-            <Text style={styles.address}>
-              {labels.expertise.field}: {doc.expertise.field}
-            </Text>
-            <Text style={styles.address}>
-              {labels.expertise.program}: {doc.expertise.program}
-            </Text>
-            <Text style={styles.address}>
-              {labels.expertise.concentration}: {doc.expertise.concentration}
-            </Text>
-          </>
-        ) : null}
-      </View>
-      <Text style={styles.title}>{labels.title}</Text>
-
-      <View style={styles.identity} wrap={false}>
-        <View style={styles.identityCol}>
-          <View style={styles.idRow}>
-            <Text style={styles.idLabel}>Nama</Text>
-            <Text style={styles.idValue}>{student.name}</Text>
+        {/* Header tabel dibungkus agar hanya diulang di halaman yang memuat baris nilai. */}
+        <View>
+          <View style={styles.head} fixed>
+            {cols.map((c) => (
+              <Text
+                key={c.key}
+                style={[
+                  styles.cell,
+                  styles.bold,
+                  centered.has(c.key) ? styles.center : {},
+                  { flex: c.weight },
+                ]}
+              >
+                {colHead[c.key]}
+              </Text>
+            ))}
           </View>
-          <View style={styles.idRow}>
-            <Text style={styles.idLabel}>NIS / NISN</Text>
-            <Text style={styles.idValue}>
-              {[student.nis, student.nisn].filter(Boolean).join(' / ') || '-'}
-            </Text>
-          </View>
-          <View style={styles.idRow}>
-            <Text style={styles.idLabel}>Kelas</Text>
-            <Text style={styles.idValue}>{student.className}</Text>
-          </View>
-        </View>
-        <View style={styles.identityCol}>
-          <View style={styles.idRow}>
-            <Text style={styles.idLabel}>Semester</Text>
-            <Text style={styles.idValue}>{semester.name}</Text>
-          </View>
-          <View style={styles.idRow}>
-            <Text style={styles.idLabel}>Tahun Ajaran</Text>
-            <Text style={styles.idValue}>{semester.academicYear}</Text>
-          </View>
-        </View>
-      </View>
-
-      <Text style={styles.section}>
-        {view.descriptive ? 'Capaian Mata Pelajaran' : 'Nilai Mata Pelajaran'}
-      </Text>
-      {/* Header tabel dibungkus agar hanya diulang di halaman yang memuat baris nilai. */}
-      <View>
-        <View style={styles.head} fixed>
-          <Text style={[styles.cell, styles.bold, styles.center, { width: W.no }]}>No</Text>
-          <Text style={[styles.cell, styles.bold, { flex: 3 }]}>Mata Pelajaran</Text>
-          {view.showNumbers ? (
-            <>
-              <Text style={[styles.cell, styles.bold, styles.center, { width: W.grade }]}>Nilai</Text>
-              <Text style={[styles.cell, styles.bold, styles.center, { width: W.pred }]}>Predikat</Text>
-            </>
-          ) : null}
-          <Text style={[styles.cell, styles.bold, { flex: 4 }]}>Deskripsi Capaian</Text>
-        </View>
-        {doc.subjects.map((s, i) => {
-          const heading = subjectGroupHeading(doc.subjects, i);
-          return (
-            <Fragment key={s.subjectId}>
-              {heading ? (
-                <View style={styles.row} wrap={false} minPresenceAhead={30}>
-                  <Text style={[styles.cell, styles.bold, { flex: 1 }]}>
-                    {heading.label ?? labels.expertise.groupOther}
-                  </Text>
+          {doc.subjects.map((s, i) => {
+            const heading = layout.grades.showGroupHeadings ? subjectGroupHeading(doc.subjects, i) : null;
+            const cell: Record<ReportGradeColumn, ReactNode> = {
+              no: ++no,
+              subject: s.name,
+              grade: s.final == null ? '-' : `${formatGrade(s.final)}${s.belowKkm ? '*' : ''}`,
+              predicate: s.predicate ?? '-',
+              description: s.description || '-',
+            };
+            return (
+              <Fragment key={s.subjectId}>
+                {heading ? (
+                  <View style={styles.row} wrap={false} minPresenceAhead={30}>
+                    <Text style={[styles.cell, styles.bold, { flex: 1 }]}>
+                      {heading.label ?? labels.expertise.groupOther}
+                    </Text>
+                  </View>
+                ) : null}
+                <View style={styles.row} wrap={false}>
+                  {cols.map((c) => (
+                    <Text
+                      key={c.key}
+                      // Teks dipatah per kata, bukan dipenggal di tengah kata.
+                      hyphenationCallback={(word) => [word]}
+                      style={[
+                        styles.cell,
+                        centered.has(c.key) ? styles.center : {},
+                        c.key === 'grade' && s.belowKkm ? styles.bold : {},
+                        { flex: c.weight },
+                      ]}
+                    >
+                      {cell[c.key]}
+                    </Text>
+                  ))}
                 </View>
-              ) : null}
-              <View style={styles.row} wrap={false}>
-                <Text style={[styles.cell, styles.center, { width: W.no }]}>{i + 1}</Text>
-                <Text style={[styles.cell, { flex: 3 }]}>{s.name}</Text>
+              </Fragment>
+            );
+          })}
+        </View>
+        {view.showBelowKkmNote ? (
+          <Text style={styles.small}>* Nilai di bawah KKM (Kriteria Ketuntasan Minimal).</Text>
+        ) : null}
+      </>
+    ),
+    internship: (
+      <>
+        {doc.internship?.length ? (
+          <View>
+            <Text style={styles.section}>{title('internship', labels.internship.title)}</Text>
+            {doc.internship.map((e) => (
+              <View
+                key={`${e.periodName}-${e.partner}-${e.startsOn}`}
+                wrap={false}
+                style={{ marginBottom: 4 }}
+              >
+                <Text style={styles.bold}>{e.partner}</Text>
+                <Text style={styles.small}>
+                  {labels.internship.time}: {formatIdDate(e.startsOn)} - {formatIdDate(e.endsOn)} (
+                  {e.periodName}). {labels.internship.present}: {e.presentDays}
+                </Text>
+                {e.schoolSupervisor || e.industrySupervisor ? (
+                  <Text style={styles.small}>
+                    {[
+                      e.schoolSupervisor ? `${labels.internship.schoolSup}: ${e.schoolSupervisor}` : null,
+                      e.industrySupervisor
+                        ? `${labels.internship.industrySup}: ${e.industrySupervisor}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join('. ')}
+                  </Text>
+                ) : null}
                 {view.showNumbers ? (
                   <>
-                    <Text
-                      style={[styles.cell, styles.center, s.belowKkm ? styles.bold : {}, { width: W.grade }]}
-                    >
-                      {s.final == null ? '-' : `${formatGrade(s.final)}${s.belowKkm ? '*' : ''}`}
-                    </Text>
-                    <Text style={[styles.cell, styles.center, { width: W.pred }]}>{s.predicate ?? '-'}</Text>
+                    <View style={styles.head}>
+                      <Text style={[styles.cell, styles.bold, { flex: 3 }]}>{labels.internship.aspect}</Text>
+                      <Text style={[styles.cell, styles.bold, styles.center, { width: W.grade }]}>Nilai</Text>
+                    </View>
+                    {e.aspects.map((a) => (
+                      <View key={a.name} style={styles.row}>
+                        <Text style={[styles.cell, { flex: 3 }]}>{a.name}</Text>
+                        <Text style={[styles.cell, styles.center, { width: W.grade }]}>
+                          {a.value == null ? '-' : formatGrade(a.value)}
+                        </Text>
+                      </View>
+                    ))}
+                    <View style={styles.row}>
+                      <Text style={[styles.cell, styles.bold, { flex: 3 }]}>
+                        {labels.internship.final}
+                        {e.predicate ? ` (${e.predicate})` : ''}
+                      </Text>
+                      <Text style={[styles.cell, styles.bold, styles.center, { width: W.grade }]}>
+                        {e.final == null ? '-' : formatGrade(e.final)}
+                      </Text>
+                    </View>
                   </>
                 ) : null}
-                <Text style={[styles.cell, { flex: 4 }]}>{s.description || '-'}</Text>
+                {e.certificateNo ? (
+                  <Text style={styles.small}>
+                    {labels.internship.certificate}: {e.certificateNo}
+                  </Text>
+                ) : null}
               </View>
-            </Fragment>
-          );
-        })}
-      </View>
-      {view.showBelowKkmNote ? (
-        <Text style={styles.small}>* Nilai di bawah KKM (Kriteria Ketuntasan Minimal).</Text>
-      ) : null}
-
-      {doc.internship?.length ? (
-        <View>
-          <Text style={styles.section}>{labels.internship.title}</Text>
-          {doc.internship.map((e) => (
-            <View key={`${e.periodName}-${e.partner}-${e.startsOn}`} wrap={false} style={{ marginBottom: 4 }}>
-              <Text style={styles.bold}>{e.partner}</Text>
-              <Text style={styles.small}>
-                {labels.internship.time}: {formatIdDate(e.startsOn)} - {formatIdDate(e.endsOn)} (
-                {e.periodName}). {labels.internship.present}: {e.presentDays}
-              </Text>
-              {e.schoolSupervisor || e.industrySupervisor ? (
+            ))}
+          </View>
+        ) : null}
+      </>
+    ),
+    ukk: (
+      <>
+        {doc.ukk?.length ? (
+          <View>
+            <Text style={styles.section}>{title('ukk', labels.ukk.title)}</Text>
+            {doc.ukk.map((u) => (
+              <View key={`${u.title}-${u.attempt}`} wrap={false} style={{ marginBottom: 4 }}>
+                <Text style={styles.bold}>{u.title}</Text>
+                <Text style={styles.small}>
+                  {labels.ukk.pattern}: {labels.ukk.patterns[u.pattern]}. {labels.ukk.concentration}:{' '}
+                  {u.concentration}. {labels.ukk.attempt}: {u.attempt}
+                </Text>
                 <Text style={styles.small}>
                   {[
-                    e.schoolSupervisor ? `${labels.internship.schoolSup}: ${e.schoolSupervisor}` : null,
-                    e.industrySupervisor ? `${labels.internship.industrySup}: ${e.industrySupervisor}` : null,
+                    view.showNumbers ? `${labels.ukk.score}: ${formatGrade(u.finalScore)}` : null,
+                    u.band ? `${labels.ukk.band}: ${u.band.label}` : null,
+                    u.certificateNo ? `${labels.ukk.certificate}: ${u.certificateNo}` : null,
+                    u.statementNo ? `${labels.ukk.statement}: ${u.statementNo}` : null,
                   ]
                     .filter(Boolean)
                     .join('. ')}
                 </Text>
-              ) : null}
-              {view.showNumbers ? (
-                <>
-                  <View style={styles.head}>
-                    <Text style={[styles.cell, styles.bold, { flex: 3 }]}>{labels.internship.aspect}</Text>
-                    <Text style={[styles.cell, styles.bold, styles.center, { width: W.grade }]}>Nilai</Text>
-                  </View>
-                  {e.aspects.map((a) => (
-                    <View key={a.name} style={styles.row}>
-                      <Text style={[styles.cell, { flex: 3 }]}>{a.name}</Text>
-                      <Text style={[styles.cell, styles.center, { width: W.grade }]}>
-                        {a.value == null ? '-' : formatGrade(a.value)}
-                      </Text>
-                    </View>
-                  ))}
-                  <View style={styles.row}>
-                    <Text style={[styles.cell, styles.bold, { flex: 3 }]}>
-                      {labels.internship.final}
-                      {e.predicate ? ` (${e.predicate})` : ''}
-                    </Text>
-                    <Text style={[styles.cell, styles.bold, styles.center, { width: W.grade }]}>
-                      {e.final == null ? '-' : formatGrade(e.final)}
-                    </Text>
-                  </View>
-                </>
-              ) : null}
-              {e.certificateNo ? (
-                <Text style={styles.small}>
-                  {labels.internship.certificate}: {e.certificateNo}
-                </Text>
-              ) : null}
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {doc.ukk?.length ? (
-        <View>
-          <Text style={styles.section}>{labels.ukk.title}</Text>
-          {doc.ukk.map((u) => (
-            <View key={`${u.title}-${u.attempt}`} wrap={false} style={{ marginBottom: 4 }}>
-              <Text style={styles.bold}>{u.title}</Text>
-              <Text style={styles.small}>
-                {labels.ukk.pattern}: {labels.ukk.patterns[u.pattern]}. {labels.ukk.concentration}:{' '}
-                {u.concentration}. {labels.ukk.attempt}: {u.attempt}
-              </Text>
-              <Text style={styles.small}>
-                {[
-                  view.showNumbers ? `${labels.ukk.score}: ${formatGrade(u.finalScore)}` : null,
-                  u.band ? `${labels.ukk.band}: ${u.band.label}` : null,
-                  u.certificateNo ? `${labels.ukk.certificate}: ${u.certificateNo}` : null,
-                  u.statementNo ? `${labels.ukk.statement}: ${u.statementNo}` : null,
-                ]
-                  .filter(Boolean)
-                  .join('. ')}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      <View wrap={false}>
-        <Text style={styles.section}>Ekstrakurikuler</Text>
-        <View style={styles.head}>
-          <Text style={[styles.cell, styles.bold, styles.center, { width: W.no }]}>No</Text>
-          <Text style={[styles.cell, styles.bold, { flex: 3 }]}>Kegiatan</Text>
-          <Text style={[styles.cell, styles.bold, styles.center, { width: W.pred }]}>Predikat</Text>
-          <Text style={[styles.cell, styles.bold, { flex: 4 }]}>Keterangan</Text>
-        </View>
-        {doc.extracurriculars.length === 0 ? (
-          <View style={styles.row}>
-            <Text style={[styles.cell, styles.center, { width: W.no }]}>-</Text>
-            <Text style={[styles.cell, { flex: 3 }]}>-</Text>
-            <Text style={[styles.cell, styles.center, { width: W.pred }]}>-</Text>
-            <Text style={[styles.cell, { flex: 4 }]}>-</Text>
-          </View>
-        ) : (
-          doc.extracurriculars.map((e, i) => (
-            <View key={`${e.name}-${e.predicate ?? ''}-${e.note ?? ''}`} style={styles.row}>
-              <Text style={[styles.cell, styles.center, { width: W.no }]}>{i + 1}</Text>
-              <Text style={[styles.cell, { flex: 3 }]}>{e.name}</Text>
-              <Text style={[styles.cell, styles.center, { width: W.pred }]}>{e.predicate ?? '-'}</Text>
-              <Text style={[styles.cell, { flex: 4 }]}>{e.note || '-'}</Text>
-            </View>
-          ))
-        )}
-      </View>
-
-      {view.cocurricularPrograms ? (
-        <View>
-          <Text style={styles.section}>{labels.cocurricular.title}</Text>
-          {view.cocurricularPrograms.map((p) => (
-            <View key={p.programId} wrap={false} style={{ marginBottom: 4 }}>
-              <Text style={styles.bold}>{p.title}</Text>
-              <View style={styles.head}>
-                <Text style={[styles.cell, styles.bold, { flex: 3 }]}>{labels.cocurricular.dimension}</Text>
-                <Text style={[styles.cell, styles.bold, { flex: 2 }]}>{labels.cocurricular.achievement}</Text>
-                <Text style={[styles.cell, styles.bold, { flex: 3 }]}>{labels.cocurricular.remark}</Text>
-              </View>
-              {p.items.map((i) => (
-                <View key={i.code} style={styles.row}>
-                  <Text style={[styles.cell, { flex: 3 }]}>{i.label}</Text>
-                  <Text style={[styles.cell, { flex: 2 }]}>{i.level?.label ?? '-'}</Text>
-                  <Text style={[styles.cell, { flex: 3 }]}>{i.note || '-'}</Text>
-                </View>
-              ))}
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {view.cocurricular.show ? (
-        <View wrap={false}>
-          <Text style={styles.section}>Kokurikuler</Text>
-          <View style={styles.note}>
-            <Text>{view.cocurricular.text || '-'}</Text>
-          </View>
-        </View>
-      ) : null}
-
-      <View wrap={false}>
-        <Text style={styles.section}>Ketidakhadiran</Text>
-        <View style={styles.attendance}>
-          <Text>Sakit: {attendance.sick} hari</Text>
-          <Text>Izin: {attendance.excused} hari</Text>
-          <Text>Tanpa keterangan: {attendance.absent} hari</Text>
-        </View>
-      </View>
-
-      <View wrap={false}>
-        <Text style={styles.section}>Catatan Wali Kelas</Text>
-        <View style={styles.note}>
-          <Text>{doc.homeroomNote || '-'}</Text>
-        </View>
-        {view.showRank && doc.rank ? (
-          <Text style={{ marginTop: 6 }}>
-            Peringkat: <Text style={styles.bold}>{doc.rank.position}</Text> dari {doc.rank.of} murid
-          </Text>
-        ) : null}
-      </View>
-
-      {view.development.show ? (
-        <View wrap={false}>
-          <Text style={styles.section}>Catatan Perkembangan</Text>
-          <View style={styles.note}>
-            <Text>{view.development.text || '-'}</Text>
-          </View>
-        </View>
-      ) : null}
-
-      {view.responseBox.show ? (
-        <View wrap={false}>
-          <Text style={styles.section}>Tanggapan Orang Tua / Wali</Text>
-          {/* Dibiarkan kosong bila belum ada tanggapan, supaya dapat ditulis tangan pada rapor cetak. */}
-          <View style={styles.responseBox}>
-            {view.responseBox.items.map((r) => (
-              <View key={`${r.guardianName}-${r.text}`} style={{ marginBottom: 3 }}>
-                <Text style={styles.responseName}>{r.guardianName}</Text>
-                <Text>{r.text}</Text>
               </View>
             ))}
           </View>
+        ) : null}
+      </>
+    ),
+    extracurricular: (
+      <>
+        <View wrap={false}>
+          <Text style={styles.section}>{title('extracurricular', 'Ekstrakurikuler')}</Text>
+          <View style={styles.head}>
+            <Text style={[styles.cell, styles.bold, styles.center, { width: W.no }]}>No</Text>
+            <Text style={[styles.cell, styles.bold, { flex: 3 }]}>Kegiatan</Text>
+            <Text style={[styles.cell, styles.bold, styles.center, { width: W.pred }]}>Predikat</Text>
+            <Text style={[styles.cell, styles.bold, { flex: 4 }]}>Keterangan</Text>
+          </View>
+          {doc.extracurriculars.length === 0 ? (
+            <View style={styles.row}>
+              <Text style={[styles.cell, styles.center, { width: W.no }]}>-</Text>
+              <Text style={[styles.cell, { flex: 3 }]}>-</Text>
+              <Text style={[styles.cell, styles.center, { width: W.pred }]}>-</Text>
+              <Text style={[styles.cell, { flex: 4 }]}>-</Text>
+            </View>
+          ) : (
+            doc.extracurriculars.map((e, i) => (
+              <View key={`${e.name}-${e.predicate ?? ''}-${e.note ?? ''}`} style={styles.row}>
+                <Text style={[styles.cell, styles.center, { width: W.no }]}>{i + 1}</Text>
+                <Text style={[styles.cell, { flex: 3 }]}>{e.name}</Text>
+                <Text style={[styles.cell, styles.center, { width: W.pred }]}>{e.predicate ?? '-'}</Text>
+                <Text style={[styles.cell, { flex: 4 }]}>{e.note || '-'}</Text>
+              </View>
+            ))
+          )}
         </View>
-      ) : null}
+      </>
+    ),
+    cocurricular: (
+      <>
+        {view.cocurricularPrograms ? (
+          <View>
+            <Text style={styles.section}>{title('cocurricular', labels.cocurricular.title)}</Text>
+            {view.cocurricularPrograms.map((p) => (
+              <View key={p.programId} wrap={false} style={{ marginBottom: 4 }}>
+                <Text style={styles.bold}>{p.title}</Text>
+                <View style={styles.head}>
+                  <Text style={[styles.cell, styles.bold, { flex: 3 }]}>{labels.cocurricular.dimension}</Text>
+                  <Text style={[styles.cell, styles.bold, { flex: 2 }]}>
+                    {labels.cocurricular.achievement}
+                  </Text>
+                  <Text style={[styles.cell, styles.bold, { flex: 3 }]}>{labels.cocurricular.remark}</Text>
+                </View>
+                {p.items.map((i) => (
+                  <View key={i.code} style={styles.row}>
+                    <Text style={[styles.cell, { flex: 3 }]}>{i.label}</Text>
+                    <Text style={[styles.cell, { flex: 2 }]}>{i.level?.label ?? '-'}</Text>
+                    <Text style={[styles.cell, { flex: 3 }]}>{i.note || '-'}</Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+        ) : null}
 
-      <View wrap={false}>
-        <Text style={{ textAlign: 'right', marginTop: 12 }}>{place}</Text>
-        <View style={styles.sign}>
-          <Signature label={labels.parent} />
-          <Signature
-            label={labels.homeroom}
-            name={doc.homeroomTeacher?.name}
-            nip={doc.homeroomTeacher?.nip}
-          />
-          <Signature label={labels.principal} name={doc.principal?.name} nip={doc.principal?.nip} />
+        {view.cocurricular.show ? (
+          <View wrap={false}>
+            <Text style={styles.section}>{title('cocurricular', 'Kokurikuler')}</Text>
+            <View style={styles.note}>
+              <Text>{view.cocurricular.text || '-'}</Text>
+            </View>
+          </View>
+        ) : null}
+      </>
+    ),
+    attendance: (
+      <>
+        <View wrap={false}>
+          <Text style={styles.section}>{title('attendance', 'Ketidakhadiran')}</Text>
+          <View style={styles.attendance}>
+            <Text>Sakit: {attendance.sick} hari</Text>
+            <Text>Izin: {attendance.excused} hari</Text>
+            <Text>Tanpa keterangan: {attendance.absent} hari</Text>
+          </View>
         </View>
-      </View>
+      </>
+    ),
+    homeroomNote: (
+      <>
+        <View wrap={false}>
+          <Text style={styles.section}>{title('homeroomNote', 'Catatan Wali Kelas')}</Text>
+          <View style={styles.note}>
+            <Text>{doc.homeroomNote || '-'}</Text>
+          </View>
+          {view.showRank && doc.rank ? (
+            <Text style={{ marginTop: 6 }}>
+              Peringkat: <Text style={styles.bold}>{doc.rank.position}</Text> dari {doc.rank.of} murid
+            </Text>
+          ) : null}
+        </View>
+      </>
+    ),
+    development: (
+      <>
+        {view.development.show ? (
+          <View wrap={false}>
+            <Text style={styles.section}>{title('development', 'Catatan Perkembangan')}</Text>
+            <View style={styles.note}>
+              <Text>{view.development.text || '-'}</Text>
+            </View>
+          </View>
+        ) : null}
+      </>
+    ),
+    guardianResponse: (
+      <>
+        {view.responseBox.show ? (
+          <View wrap={false}>
+            <Text style={styles.section}>{title('guardianResponse', 'Tanggapan Orang Tua / Wali')}</Text>
+            {/* Dibiarkan kosong bila belum ada tanggapan, supaya dapat ditulis tangan pada rapor cetak. */}
+            <View style={styles.responseBox}>
+              {view.responseBox.items.map((r) => (
+                <View key={`${r.guardianName}-${r.text}`} style={{ marginBottom: 3 }}>
+                  <Text style={styles.responseName}>{r.guardianName}</Text>
+                  <Text>{r.text}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </>
+    ),
+    signatures: (
+      <PdfSignatures
+        signers={layout.signatures}
+        defaults={{ parent: labels.parent, homeroom: labels.homeroom, principal: labels.principal }}
+        people={{ homeroom: doc.homeroomTeacher, principal: doc.principal }}
+        place={place}
+      />
+    ),
+  };
+
+  return (
+    <Page {...pageProps(layout)}>
+      {doc.status === 'draft' ? (
+        <Text style={[styles.watermark, { right: layout.marginMm * (72 / 25.4) }]} fixed>
+          DRAF
+        </Text>
+      ) : null}
+      <PdfKop kop={layout.kop} src={kopSrc} extra={kopExtra} />
+      {layout.blocks
+        .filter((b) => b.visible)
+        .map((b) => (
+          <Fragment key={b.key}>{blocks[b.key]}</Fragment>
+        ))}
     </Page>
   );
 }
@@ -499,10 +547,14 @@ export function ReportCardDocument({
   docs,
   labels,
   display,
+  layout,
+  kop,
 }: {
   docs: ReportCardDoc[];
   labels?: SignLabels;
   display?: ReportDisplayOptions;
+  layout?: ReportLayout;
+  kop?: KopSource;
 }) {
   const first = docs[0];
   const l = { ...DEFAULT_SIGN_LABELS, ...labels };
@@ -511,7 +563,14 @@ export function ReportCardDocument({
   return (
     <Document title={title} author="Edusync">
       {docs.map((d) => (
-        <ReportCardPage key={d.student.id} doc={d} labels={labels} display={display} />
+        <ReportCardPage
+          key={d.student.id}
+          doc={d}
+          labels={labels}
+          display={display}
+          layout={layout}
+          kop={kop}
+        />
       ))}
     </Document>
   );

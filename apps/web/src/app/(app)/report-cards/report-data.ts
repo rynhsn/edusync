@@ -27,8 +27,8 @@ export function useReportCard(semesterId: string, studentId: string | null) {
 export const reportSettingsKey = (schoolId: string) => ['report-card-settings', schoolId] as const;
 
 /**
- * Bendera tampilan PDF dari pengaturan rapor (kokurikuler dan kotak tanggapan). Selama belum termuat, bendera tidak
- * diketahui (undefined) dan PDF mengikuti isi dokumen saja.
+ * Bendera tampilan rapor dari pengaturan (kokurikuler dan kotak tanggapan) untuk pratinjau HTML. Selama belum termuat,
+ * bendera tidak diketahui (undefined) dan pratinjau mengikuti isi dokumen saja.
  */
 export function useReportDisplay(): ReportDisplayOptions {
   const { school } = useSchool();

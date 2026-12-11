@@ -64,11 +64,12 @@ import { NarrativesPanel } from './narratives-panel';
 import { NotesDialog } from './notes-dialog';
 import { downloadClassReportCardsPdf, downloadReportCardPdf, exportLedgerExcel } from './pdf/download';
 import { slugify } from './pdf/format';
+import { loadPrintSetup } from './pdf/print';
 import type { ReportCardDoc } from './pdf/types';
 import { useSignLabels } from './pdf/use-sign-labels';
 import { ReportCardPreview } from './preview';
 import { ReadinessPanel } from './readiness-panel';
-import { reportSettingsKey, useReportCard, useReportDisplay } from './report-data';
+import { useReportCard, useReportDisplay } from './report-data';
 import { ResponsesDialog } from './responses-dialog';
 
 /** Jumlah permintaan rapor yang berjalan bersamaan saat mengunduh satu kelas. */
@@ -135,13 +136,19 @@ function PreviewDialog({
   const doc = useReportCard(semesterId, target?.studentId ?? null);
   const signLabels = useSignLabels();
   const display = useReportDisplay();
+  const queryClient = useQueryClient();
+  const { school } = useSchool();
   const [busy, setBusy] = useState(false);
 
   async function download() {
     if (!doc.data) return;
     setBusy(true);
     try {
-      await downloadReportCardPdf(doc.data, signLabels, display);
+      await downloadReportCardPdf(
+        doc.data,
+        signLabels,
+        (await loadPrintSetup(queryClient, school.schoolId)).print,
+      );
     } catch {
       toast.error(t('pdfError'));
     } finally {
@@ -292,19 +299,13 @@ export function ReportCardsView() {
         ),
     });
 
-  /** Bendera tampilan PDF; menunggu pengaturan termuat supaya hasil unduhan konsisten. */
-  const loadDisplay = async () => {
-    const d = await queryClient.fetchQuery({
-      queryKey: reportSettingsKey(school.schoolId),
-      queryFn: async () => unwrap(await api.GET('/v1/report-cards/settings', { params: header })),
-    });
-    return { showCocurricular: d.showCocurricular, showGuardianResponse: d.showGuardianResponse };
-  };
+  /** Bendera tampilan, tata letak, dan kop; menunggu semuanya termuat supaya hasil unduhan konsisten. */
+  const loadPrint = async () => (await loadPrintSetup(queryClient, school.schoolId)).print;
 
   async function downloadOne(studentId: string) {
     setBusyStudent(studentId);
     try {
-      await downloadReportCardPdf(await fetchDoc(studentId), signLabels, await loadDisplay());
+      await downloadReportCardPdf(await fetchDoc(studentId), signLabels, await loadPrint());
     } catch (e) {
       toast.error(e instanceof ApiError ? te(errorKey(e)) : t('pdfError'));
     } finally {
@@ -332,7 +333,7 @@ export function ReportCardsView() {
         docs,
         `rapor-${slugify(className)}-${slugify(semester?.name ?? '')}.pdf`,
         signLabels,
-        await loadDisplay(),
+        await loadPrint(),
       );
     } catch (e) {
       toast.error(e instanceof ApiError ? te(errorKey(e)) : t('pdfError'));

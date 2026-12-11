@@ -17,6 +17,7 @@ import {
 } from '@/lib/portal-api';
 import { cn } from '@/lib/utils';
 import { downloadReportCardPdf } from '../../../report-cards/pdf/download';
+import { kopFromIdentity } from '../../../report-cards/pdf/print';
 import { useSignLabels } from '../../../report-cards/pdf/use-sign-labels';
 import { usePortalDetail } from '../../queries';
 import { EmptyState } from '../../ui-bits';
@@ -45,7 +46,11 @@ export function ReportsTab({ studentId }: { studentId: string }) {
         PORTAL_PATHS.reportCard(studentId, r.semesterId),
         { schoolId: school.schoolId },
       );
-      await downloadReportCardPdf(doc, signLabels);
+      const { print, ...rest } = doc;
+      await downloadReportCardPdf(rest, signLabels, {
+        layout: print.layout,
+        kop: await kopFromIdentity(print.identity, school.schoolId),
+      });
     } catch {
       toast.error(t('reportError'));
     } finally {

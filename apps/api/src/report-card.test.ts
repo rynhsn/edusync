@@ -1,3 +1,4 @@
+import { DEFAULT_REPORT_LAYOUT } from '@edusync/contracts';
 import {
   academicYear,
   and,
@@ -456,6 +457,7 @@ describe('pengaturan', () => {
       narrativeHighTemplate: null,
       narrativeLowTemplate: null,
       interimTemplate: null,
+      reportLayout: DEFAULT_REPORT_LAYOUT,
     };
     expect(put.json()).toEqual(withDefaults);
     expect((await call('GET', '/v1/report-cards/settings', waliCookie)).json()).toEqual(withDefaults);
@@ -475,6 +477,36 @@ describe('pengaturan', () => {
       (await call('PUT', '/v1/report-cards/settings', adminCookie, { ...body, descB: 'x'.repeat(501) }))
         .statusCode,
     ).toBe(400);
+  });
+
+  it('tata letak rapor: disimpan, null kembali ke bawaan, tidak valid ditolak', async () => {
+    const base = (await call('GET', '/v1/report-cards/settings', adminCookie)).json();
+    const { signerPrincipal: _s, interimTemplate: _i, reportLayout: _r, ...body } = base;
+    const layout = {
+      ...DEFAULT_REPORT_LAYOUT,
+      paperSize: 'F4',
+      blocks: [...DEFAULT_REPORT_LAYOUT.blocks].reverse().map((b) => ({ ...b, visible: b.key !== 'ukk' })),
+    };
+    const saved = await call('PUT', '/v1/report-cards/settings', adminCookie, {
+      ...body,
+      reportLayout: layout,
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().reportLayout).toEqual(layout);
+    // Dihilangkan = tidak berubah.
+    expect((await call('PUT', '/v1/report-cards/settings', adminCookie, body)).json().reportLayout).toEqual(
+      layout,
+    );
+    const bad = { ...layout, blocks: layout.blocks.slice(1) };
+    expect(
+      (await call('PUT', '/v1/report-cards/settings', adminCookie, { ...body, reportLayout: bad }))
+        .statusCode,
+    ).toBe(400);
+    const reset = await call('PUT', '/v1/report-cards/settings', adminCookie, {
+      ...body,
+      reportLayout: null,
+    });
+    expect(reset.json().reportLayout).toEqual(DEFAULT_REPORT_LAYOUT);
   });
 });
 

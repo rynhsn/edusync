@@ -74,7 +74,7 @@ const identityBody = z.object({
     ),
 });
 
-const identitySchema = z.object({
+export const identitySchema = z.object({
   name: z.string().describe('Nama unit di sistem (`school.name`)'),
   npsn: z.string().nullable().describe('NPSN 8 angka; null pada sekolah lama yang belum mengisinya'),
   educationProfile: educationProfileBriefSchema

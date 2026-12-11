@@ -96674,6 +96674,7 @@
                           "description": "Tampilkan judul kelompok mapel"
                         },
                         "signatures": {
+                          "description": "Bentuk lama, hanya dibaca bila `layout` belum ada; pakai `layout.signatures`",
                           "type": "object",
                           "properties": {
                             "homeroom": {
@@ -96698,16 +96699,481 @@
                           "description": "Tempat pada baris tanda tangan; kosong = kota pengaturan rapor",
                           "type": "string",
                           "maxLength": 80
+                        },
+                        "layout": {
+                          "description": "Tata letak dari designer; dihilangkan saat menyimpan = bawaan. Respons selalu mengisinya",
+                          "type": "object",
+                          "properties": {
+                            "paperSize": {
+                              "type": "string",
+                              "enum": [
+                                "A4",
+                                "F4",
+                                "Letter"
+                              ]
+                            },
+                            "marginMm": {
+                              "type": "integer",
+                              "minimum": 8,
+                              "maximum": 30
+                            },
+                            "fontSizePt": {
+                              "type": "number",
+                              "minimum": 7,
+                              "maximum": 12
+                            },
+                            "kop": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "showLogo": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "identity",
+                                    "custom"
+                                  ]
+                                },
+                                "preLines": {
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  }
+                                },
+                                "show": {
+                                  "type": "object",
+                                  "properties": {
+                                    "address": {
+                                      "type": "boolean"
+                                    },
+                                    "phone": {
+                                      "type": "boolean"
+                                    },
+                                    "fax": {
+                                      "type": "boolean"
+                                    },
+                                    "email": {
+                                      "type": "boolean"
+                                    },
+                                    "website": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "address",
+                                    "phone",
+                                    "fax",
+                                    "email",
+                                    "website"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "customLines": {
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "maxLength": 160
+                                      },
+                                      "bold": {
+                                        "type": "boolean"
+                                      },
+                                      "sizePt": {
+                                        "type": "number",
+                                        "minimum": 8,
+                                        "maximum": 20
+                                      }
+                                    },
+                                    "required": [
+                                      "text",
+                                      "bold",
+                                      "sizePt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "line": {
+                                  "type": "string",
+                                  "enum": [
+                                    "double",
+                                    "single",
+                                    "none"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "showLogo",
+                                "source",
+                                "preLines",
+                                "show",
+                                "customLines",
+                                "line"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "blocks": {
+                              "minItems": 4,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "title",
+                                      "identity",
+                                      "grades",
+                                      "signatures"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "title": {
+                                    "nullable": true,
+                                    "description": "Judul bagian (blok judul: teks judul dokumen); null = bawaan",
+                                    "type": "string",
+                                    "maxLength": 120
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "title"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Semua blok, berurutan dari atas ke bawah"
+                            },
+                            "subjectWeight": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 10,
+                              "description": "Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2)"
+                            },
+                            "signatures": {
+                              "minItems": 3,
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "parent",
+                                      "homeroom",
+                                      "principal"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "label": {
+                                    "nullable": true,
+                                    "description": "Judul di atas tanda tangan; null = bawaan",
+                                    "type": "string",
+                                    "maxLength": 60
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Urutan penanda tangan dari kiri ke kanan"
+                            }
+                          },
+                          "required": [
+                            "paperSize",
+                            "marginMm",
+                            "fontSizePt",
+                            "kop",
+                            "blocks",
+                            "subjectWeight",
+                            "signatures"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "columns",
                         "titles",
                         "showGroupHeadings",
-                        "signatures",
                         "place"
                       ],
                       "additionalProperties": false
+                    },
+                    "reportLayout": {
+                      "type": "object",
+                      "properties": {
+                        "paperSize": {
+                          "type": "string",
+                          "enum": [
+                            "A4",
+                            "F4",
+                            "Letter"
+                          ]
+                        },
+                        "marginMm": {
+                          "type": "integer",
+                          "minimum": 8,
+                          "maximum": 30
+                        },
+                        "fontSizePt": {
+                          "type": "number",
+                          "minimum": 7,
+                          "maximum": 12
+                        },
+                        "kop": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "showLogo": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "identity",
+                                "custom"
+                              ]
+                            },
+                            "preLines": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "show": {
+                              "type": "object",
+                              "properties": {
+                                "address": {
+                                  "type": "boolean"
+                                },
+                                "phone": {
+                                  "type": "boolean"
+                                },
+                                "fax": {
+                                  "type": "boolean"
+                                },
+                                "email": {
+                                  "type": "boolean"
+                                },
+                                "website": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "address",
+                                "phone",
+                                "fax",
+                                "email",
+                                "website"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "customLines": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 160
+                                  },
+                                  "bold": {
+                                    "type": "boolean"
+                                  },
+                                  "sizePt": {
+                                    "type": "number",
+                                    "minimum": 8,
+                                    "maximum": 20
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "bold",
+                                  "sizePt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "showLogo",
+                            "source",
+                            "preLines",
+                            "show",
+                            "customLines",
+                            "line"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "blocks": {
+                          "minItems": 12,
+                          "maxItems": 12,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "title",
+                                  "identity",
+                                  "grades",
+                                  "internship",
+                                  "ukk",
+                                  "extracurricular",
+                                  "cocurricular",
+                                  "attendance",
+                                  "homeroomNote",
+                                  "development",
+                                  "guardianResponse",
+                                  "signatures"
+                                ]
+                              },
+                              "visible": {
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "nullable": true,
+                                "description": "Judul bagian (blok judul: teks judul dokumen); null = bawaan",
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "visible",
+                              "title"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Semua blok, berurutan dari atas ke bawah"
+                        },
+                        "grades": {
+                          "type": "object",
+                          "properties": {
+                            "showGroupHeadings": {
+                              "type": "boolean"
+                            },
+                            "columns": {
+                              "minItems": 5,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "no",
+                                      "subject",
+                                      "grade",
+                                      "predicate",
+                                      "description"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "weight": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 10,
+                                    "description": "Lebar relatif kolom, 1-10"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "weight"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "showGroupHeadings",
+                            "columns"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "signatures": {
+                          "minItems": 3,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "parent",
+                                  "homeroom",
+                                  "principal"
+                                ]
+                              },
+                              "visible": {
+                                "type": "boolean"
+                              },
+                              "label": {
+                                "nullable": true,
+                                "description": "Judul di atas tanda tangan; null = bawaan",
+                                "type": "string",
+                                "maxLength": 60
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "visible",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Urutan penanda tangan dari kiri ke kanan"
+                        }
+                      },
+                      "required": [
+                        "paperSize",
+                        "marginMm",
+                        "fontSizePt",
+                        "kop",
+                        "blocks",
+                        "grades",
+                        "signatures"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Tata letak PDF rapor hasil belajar dari designer; bawaan bila belum diatur"
                     },
                     "narrativeLowTemplate": {
                       "nullable": true,
@@ -96731,6 +97197,7 @@
                     "narrativeMaxItems",
                     "narrativeHighTemplate",
                     "interimTemplate",
+                    "reportLayout",
                     "narrativeLowTemplate"
                   ],
                   "additionalProperties": false
@@ -96809,7 +97276,7 @@
         "tags": [
           "Report cards"
         ],
-        "description": "Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`.",
+        "description": "Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`. `reportLayout` (opsional, dihilangkan = tidak berubah, null = bawaan): tata letak PDF rapor dari designer (kertas, kop, urutan/judul blok, kolom tabel nilai, penanda tangan).",
         "requestBody": {
           "required": true,
           "content": {
@@ -96956,6 +97423,7 @@
                         "description": "Tampilkan judul kelompok mapel"
                       },
                       "signatures": {
+                        "description": "Bentuk lama, hanya dibaca bila `layout` belum ada; pakai `layout.signatures`",
                         "type": "object",
                         "properties": {
                           "homeroom": {
@@ -96979,14 +97447,466 @@
                         "description": "Tempat pada baris tanda tangan; kosong = kota pengaturan rapor",
                         "type": "string",
                         "maxLength": 80
+                      },
+                      "layout": {
+                        "description": "Tata letak dari designer; dihilangkan saat menyimpan = bawaan. Respons selalu mengisinya",
+                        "type": "object",
+                        "properties": {
+                          "paperSize": {
+                            "type": "string",
+                            "enum": [
+                              "A4",
+                              "F4",
+                              "Letter"
+                            ]
+                          },
+                          "marginMm": {
+                            "type": "integer",
+                            "minimum": 8,
+                            "maximum": 30
+                          },
+                          "fontSizePt": {
+                            "type": "number",
+                            "minimum": 7,
+                            "maximum": 12
+                          },
+                          "kop": {
+                            "type": "object",
+                            "properties": {
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "showLogo": {
+                                "type": "boolean"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "identity",
+                                  "custom"
+                                ]
+                              },
+                              "preLines": {
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 120
+                                }
+                              },
+                              "show": {
+                                "type": "object",
+                                "properties": {
+                                  "address": {
+                                    "type": "boolean"
+                                  },
+                                  "phone": {
+                                    "type": "boolean"
+                                  },
+                                  "fax": {
+                                    "type": "boolean"
+                                  },
+                                  "email": {
+                                    "type": "boolean"
+                                  },
+                                  "website": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "address",
+                                  "phone",
+                                  "fax",
+                                  "email",
+                                  "website"
+                                ]
+                              },
+                              "customLines": {
+                                "maxItems": 6,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                      "maxLength": 160
+                                    },
+                                    "bold": {
+                                      "type": "boolean"
+                                    },
+                                    "sizePt": {
+                                      "type": "number",
+                                      "minimum": 8,
+                                      "maximum": 20
+                                    }
+                                  },
+                                  "required": [
+                                    "text",
+                                    "bold",
+                                    "sizePt"
+                                  ]
+                                }
+                              },
+                              "line": {
+                                "type": "string",
+                                "enum": [
+                                  "double",
+                                  "single",
+                                  "none"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "enabled",
+                              "showLogo",
+                              "source",
+                              "preLines",
+                              "show",
+                              "customLines",
+                              "line"
+                            ]
+                          },
+                          "blocks": {
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "enum": [
+                                    "title",
+                                    "identity",
+                                    "grades",
+                                    "signatures"
+                                  ]
+                                },
+                                "visible": {
+                                  "type": "boolean"
+                                },
+                                "title": {
+                                  "nullable": true,
+                                  "description": "Judul bagian (blok judul: teks judul dokumen); null = bawaan",
+                                  "type": "string",
+                                  "maxLength": 120
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "visible",
+                                "title"
+                              ]
+                            },
+                            "description": "Semua blok, berurutan dari atas ke bawah"
+                          },
+                          "subjectWeight": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10,
+                            "description": "Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2)"
+                          },
+                          "signatures": {
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "enum": [
+                                    "parent",
+                                    "homeroom",
+                                    "principal"
+                                  ]
+                                },
+                                "visible": {
+                                  "type": "boolean"
+                                },
+                                "label": {
+                                  "nullable": true,
+                                  "description": "Judul di atas tanda tangan; null = bawaan",
+                                  "type": "string",
+                                  "maxLength": 60
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "visible",
+                                "label"
+                              ]
+                            },
+                            "description": "Urutan penanda tangan dari kiri ke kanan"
+                          }
+                        },
+                        "required": [
+                          "paperSize",
+                          "marginMm",
+                          "fontSizePt",
+                          "kop",
+                          "blocks",
+                          "subjectWeight",
+                          "signatures"
+                        ]
                       }
                     },
                     "required": [
                       "columns",
                       "titles",
                       "showGroupHeadings",
-                      "signatures",
                       "place"
+                    ]
+                  },
+                  "reportLayout": {
+                    "description": "Tata letak PDF rapor hasil belajar; dihilangkan = tidak berubah; null = kembali ke bawaan",
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "paperSize": {
+                        "type": "string",
+                        "enum": [
+                          "A4",
+                          "F4",
+                          "Letter"
+                        ]
+                      },
+                      "marginMm": {
+                        "type": "integer",
+                        "minimum": 8,
+                        "maximum": 30
+                      },
+                      "fontSizePt": {
+                        "type": "number",
+                        "minimum": 7,
+                        "maximum": 12
+                      },
+                      "kop": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "showLogo": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "identity",
+                              "custom"
+                            ]
+                          },
+                          "preLines": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          },
+                          "show": {
+                            "type": "object",
+                            "properties": {
+                              "address": {
+                                "type": "boolean"
+                              },
+                              "phone": {
+                                "type": "boolean"
+                              },
+                              "fax": {
+                                "type": "boolean"
+                              },
+                              "email": {
+                                "type": "boolean"
+                              },
+                              "website": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "address",
+                              "phone",
+                              "fax",
+                              "email",
+                              "website"
+                            ]
+                          },
+                          "customLines": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                  "maxLength": 160
+                                },
+                                "bold": {
+                                  "type": "boolean"
+                                },
+                                "sizePt": {
+                                  "type": "number",
+                                  "minimum": 8,
+                                  "maximum": 20
+                                }
+                              },
+                              "required": [
+                                "text",
+                                "bold",
+                                "sizePt"
+                              ]
+                            }
+                          },
+                          "line": {
+                            "type": "string",
+                            "enum": [
+                              "double",
+                              "single",
+                              "none"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "enabled",
+                          "showLogo",
+                          "source",
+                          "preLines",
+                          "show",
+                          "customLines",
+                          "line"
+                        ]
+                      },
+                      "blocks": {
+                        "minItems": 12,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "title",
+                                "identity",
+                                "grades",
+                                "internship",
+                                "ukk",
+                                "extracurricular",
+                                "cocurricular",
+                                "attendance",
+                                "homeroomNote",
+                                "development",
+                                "guardianResponse",
+                                "signatures"
+                              ]
+                            },
+                            "visible": {
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "nullable": true,
+                              "description": "Judul bagian (blok judul: teks judul dokumen); null = bawaan",
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "visible",
+                            "title"
+                          ]
+                        },
+                        "description": "Semua blok, berurutan dari atas ke bawah"
+                      },
+                      "grades": {
+                        "type": "object",
+                        "properties": {
+                          "showGroupHeadings": {
+                            "type": "boolean"
+                          },
+                          "columns": {
+                            "minItems": 5,
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "enum": [
+                                    "no",
+                                    "subject",
+                                    "grade",
+                                    "predicate",
+                                    "description"
+                                  ]
+                                },
+                                "visible": {
+                                  "type": "boolean"
+                                },
+                                "weight": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 10,
+                                  "description": "Lebar relatif kolom, 1-10"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "visible",
+                                "weight"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "showGroupHeadings",
+                          "columns"
+                        ]
+                      },
+                      "signatures": {
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "parent",
+                                "homeroom",
+                                "principal"
+                              ]
+                            },
+                            "visible": {
+                              "type": "boolean"
+                            },
+                            "label": {
+                              "nullable": true,
+                              "description": "Judul di atas tanda tangan; null = bawaan",
+                              "type": "string",
+                              "maxLength": 60
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "visible",
+                            "label"
+                          ]
+                        },
+                        "description": "Urutan penanda tangan dari kiri ke kanan"
+                      }
+                    },
+                    "required": [
+                      "paperSize",
+                      "marginMm",
+                      "fontSizePt",
+                      "kop",
+                      "blocks",
+                      "grades",
+                      "signatures"
                     ]
                   }
                 },
@@ -97160,6 +98080,7 @@
                           "description": "Tampilkan judul kelompok mapel"
                         },
                         "signatures": {
+                          "description": "Bentuk lama, hanya dibaca bila `layout` belum ada; pakai `layout.signatures`",
                           "type": "object",
                           "properties": {
                             "homeroom": {
@@ -97184,16 +98105,481 @@
                           "description": "Tempat pada baris tanda tangan; kosong = kota pengaturan rapor",
                           "type": "string",
                           "maxLength": 80
+                        },
+                        "layout": {
+                          "description": "Tata letak dari designer; dihilangkan saat menyimpan = bawaan. Respons selalu mengisinya",
+                          "type": "object",
+                          "properties": {
+                            "paperSize": {
+                              "type": "string",
+                              "enum": [
+                                "A4",
+                                "F4",
+                                "Letter"
+                              ]
+                            },
+                            "marginMm": {
+                              "type": "integer",
+                              "minimum": 8,
+                              "maximum": 30
+                            },
+                            "fontSizePt": {
+                              "type": "number",
+                              "minimum": 7,
+                              "maximum": 12
+                            },
+                            "kop": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "showLogo": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "identity",
+                                    "custom"
+                                  ]
+                                },
+                                "preLines": {
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  }
+                                },
+                                "show": {
+                                  "type": "object",
+                                  "properties": {
+                                    "address": {
+                                      "type": "boolean"
+                                    },
+                                    "phone": {
+                                      "type": "boolean"
+                                    },
+                                    "fax": {
+                                      "type": "boolean"
+                                    },
+                                    "email": {
+                                      "type": "boolean"
+                                    },
+                                    "website": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "address",
+                                    "phone",
+                                    "fax",
+                                    "email",
+                                    "website"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "customLines": {
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "maxLength": 160
+                                      },
+                                      "bold": {
+                                        "type": "boolean"
+                                      },
+                                      "sizePt": {
+                                        "type": "number",
+                                        "minimum": 8,
+                                        "maximum": 20
+                                      }
+                                    },
+                                    "required": [
+                                      "text",
+                                      "bold",
+                                      "sizePt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "line": {
+                                  "type": "string",
+                                  "enum": [
+                                    "double",
+                                    "single",
+                                    "none"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "showLogo",
+                                "source",
+                                "preLines",
+                                "show",
+                                "customLines",
+                                "line"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "blocks": {
+                              "minItems": 4,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "title",
+                                      "identity",
+                                      "grades",
+                                      "signatures"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "title": {
+                                    "nullable": true,
+                                    "description": "Judul bagian (blok judul: teks judul dokumen); null = bawaan",
+                                    "type": "string",
+                                    "maxLength": 120
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "title"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Semua blok, berurutan dari atas ke bawah"
+                            },
+                            "subjectWeight": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 10,
+                              "description": "Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2)"
+                            },
+                            "signatures": {
+                              "minItems": 3,
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "parent",
+                                      "homeroom",
+                                      "principal"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "label": {
+                                    "nullable": true,
+                                    "description": "Judul di atas tanda tangan; null = bawaan",
+                                    "type": "string",
+                                    "maxLength": 60
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Urutan penanda tangan dari kiri ke kanan"
+                            }
+                          },
+                          "required": [
+                            "paperSize",
+                            "marginMm",
+                            "fontSizePt",
+                            "kop",
+                            "blocks",
+                            "subjectWeight",
+                            "signatures"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "columns",
                         "titles",
                         "showGroupHeadings",
-                        "signatures",
                         "place"
                       ],
                       "additionalProperties": false
+                    },
+                    "reportLayout": {
+                      "type": "object",
+                      "properties": {
+                        "paperSize": {
+                          "type": "string",
+                          "enum": [
+                            "A4",
+                            "F4",
+                            "Letter"
+                          ]
+                        },
+                        "marginMm": {
+                          "type": "integer",
+                          "minimum": 8,
+                          "maximum": 30
+                        },
+                        "fontSizePt": {
+                          "type": "number",
+                          "minimum": 7,
+                          "maximum": 12
+                        },
+                        "kop": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "showLogo": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "identity",
+                                "custom"
+                              ]
+                            },
+                            "preLines": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "show": {
+                              "type": "object",
+                              "properties": {
+                                "address": {
+                                  "type": "boolean"
+                                },
+                                "phone": {
+                                  "type": "boolean"
+                                },
+                                "fax": {
+                                  "type": "boolean"
+                                },
+                                "email": {
+                                  "type": "boolean"
+                                },
+                                "website": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "address",
+                                "phone",
+                                "fax",
+                                "email",
+                                "website"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "customLines": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 160
+                                  },
+                                  "bold": {
+                                    "type": "boolean"
+                                  },
+                                  "sizePt": {
+                                    "type": "number",
+                                    "minimum": 8,
+                                    "maximum": 20
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "bold",
+                                  "sizePt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "showLogo",
+                            "source",
+                            "preLines",
+                            "show",
+                            "customLines",
+                            "line"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "blocks": {
+                          "minItems": 12,
+                          "maxItems": 12,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "title",
+                                  "identity",
+                                  "grades",
+                                  "internship",
+                                  "ukk",
+                                  "extracurricular",
+                                  "cocurricular",
+                                  "attendance",
+                                  "homeroomNote",
+                                  "development",
+                                  "guardianResponse",
+                                  "signatures"
+                                ]
+                              },
+                              "visible": {
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "nullable": true,
+                                "description": "Judul bagian (blok judul: teks judul dokumen); null = bawaan",
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "visible",
+                              "title"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Semua blok, berurutan dari atas ke bawah"
+                        },
+                        "grades": {
+                          "type": "object",
+                          "properties": {
+                            "showGroupHeadings": {
+                              "type": "boolean"
+                            },
+                            "columns": {
+                              "minItems": 5,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "no",
+                                      "subject",
+                                      "grade",
+                                      "predicate",
+                                      "description"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "weight": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 10,
+                                    "description": "Lebar relatif kolom, 1-10"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "weight"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "showGroupHeadings",
+                            "columns"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "signatures": {
+                          "minItems": 3,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "parent",
+                                  "homeroom",
+                                  "principal"
+                                ]
+                              },
+                              "visible": {
+                                "type": "boolean"
+                              },
+                              "label": {
+                                "nullable": true,
+                                "description": "Judul di atas tanda tangan; null = bawaan",
+                                "type": "string",
+                                "maxLength": 60
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "visible",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Urutan penanda tangan dari kiri ke kanan"
+                        }
+                      },
+                      "required": [
+                        "paperSize",
+                        "marginMm",
+                        "fontSizePt",
+                        "kop",
+                        "blocks",
+                        "grades",
+                        "signatures"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Tata letak PDF rapor hasil belajar dari designer; bawaan bila belum diatur"
                     },
                     "narrativeLowTemplate": {
                       "nullable": true,
@@ -97217,6 +98603,7 @@
                     "narrativeMaxItems",
                     "narrativeHighTemplate",
                     "interimTemplate",
+                    "reportLayout",
                     "narrativeLowTemplate"
                   ],
                   "additionalProperties": false
@@ -97879,25 +99266,213 @@
                     "showGroupHeadings": {
                       "type": "boolean"
                     },
-                    "signatures": {
+                    "layout": {
                       "type": "object",
                       "properties": {
-                        "homeroom": {
-                          "type": "boolean"
+                        "paperSize": {
+                          "type": "string",
+                          "enum": [
+                            "A4",
+                            "F4",
+                            "Letter"
+                          ]
                         },
-                        "principal": {
-                          "type": "boolean"
+                        "marginMm": {
+                          "type": "integer",
+                          "minimum": 8,
+                          "maximum": 30
                         },
-                        "parent": {
-                          "type": "boolean"
+                        "fontSizePt": {
+                          "type": "number",
+                          "minimum": 7,
+                          "maximum": 12
+                        },
+                        "kop": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "showLogo": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "identity",
+                                "custom"
+                              ]
+                            },
+                            "preLines": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "show": {
+                              "type": "object",
+                              "properties": {
+                                "address": {
+                                  "type": "boolean"
+                                },
+                                "phone": {
+                                  "type": "boolean"
+                                },
+                                "fax": {
+                                  "type": "boolean"
+                                },
+                                "email": {
+                                  "type": "boolean"
+                                },
+                                "website": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "address",
+                                "phone",
+                                "fax",
+                                "email",
+                                "website"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "customLines": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 160
+                                  },
+                                  "bold": {
+                                    "type": "boolean"
+                                  },
+                                  "sizePt": {
+                                    "type": "number",
+                                    "minimum": 8,
+                                    "maximum": 20
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "bold",
+                                  "sizePt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "showLogo",
+                            "source",
+                            "preLines",
+                            "show",
+                            "customLines",
+                            "line"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "blocks": {
+                          "minItems": 4,
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "title",
+                                  "identity",
+                                  "grades",
+                                  "signatures"
+                                ]
+                              },
+                              "visible": {
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "nullable": true,
+                                "description": "Judul bagian (blok judul: teks judul dokumen); null = bawaan",
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "visible",
+                              "title"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Semua blok, berurutan dari atas ke bawah"
+                        },
+                        "subjectWeight": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10,
+                          "description": "Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2)"
+                        },
+                        "signatures": {
+                          "minItems": 3,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "parent",
+                                  "homeroom",
+                                  "principal"
+                                ]
+                              },
+                              "visible": {
+                                "type": "boolean"
+                              },
+                              "label": {
+                                "nullable": true,
+                                "description": "Judul di atas tanda tangan; null = bawaan",
+                                "type": "string",
+                                "maxLength": 60
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "visible",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Urutan penanda tangan dari kiri ke kanan"
                         }
                       },
                       "required": [
-                        "homeroom",
-                        "principal",
-                        "parent"
+                        "paperSize",
+                        "marginMm",
+                        "fontSizePt",
+                        "kop",
+                        "blocks",
+                        "subjectWeight",
+                        "signatures"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Tata letak dari designer (kertas, kop, blok, penanda tangan)"
                     },
                     "place": {
                       "nullable": true,
@@ -98036,7 +99611,7 @@
                     "principal",
                     "titles",
                     "showGroupHeadings",
-                    "signatures",
+                    "layout",
                     "place",
                     "columns",
                     "groups",
@@ -186310,7 +187885,7 @@
         "tags": [
           "Portal"
         ],
-        "description": "Izin: `portal:read`; modul `parent_portal` dan `grades`. Snapshot beku saat rapor difinalisasi. 404 `not_found` bila belum final, tidak ada, atau anak bukan milik akun ini; 403 `module_disabled` bila modul `grades` tidak aktif. Bagian v2 hanya ada bila dipakai: `schemaVersion` (hanya bila 2), `reportMode`, `cocurricularNote`, `cocurricular`, `schoolNsm` (hanya bila NSM madrasah terisi), `expertise` dan `subjects[].group` (rapor SMK berkelompok, hanya bila dipakai), `developmentNote`, `subjects[].descriptionSource`. Mode deskriptif (Fase A) MEMPROYEKSIKAN dokumen tanpa `final`, `predicate`, `kkm`, `belowKkm` per mapel dan tanpa `rank`. `guardianResponses` hanya memuat tanggapan milik wali pemanggil (tautan wali); tautan murid dan wali lain tidak melihatnya.",
+        "description": "Izin: `portal:read`; modul `parent_portal` dan `grades`. Snapshot beku saat rapor difinalisasi. 404 `not_found` bila belum final, tidak ada, atau anak bukan milik akun ini; 403 `module_disabled` bila modul `grades` tidak aktif. Bagian v2 hanya ada bila dipakai: `schemaVersion` (hanya bila 2), `reportMode`, `cocurricularNote`, `cocurricular`, `schoolNsm` (hanya bila NSM madrasah terisi), `expertise` dan `subjects[].group` (rapor SMK berkelompok, hanya bila dipakai), `developmentNote`, `subjects[].descriptionSource`. Mode deskriptif (Fase A) MEMPROYEKSIKAN dokumen tanpa `final`, `predicate`, `kkm`, `belowKkm` per mapel dan tanpa `rank`. `guardianResponses` hanya memuat tanggapan milik wali pemanggil (tautan wali); tautan murid dan wali lain tidak melihatnya. `print` = tata letak PDF rapor sekolah dan identitas kop, agar PDF unduhan wali sama dengan cetakan sekolah.",
         "parameters": [
           {
             "schema": {
@@ -187049,6 +188624,389 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "print": {
+                      "type": "object",
+                      "properties": {
+                        "layout": {
+                          "type": "object",
+                          "properties": {
+                            "paperSize": {
+                              "type": "string",
+                              "enum": [
+                                "A4",
+                                "F4",
+                                "Letter"
+                              ]
+                            },
+                            "marginMm": {
+                              "type": "integer",
+                              "minimum": 8,
+                              "maximum": 30
+                            },
+                            "fontSizePt": {
+                              "type": "number",
+                              "minimum": 7,
+                              "maximum": 12
+                            },
+                            "kop": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "showLogo": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "identity",
+                                    "custom"
+                                  ]
+                                },
+                                "preLines": {
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  }
+                                },
+                                "show": {
+                                  "type": "object",
+                                  "properties": {
+                                    "address": {
+                                      "type": "boolean"
+                                    },
+                                    "phone": {
+                                      "type": "boolean"
+                                    },
+                                    "fax": {
+                                      "type": "boolean"
+                                    },
+                                    "email": {
+                                      "type": "boolean"
+                                    },
+                                    "website": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "address",
+                                    "phone",
+                                    "fax",
+                                    "email",
+                                    "website"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "customLines": {
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "maxLength": 160
+                                      },
+                                      "bold": {
+                                        "type": "boolean"
+                                      },
+                                      "sizePt": {
+                                        "type": "number",
+                                        "minimum": 8,
+                                        "maximum": 20
+                                      }
+                                    },
+                                    "required": [
+                                      "text",
+                                      "bold",
+                                      "sizePt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "line": {
+                                  "type": "string",
+                                  "enum": [
+                                    "double",
+                                    "single",
+                                    "none"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "showLogo",
+                                "source",
+                                "preLines",
+                                "show",
+                                "customLines",
+                                "line"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "blocks": {
+                              "minItems": 12,
+                              "maxItems": 12,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "title",
+                                      "identity",
+                                      "grades",
+                                      "internship",
+                                      "ukk",
+                                      "extracurricular",
+                                      "cocurricular",
+                                      "attendance",
+                                      "homeroomNote",
+                                      "development",
+                                      "guardianResponse",
+                                      "signatures"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "title": {
+                                    "nullable": true,
+                                    "description": "Judul bagian (blok judul: teks judul dokumen); null = bawaan",
+                                    "type": "string",
+                                    "maxLength": 120
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "title"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Semua blok, berurutan dari atas ke bawah"
+                            },
+                            "grades": {
+                              "type": "object",
+                              "properties": {
+                                "showGroupHeadings": {
+                                  "type": "boolean"
+                                },
+                                "columns": {
+                                  "minItems": 5,
+                                  "maxItems": 5,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "enum": [
+                                          "no",
+                                          "subject",
+                                          "grade",
+                                          "predicate",
+                                          "description"
+                                        ]
+                                      },
+                                      "visible": {
+                                        "type": "boolean"
+                                      },
+                                      "weight": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 10,
+                                        "description": "Lebar relatif kolom, 1-10"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "visible",
+                                      "weight"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "showGroupHeadings",
+                                "columns"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "signatures": {
+                              "minItems": 3,
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "parent",
+                                      "homeroom",
+                                      "principal"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "label": {
+                                    "nullable": true,
+                                    "description": "Judul di atas tanda tangan; null = bawaan",
+                                    "type": "string",
+                                    "maxLength": 60
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Urutan penanda tangan dari kiri ke kanan"
+                            }
+                          },
+                          "required": [
+                            "paperSize",
+                            "marginMm",
+                            "fontSizePt",
+                            "kop",
+                            "blocks",
+                            "grades",
+                            "signatures"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "identity": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "description": "Nama unit di sistem (`school.name`)"
+                            },
+                            "npsn": {
+                              "nullable": true,
+                              "description": "NPSN 8 angka; null pada sekolah lama yang belum mengisinya",
+                              "type": "string"
+                            },
+                            "educationProfile": {
+                              "nullable": true,
+                              "description": "Jenjang unit; hanya staf platform yang dapat mengubahnya",
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "description": "Kunci profil: sd, mi, smp, mts, sma, ma, smk, mak"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "teacherModel": {
+                                  "type": "string",
+                                  "enum": [
+                                    "subject",
+                                    "class"
+                                  ],
+                                  "description": "`subject` = guru mapel; `class` = guru kelas (SD/MI) yang mengampu banyak mapel"
+                                },
+                                "vocational": {
+                                  "type": "boolean",
+                                  "description": "Jenjang kejuruan: PKL dan UKK tersedia"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "name",
+                                "teacherModel",
+                                "vocational"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "officialName": {
+                              "nullable": true,
+                              "description": "Nama pada kop; kosong = pakai `name`",
+                              "type": "string"
+                            },
+                            "logoUrl": {
+                              "nullable": true,
+                              "description": "Jalur gambar logo (publik, tidak bisa ditebak), null bila belum ada",
+                              "type": "string"
+                            },
+                            "street": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "village": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "district": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "city": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "province": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "postalCode": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "phone": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "fax": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "email": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "website": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "npsn",
+                            "educationProfile",
+                            "officialName",
+                            "logoUrl",
+                            "street",
+                            "village",
+                            "district",
+                            "city",
+                            "province",
+                            "postalCode",
+                            "phone",
+                            "fax",
+                            "email",
+                            "website"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "layout",
+                        "identity"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Tata letak PDF rapor sekolah dan identitas untuk kop (terkini, bukan snapshot)"
                     }
                   },
                   "required": [
@@ -187062,7 +189020,8 @@
                     "homeroomNote",
                     "homeroomTeacher",
                     "principal",
-                    "generatedAt"
+                    "generatedAt",
+                    "print"
                   ],
                   "additionalProperties": false
                 }

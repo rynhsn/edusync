@@ -40963,14 +40963,115 @@ export interface paths {
                                 titles: (string)[];
                                 /** @description Tampilkan judul kelompok mapel */
                                 showGroupHeadings: boolean;
-                                signatures: {
+                                /** @description Bentuk lama, hanya dibaca bila `layout` belum ada; pakai `layout.signatures` */
+                                signatures?: {
                                     homeroom: boolean;
                                     principal: boolean;
                                     parent: boolean;
                                 };
                                 /** @description Tempat pada baris tanda tangan; kosong = kota pengaturan rapor */
                                 place: string | null;
+                                /** @description Tata letak dari designer; dihilangkan saat menyimpan = bawaan. Respons selalu mengisinya */
+                                layout?: {
+                                    /** @enum {string} */
+                                    paperSize: "A4" | "F4" | "Letter";
+                                    marginMm: number;
+                                    fontSizePt: number;
+                                    kop: {
+                                        enabled: boolean;
+                                        showLogo: boolean;
+                                        /** @enum {string} */
+                                        source: "identity" | "custom";
+                                        preLines: string[];
+                                        show: {
+                                            address: boolean;
+                                            phone: boolean;
+                                            fax: boolean;
+                                            email: boolean;
+                                            website: boolean;
+                                        };
+                                        customLines: {
+                                            text: string;
+                                            bold: boolean;
+                                            sizePt: number;
+                                        }[];
+                                        /** @enum {string} */
+                                        line: "double" | "single" | "none";
+                                    };
+                                    /** @description Semua blok, berurutan dari atas ke bawah */
+                                    blocks: {
+                                        /** @enum {string} */
+                                        key: "title" | "identity" | "grades" | "signatures";
+                                        visible: boolean;
+                                        /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
+                                        title: string | null;
+                                    }[];
+                                    /** @description Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2) */
+                                    subjectWeight: number;
+                                    /** @description Urutan penanda tangan dari kiri ke kanan */
+                                    signatures: {
+                                        /** @enum {string} */
+                                        key: "parent" | "homeroom" | "principal";
+                                        visible: boolean;
+                                        /** @description Judul di atas tanda tangan; null = bawaan */
+                                        label: string | null;
+                                    }[];
+                                };
                             } | null;
+                            /** @description Tata letak PDF rapor hasil belajar dari designer; bawaan bila belum diatur */
+                            reportLayout: {
+                                /** @enum {string} */
+                                paperSize: "A4" | "F4" | "Letter";
+                                marginMm: number;
+                                fontSizePt: number;
+                                kop: {
+                                    enabled: boolean;
+                                    showLogo: boolean;
+                                    /** @enum {string} */
+                                    source: "identity" | "custom";
+                                    preLines: string[];
+                                    show: {
+                                        address: boolean;
+                                        phone: boolean;
+                                        fax: boolean;
+                                        email: boolean;
+                                        website: boolean;
+                                    };
+                                    customLines: {
+                                        text: string;
+                                        bold: boolean;
+                                        sizePt: number;
+                                    }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                };
+                                /** @description Semua blok, berurutan dari atas ke bawah */
+                                blocks: {
+                                    /** @enum {string} */
+                                    key: "title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures";
+                                    visible: boolean;
+                                    /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
+                                    title: string | null;
+                                }[];
+                                grades: {
+                                    showGroupHeadings: boolean;
+                                    columns: {
+                                        /** @enum {string} */
+                                        key: "no" | "subject" | "grade" | "predicate" | "description";
+                                        visible: boolean;
+                                        /** @description Lebar relatif kolom, 1-10 */
+                                        weight: number;
+                                    }[];
+                                };
+                                /** @description Urutan penanda tangan dari kiri ke kanan */
+                                signatures: {
+                                    /** @enum {string} */
+                                    key: "parent" | "homeroom" | "principal";
+                                    visible: boolean;
+                                    /** @description Judul di atas tanda tangan; null = bawaan */
+                                    label: string | null;
+                                }[];
+                            };
                             /** @description Templat kalimat sisi rendah memuat {tp}; null = templat bawaan ("Perlu bimbingan dalam {tp}.") */
                             narrativeLowTemplate: string | null;
                         };
@@ -41008,7 +41109,7 @@ export interface paths {
         };
         /**
          * Ubah pengaturan rapor
-         * @description Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`.
+         * @description Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`. `reportLayout` (opsional, dihilangkan = tidak berubah, null = bawaan): tata letak PDF rapor dari designer (kertas, kop, urutan/judul blok, kolom tabel nilai, penanda tangan).
          */
         put: {
             parameters: {
@@ -41062,13 +41163,114 @@ export interface paths {
                             titles: (string)[];
                             /** @description Tampilkan judul kelompok mapel */
                             showGroupHeadings: boolean;
-                            signatures: {
+                            /** @description Bentuk lama, hanya dibaca bila `layout` belum ada; pakai `layout.signatures` */
+                            signatures?: {
                                 homeroom: boolean;
                                 principal: boolean;
                                 parent: boolean;
                             };
                             /** @description Tempat pada baris tanda tangan; kosong = kota pengaturan rapor */
                             place: string | null;
+                            /** @description Tata letak dari designer; dihilangkan saat menyimpan = bawaan. Respons selalu mengisinya */
+                            layout?: {
+                                /** @enum {string} */
+                                paperSize: "A4" | "F4" | "Letter";
+                                marginMm: number;
+                                fontSizePt: number;
+                                kop: {
+                                    enabled: boolean;
+                                    showLogo: boolean;
+                                    /** @enum {string} */
+                                    source: "identity" | "custom";
+                                    preLines: string[];
+                                    show: {
+                                        address: boolean;
+                                        phone: boolean;
+                                        fax: boolean;
+                                        email: boolean;
+                                        website: boolean;
+                                    };
+                                    customLines: {
+                                        text: string;
+                                        bold: boolean;
+                                        sizePt: number;
+                                    }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                };
+                                /** @description Semua blok, berurutan dari atas ke bawah */
+                                blocks: {
+                                    /** @enum {string} */
+                                    key: "title" | "identity" | "grades" | "signatures";
+                                    visible: boolean;
+                                    /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
+                                    title: string | null;
+                                }[];
+                                /** @description Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2) */
+                                subjectWeight: number;
+                                /** @description Urutan penanda tangan dari kiri ke kanan */
+                                signatures: {
+                                    /** @enum {string} */
+                                    key: "parent" | "homeroom" | "principal";
+                                    visible: boolean;
+                                    /** @description Judul di atas tanda tangan; null = bawaan */
+                                    label: string | null;
+                                }[];
+                            };
+                        } | null;
+                        /** @description Tata letak PDF rapor hasil belajar; dihilangkan = tidak berubah; null = kembali ke bawaan */
+                        reportLayout?: {
+                            /** @enum {string} */
+                            paperSize: "A4" | "F4" | "Letter";
+                            marginMm: number;
+                            fontSizePt: number;
+                            kop: {
+                                enabled: boolean;
+                                showLogo: boolean;
+                                /** @enum {string} */
+                                source: "identity" | "custom";
+                                preLines: string[];
+                                show: {
+                                    address: boolean;
+                                    phone: boolean;
+                                    fax: boolean;
+                                    email: boolean;
+                                    website: boolean;
+                                };
+                                customLines: {
+                                    text: string;
+                                    bold: boolean;
+                                    sizePt: number;
+                                }[];
+                                /** @enum {string} */
+                                line: "double" | "single" | "none";
+                            };
+                            /** @description Semua blok, berurutan dari atas ke bawah */
+                            blocks: {
+                                /** @enum {string} */
+                                key: "title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures";
+                                visible: boolean;
+                                /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
+                                title: string | null;
+                            }[];
+                            grades: {
+                                showGroupHeadings: boolean;
+                                columns: {
+                                    /** @enum {string} */
+                                    key: "no" | "subject" | "grade" | "predicate" | "description";
+                                    visible: boolean;
+                                    /** @description Lebar relatif kolom, 1-10 */
+                                    weight: number;
+                                }[];
+                            };
+                            /** @description Urutan penanda tangan dari kiri ke kanan */
+                            signatures: {
+                                /** @enum {string} */
+                                key: "parent" | "homeroom" | "principal";
+                                visible: boolean;
+                                /** @description Judul di atas tanda tangan; null = bawaan */
+                                label: string | null;
+                            }[];
                         } | null;
                     };
                 };
@@ -41123,14 +41325,115 @@ export interface paths {
                                 titles: (string)[];
                                 /** @description Tampilkan judul kelompok mapel */
                                 showGroupHeadings: boolean;
-                                signatures: {
+                                /** @description Bentuk lama, hanya dibaca bila `layout` belum ada; pakai `layout.signatures` */
+                                signatures?: {
                                     homeroom: boolean;
                                     principal: boolean;
                                     parent: boolean;
                                 };
                                 /** @description Tempat pada baris tanda tangan; kosong = kota pengaturan rapor */
                                 place: string | null;
+                                /** @description Tata letak dari designer; dihilangkan saat menyimpan = bawaan. Respons selalu mengisinya */
+                                layout?: {
+                                    /** @enum {string} */
+                                    paperSize: "A4" | "F4" | "Letter";
+                                    marginMm: number;
+                                    fontSizePt: number;
+                                    kop: {
+                                        enabled: boolean;
+                                        showLogo: boolean;
+                                        /** @enum {string} */
+                                        source: "identity" | "custom";
+                                        preLines: string[];
+                                        show: {
+                                            address: boolean;
+                                            phone: boolean;
+                                            fax: boolean;
+                                            email: boolean;
+                                            website: boolean;
+                                        };
+                                        customLines: {
+                                            text: string;
+                                            bold: boolean;
+                                            sizePt: number;
+                                        }[];
+                                        /** @enum {string} */
+                                        line: "double" | "single" | "none";
+                                    };
+                                    /** @description Semua blok, berurutan dari atas ke bawah */
+                                    blocks: {
+                                        /** @enum {string} */
+                                        key: "title" | "identity" | "grades" | "signatures";
+                                        visible: boolean;
+                                        /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
+                                        title: string | null;
+                                    }[];
+                                    /** @description Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2) */
+                                    subjectWeight: number;
+                                    /** @description Urutan penanda tangan dari kiri ke kanan */
+                                    signatures: {
+                                        /** @enum {string} */
+                                        key: "parent" | "homeroom" | "principal";
+                                        visible: boolean;
+                                        /** @description Judul di atas tanda tangan; null = bawaan */
+                                        label: string | null;
+                                    }[];
+                                };
                             } | null;
+                            /** @description Tata letak PDF rapor hasil belajar dari designer; bawaan bila belum diatur */
+                            reportLayout: {
+                                /** @enum {string} */
+                                paperSize: "A4" | "F4" | "Letter";
+                                marginMm: number;
+                                fontSizePt: number;
+                                kop: {
+                                    enabled: boolean;
+                                    showLogo: boolean;
+                                    /** @enum {string} */
+                                    source: "identity" | "custom";
+                                    preLines: string[];
+                                    show: {
+                                        address: boolean;
+                                        phone: boolean;
+                                        fax: boolean;
+                                        email: boolean;
+                                        website: boolean;
+                                    };
+                                    customLines: {
+                                        text: string;
+                                        bold: boolean;
+                                        sizePt: number;
+                                    }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                };
+                                /** @description Semua blok, berurutan dari atas ke bawah */
+                                blocks: {
+                                    /** @enum {string} */
+                                    key: "title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures";
+                                    visible: boolean;
+                                    /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
+                                    title: string | null;
+                                }[];
+                                grades: {
+                                    showGroupHeadings: boolean;
+                                    columns: {
+                                        /** @enum {string} */
+                                        key: "no" | "subject" | "grade" | "predicate" | "description";
+                                        visible: boolean;
+                                        /** @description Lebar relatif kolom, 1-10 */
+                                        weight: number;
+                                    }[];
+                                };
+                                /** @description Urutan penanda tangan dari kiri ke kanan */
+                                signatures: {
+                                    /** @enum {string} */
+                                    key: "parent" | "homeroom" | "principal";
+                                    visible: boolean;
+                                    /** @description Judul di atas tanda tangan; null = bawaan */
+                                    label: string | null;
+                                }[];
+                            };
                             /** @description Templat kalimat sisi rendah memuat {tp}; null = templat bawaan ("Perlu bimbingan dalam {tp}.") */
                             narrativeLowTemplate: string | null;
                         };
@@ -41445,10 +41748,51 @@ export interface paths {
                             } | null;
                             titles: string[];
                             showGroupHeadings: boolean;
-                            signatures: {
-                                homeroom: boolean;
-                                principal: boolean;
-                                parent: boolean;
+                            /** @description Tata letak dari designer (kertas, kop, blok, penanda tangan) */
+                            layout: {
+                                /** @enum {string} */
+                                paperSize: "A4" | "F4" | "Letter";
+                                marginMm: number;
+                                fontSizePt: number;
+                                kop: {
+                                    enabled: boolean;
+                                    showLogo: boolean;
+                                    /** @enum {string} */
+                                    source: "identity" | "custom";
+                                    preLines: string[];
+                                    show: {
+                                        address: boolean;
+                                        phone: boolean;
+                                        fax: boolean;
+                                        email: boolean;
+                                        website: boolean;
+                                    };
+                                    customLines: {
+                                        text: string;
+                                        bold: boolean;
+                                        sizePt: number;
+                                    }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                };
+                                /** @description Semua blok, berurutan dari atas ke bawah */
+                                blocks: {
+                                    /** @enum {string} */
+                                    key: "title" | "identity" | "grades" | "signatures";
+                                    visible: boolean;
+                                    /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
+                                    title: string | null;
+                                }[];
+                                /** @description Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2) */
+                                subjectWeight: number;
+                                /** @description Urutan penanda tangan dari kiri ke kanan */
+                                signatures: {
+                                    /** @enum {string} */
+                                    key: "parent" | "homeroom" | "principal";
+                                    visible: boolean;
+                                    /** @description Judul di atas tanda tangan; null = bawaan */
+                                    label: string | null;
+                                }[];
                             };
                             place: string | null;
                             columns: {
@@ -80743,7 +81087,7 @@ export interface paths {
         };
         /**
          * Dokumen rapor final satu semester
-         * @description Izin: `portal:read`; modul `parent_portal` dan `grades`. Snapshot beku saat rapor difinalisasi. 404 `not_found` bila belum final, tidak ada, atau anak bukan milik akun ini; 403 `module_disabled` bila modul `grades` tidak aktif. Bagian v2 hanya ada bila dipakai: `schemaVersion` (hanya bila 2), `reportMode`, `cocurricularNote`, `cocurricular`, `schoolNsm` (hanya bila NSM madrasah terisi), `expertise` dan `subjects[].group` (rapor SMK berkelompok, hanya bila dipakai), `developmentNote`, `subjects[].descriptionSource`. Mode deskriptif (Fase A) MEMPROYEKSIKAN dokumen tanpa `final`, `predicate`, `kkm`, `belowKkm` per mapel dan tanpa `rank`. `guardianResponses` hanya memuat tanggapan milik wali pemanggil (tautan wali); tautan murid dan wali lain tidak melihatnya.
+         * @description Izin: `portal:read`; modul `parent_portal` dan `grades`. Snapshot beku saat rapor difinalisasi. 404 `not_found` bila belum final, tidak ada, atau anak bukan milik akun ini; 403 `module_disabled` bila modul `grades` tidak aktif. Bagian v2 hanya ada bila dipakai: `schemaVersion` (hanya bila 2), `reportMode`, `cocurricularNote`, `cocurricular`, `schoolNsm` (hanya bila NSM madrasah terisi), `expertise` dan `subjects[].group` (rapor SMK berkelompok, hanya bila dipakai), `developmentNote`, `subjects[].descriptionSource`. Mode deskriptif (Fase A) MEMPROYEKSIKAN dokumen tanpa `final`, `predicate`, `kkm`, `belowKkm` per mapel dan tanpa `rank`. `guardianResponses` hanya memuat tanggapan milik wali pemanggil (tautan wali); tautan murid dan wali lain tidak melihatnya. `print` = tata letak PDF rapor sekolah dan identitas kop, agar PDF unduhan wali sama dengan cetakan sekolah.
          */
         get: {
             parameters: {
@@ -80939,6 +81283,95 @@ export interface paths {
                                 outdated: boolean;
                                 updatedAt: string;
                             }[];
+                            /** @description Tata letak PDF rapor sekolah dan identitas untuk kop (terkini, bukan snapshot) */
+                            print: {
+                                layout: {
+                                    /** @enum {string} */
+                                    paperSize: "A4" | "F4" | "Letter";
+                                    marginMm: number;
+                                    fontSizePt: number;
+                                    kop: {
+                                        enabled: boolean;
+                                        showLogo: boolean;
+                                        /** @enum {string} */
+                                        source: "identity" | "custom";
+                                        preLines: string[];
+                                        show: {
+                                            address: boolean;
+                                            phone: boolean;
+                                            fax: boolean;
+                                            email: boolean;
+                                            website: boolean;
+                                        };
+                                        customLines: {
+                                            text: string;
+                                            bold: boolean;
+                                            sizePt: number;
+                                        }[];
+                                        /** @enum {string} */
+                                        line: "double" | "single" | "none";
+                                    };
+                                    /** @description Semua blok, berurutan dari atas ke bawah */
+                                    blocks: {
+                                        /** @enum {string} */
+                                        key: "title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures";
+                                        visible: boolean;
+                                        /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
+                                        title: string | null;
+                                    }[];
+                                    grades: {
+                                        showGroupHeadings: boolean;
+                                        columns: {
+                                            /** @enum {string} */
+                                            key: "no" | "subject" | "grade" | "predicate" | "description";
+                                            visible: boolean;
+                                            /** @description Lebar relatif kolom, 1-10 */
+                                            weight: number;
+                                        }[];
+                                    };
+                                    /** @description Urutan penanda tangan dari kiri ke kanan */
+                                    signatures: {
+                                        /** @enum {string} */
+                                        key: "parent" | "homeroom" | "principal";
+                                        visible: boolean;
+                                        /** @description Judul di atas tanda tangan; null = bawaan */
+                                        label: string | null;
+                                    }[];
+                                };
+                                identity: {
+                                    /** @description Nama unit di sistem (`school.name`) */
+                                    name: string;
+                                    /** @description NPSN 8 angka; null pada sekolah lama yang belum mengisinya */
+                                    npsn: string | null;
+                                    /** @description Jenjang unit; hanya staf platform yang dapat mengubahnya */
+                                    educationProfile: {
+                                        /** @description Kunci profil: sd, mi, smp, mts, sma, ma, smk, mak */
+                                        key: string;
+                                        name: string;
+                                        /**
+                                         * @description `subject` = guru mapel; `class` = guru kelas (SD/MI) yang mengampu banyak mapel
+                                         * @enum {string}
+                                         */
+                                        teacherModel: "subject" | "class";
+                                        /** @description Jenjang kejuruan: PKL dan UKK tersedia */
+                                        vocational: boolean;
+                                    } | null;
+                                    /** @description Nama pada kop; kosong = pakai `name` */
+                                    officialName: string | null;
+                                    /** @description Jalur gambar logo (publik, tidak bisa ditebak), null bila belum ada */
+                                    logoUrl: string | null;
+                                    street: string | null;
+                                    village: string | null;
+                                    district: string | null;
+                                    city: string | null;
+                                    province: string | null;
+                                    postalCode: string | null;
+                                    phone: string | null;
+                                    fax: string | null;
+                                    email: string | null;
+                                    website: string | null;
+                                };
+                            };
                         };
                     };
                 };

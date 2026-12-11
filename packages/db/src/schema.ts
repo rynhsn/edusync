@@ -2512,6 +2512,7 @@ export const reportSetting = pgTable('report_setting', {
   narrativeLowTemplate: text('narrative_low_template'),
   /** Templat rapor sementara (ATS): kolom, judul, penanda tangan; bentuk divalidasi zod di API. NULL = belum diatur. */
   interimTemplate: jsonb('interim_template'),
+  reportLayout: jsonb('report_layout'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

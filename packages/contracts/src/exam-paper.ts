@@ -113,7 +113,8 @@ export function resolveExamPaper(stored: unknown): ExamPaperConfig {
   return parsed.success ? parsed.data : DEFAULT_EXAM_PAPER;
 }
 
-function mergeDeep<T>(base: T, over: unknown): T {
+/** Gabung dalam: objek digabung per kunci (kunci asing dibuang), nilai lain (termasuk larik) diganti utuh. */
+export function mergeDeep<T>(base: T, over: unknown): T {
   if (over === undefined || over === null) return base;
   if (Array.isArray(base) || typeof base !== 'object' || base === null) return over as T;
   if (typeof over !== 'object' || Array.isArray(over)) return base;

@@ -1,12 +1,14 @@
 import {
   DEFAULT_NARRATIVE_HIGH_TEMPLATE,
   DEFAULT_NARRATIVE_LOW_TEMPLATE,
+  interimLayoutSchema,
   isValidNarrativeTemplate,
   NARRATIVE_MAX_ITEMS_LIMIT,
   NARRATIVE_TEMPLATE_MAX_LENGTH,
   type ReportDocumentV2,
   reportDocumentResponseSchema,
   reportDocumentSchemaVersion,
+  reportLayoutSchema,
 } from '@edusync/contracts';
 import {
   and,
@@ -112,6 +114,9 @@ const settingsSchema = z.object({
   interimTemplate: interimTemplateSchema
     .nullable()
     .describe('Templat rapor sementara; null = belum diatur, tombol cetak meminta templat diatur dulu'),
+  reportLayout: reportLayoutSchema.describe(
+    'Tata letak PDF rapor hasil belajar dari designer; bawaan bila belum diatur',
+  ),
   narrativeLowTemplate: z
     .string()
     .nullable()
@@ -179,6 +184,10 @@ const settingsBody = z.object({
     .describe(
       'Dihilangkan = tidak berubah; null = hapus templat; komponen kolom harus milik sekolah (400 `invalid_reference`)',
     ),
+  reportLayout: reportLayoutSchema
+    .nullable()
+    .optional()
+    .describe('Tata letak PDF rapor hasil belajar; dihilangkan = tidak berubah; null = kembali ke bawaan'),
 });
 
 const sectionText = z
@@ -251,7 +260,9 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           '`narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa ' +
           '`{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari ' +
           'snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor ' +
-          'sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`.',
+          'sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`. `reportLayout` (opsional, ' +
+          'dihilangkan = tidak berubah, null = bawaan): tata letak PDF rapor dari designer (kertas, kop, urutan/judul blok, kolom ' +
+          'tabel nilai, penanda tangan).',
         headers: schoolHeader,
         body: settingsBody,
         response: { 200: settingsSchema, 400: errorSchema, ...guarded },
@@ -275,6 +286,7 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           narrativeHighTemplate,
           narrativeLowTemplate,
           interimTemplate,
+          reportLayout,
           ...core
         } = request.body;
         const optional = {
@@ -285,6 +297,7 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           ...(narrativeHighTemplate !== undefined ? { narrativeHighTemplate } : {}),
           ...(narrativeLowTemplate !== undefined ? { narrativeLowTemplate } : {}),
           ...(interimTemplate !== undefined ? { interimTemplate } : {}),
+          ...(reportLayout !== undefined ? { reportLayout } : {}),
         };
         await tx
           .insert(reportSetting)
@@ -497,7 +510,9 @@ export async function reportCardRoutes(instance: FastifyInstance) {
             principal: z.object({ name: z.string(), nip: z.string().nullable() }).nullable(),
             titles: z.array(z.string()),
             showGroupHeadings: z.boolean(),
-            signatures: z.object({ homeroom: z.boolean(), principal: z.boolean(), parent: z.boolean() }),
+            layout: interimLayoutSchema.describe(
+              'Tata letak dari designer (kertas, kop, blok, penanda tangan)',
+            ),
             place: z.string().nullable(),
             columns: z.array(z.object({ componentId: z.uuid(), heading: z.string() })),
             groups: z.array(

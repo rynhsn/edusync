@@ -1,3 +1,5 @@
+import type { ReportLayout } from '@edusync/contracts';
+import type { IdentityLike } from '@/app/(app)/report-cards/pdf/print';
 import { ApiError } from './api';
 import type { CocurricularProgramLike } from './report-v2';
 
@@ -335,6 +337,8 @@ export interface PortalReportDocument {
   }[];
   developmentNote?: string | null;
   guardianResponses?: PortalGuardianResponse[];
+  /** Tata letak PDF rapor sekolah dan identitas kop (terkini). */
+  print: { layout: ReportLayout; identity: IdentityLike };
 }
 
 /** Status jendela tanggapan wali atas rapor final seorang anak, beserta tanggapan milik sendiri. */

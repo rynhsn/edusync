@@ -2,6 +2,7 @@ import {
   averageOfFinals,
   DEFAULT_NARRATIVE_MAX_ITEMS,
   DEFAULT_PREDICATE_DESCRIPTIONS,
+  DEFAULT_REPORT_LAYOUT,
   descriptionOf,
   type ObjectiveNarrative,
   pklPredicate,
@@ -11,9 +12,12 @@ import {
   type ReportDocumentV2,
   type ReportExpertise,
   type ReportInternship,
+  type ReportLayout,
   type ReportSubjectGroup,
   type ReportUkk,
   rankPositions,
+  resolveInterimLayout,
+  resolveReportLayout,
 } from '@edusync/contracts';
 import {
   academicYear,
@@ -99,8 +103,10 @@ export interface ReportSettings {
   /** Templat kalimat narasi memuat `{tp}`; null = templat bawaan di kontrak. */
   narrativeHighTemplate: string | null;
   narrativeLowTemplate: string | null;
-  /** Templat rapor sementara (ATS); null = belum diatur. */
+  /** Templat rapor sementara; null = belum diatur. `layout` selalu terisi (bawaan bila belum disimpan). */
   interimTemplate: InterimTemplate | null;
+  /** Tata letak PDF rapor hasil belajar (bawaan bila belum disimpan). */
+  reportLayout: ReportLayout;
 }
 
 export const DEFAULT_REPORT_SETTINGS: ReportSettings = {
@@ -117,7 +123,11 @@ export const DEFAULT_REPORT_SETTINGS: ReportSettings = {
   narrativeHighTemplate: null,
   narrativeLowTemplate: null,
   interimTemplate: null,
+  reportLayout: DEFAULT_REPORT_LAYOUT,
 };
+
+const withInterimLayout = (t: InterimTemplate | null): InterimTemplate | null =>
+  t && { ...t, layout: resolveInterimLayout(t.layout, t.layout ? undefined : t.signatures) };
 
 export async function loadReportSettings(tx: Tx): Promise<ReportSettings> {
   const [s] = await tx.select().from(reportSetting);
@@ -138,7 +148,8 @@ export async function loadReportSettings(tx: Tx): Promise<ReportSettings> {
     narrativeMaxItems: s.narrativeMaxItems,
     narrativeHighTemplate: s.narrativeHighTemplate,
     narrativeLowTemplate: s.narrativeLowTemplate,
-    interimTemplate: interimTemplateSchema.safeParse(s.interimTemplate).data ?? null,
+    interimTemplate: withInterimLayout(interimTemplateSchema.safeParse(s.interimTemplate).data ?? null),
+    reportLayout: resolveReportLayout(s.reportLayout),
   };
 }
 

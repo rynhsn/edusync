@@ -1,3 +1,4 @@
+import { resolveInterimLayout } from '@edusync/contracts';
 import {
   and,
   assessment,
@@ -167,7 +168,7 @@ export async function buildInterim(tx: Tx, c: ClassContext, tpl: InterimTemplate
   return {
     titles: tpl.titles.map((t) => fillTitle(t, c.yearName, c.sem.name)),
     showGroupHeadings: tpl.showGroupHeadings,
-    signatures: tpl.signatures,
+    layout: resolveInterimLayout(tpl.layout, tpl.layout ? undefined : tpl.signatures),
     place: tpl.place || c.reportSettings.city,
     principal: c.reportSettings.principalName
       ? { name: c.reportSettings.principalName, nip: c.reportSettings.principalNip }

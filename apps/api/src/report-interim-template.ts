@@ -1,3 +1,4 @@
+import { interimLayoutSchema } from '@edusync/contracts';
 import { z } from 'zod';
 
 export const INTERIM_MAX_COLUMNS = 6;
@@ -24,8 +25,14 @@ export const interimTemplateSchema = z.object({
     .tuple([z.string().trim().max(120), z.string().trim().max(120), z.string().trim().max(120)])
     .describe('Tiga baris judul; mendukung {tahun} dan {semester}'),
   showGroupHeadings: z.boolean().describe('Tampilkan judul kelompok mapel'),
-  signatures: z.object({ homeroom: z.boolean(), principal: z.boolean(), parent: z.boolean() }),
+  signatures: z
+    .object({ homeroom: z.boolean(), principal: z.boolean(), parent: z.boolean() })
+    .optional()
+    .describe('Bentuk lama, hanya dibaca bila `layout` belum ada; pakai `layout.signatures`'),
   place: optionalText(80).describe('Tempat pada baris tanda tangan; kosong = kota pengaturan rapor'),
+  layout: interimLayoutSchema
+    .optional()
+    .describe('Tata letak dari designer; dihilangkan saat menyimpan = bawaan. Respons selalu mengisinya'),
 });
 export type InterimTemplate = z.infer<typeof interimTemplateSchema>;
 

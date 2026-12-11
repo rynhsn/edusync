@@ -33,6 +33,7 @@ export * from './remedial';
 export * from './report-card';
 export * from './report-document';
 export * from './report-group';
+export * from './report-layout';
 export * from './schedule-parallel';
 export * from './school-domain';
 export * from './school-settings';
