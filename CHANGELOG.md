@@ -7,6 +7,18 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.22.0] - 2026-12-11
+
+### Ditambahkan
+
+- Ambang nilai penuh aturan e-Rapor bisa diatur sekolah di Pengaturan penilaian (kartu **Aturan impor e-Rapor**, bawaan
+  100, rentang 1-100). Endpoint baru `PUT /v1/grading/erapor-rule`; tidak terkunci rapor final dan tidak ikut salinan beku.
+  Migrasi 0139.
+
+### Diperbaiki
+
+- Radio keputusan TP pertama di Ketercapaian TP tampil kosong di layar lebar.
+
 ## [0.21.0] - 2026-12-11
 
 ### Ditambahkan
