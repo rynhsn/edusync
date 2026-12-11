@@ -7,6 +7,23 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.24.0] - 2026-12-11
+
+### Ditambahkan
+
+- **Kunci nilai** per penilaian (menu baris: Kunci nilai). Selama terkunci, simpan skor, ubah/hapus penilaian, dan kirim
+  ulang hasil ujian ditolak 409 `assessment_locked`; lembar nilai hanya-baca. **Buka kunci** wajib password akun
+  (`POST /v1/assessments/:id/unlock`, salah: 400 `invalid_password`). Migrasi 0140.
+- **Rapor sementara**: templat per sekolah di Pengaturan rapor (1-6 kolom komponen penilaian berurutan dengan judul
+  kolom sendiri, tiga baris judul, judul kelompok mapel, tanda tangan wali kelas/kepala sekolah/orang tua, tempat).
+  Tombol **Rapor sementara** di halaman Rapor mencetak PDF satu kelas, satu halaman per murid; mapel dikelompokkan
+  menurut kelompok mapel sistem. Endpoint `GET /v1/report-cards/interim`; templat lewat `interimTemplate` di pengaturan
+  rapor. Migrasi 0141.
+
+### Diubah
+
+- Form mata pelajaran: centang **Muatan lokal** disembunyikan; penandanya mengikuti **Jenis mapel**.
+
 ## [0.23.0] - 2026-12-11
 
 ### Diubah
