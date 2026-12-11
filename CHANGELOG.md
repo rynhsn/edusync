@@ -7,6 +7,21 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.25.0] - 2026-12-11
+
+### Ditambahkan
+
+- **Designer rapor** (Pengaturan rapor > Designer rapor) dengan pratinjau PDF langsung, untuk rapor hasil belajar dan
+  rapor sementara: kertas (A4/F4/Letter), margin, ukuran huruf, kop (logo, baris yayasan, isi dari identitas sekolah atau
+  baris sendiri, garis bawah), urutan/judul/sembunyi tiap bagian, kolom tabel nilai beserta lebarnya, serta urutan dan
+  judul penanda tangan. Unduhan staf dan portal orang tua memakai tata letak yang sama. `reportLayout` di pengaturan
+  rapor, `interimTemplate.layout`, dan `print` pada dokumen rapor portal. Migrasi 0142.
+
+### Diubah
+
+- Penanda tangan rapor sementara diatur di designer (templat lama tetap terbaca).
+- Tabel rapor tidak lagi memenggal kata di tengah.
+
 ## [0.24.1] - 2026-12-11
 
 ### Ditambahkan
