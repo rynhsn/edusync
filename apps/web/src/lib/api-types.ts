@@ -39046,6 +39046,8 @@ export interface paths {
                                 studentId: string;
                                 name: string;
                                 nis: string | null;
+                                /** @description NISN, untuk dicocokkan dengan templat impor nilai e-Rapor */
+                                nisn: string | null;
                                 locked: boolean;
                                 /** @description Satu sel per TP, urutan sama dengan `objectives` */
                                 cells: {

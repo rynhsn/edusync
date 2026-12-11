@@ -6,6 +6,7 @@ import {
   CircleCheck,
   CircleDashed,
   CircleX,
+  Download,
   GraduationCap,
   Lock,
   MessageSquareText,
@@ -26,6 +27,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyPanel, MODULE_TONE, PersonCell, TONES, type Tone, ToneBadge } from '@/components/ui-kit';
 import { api, schoolHeader, unwrap } from '@/lib/api';
+import { buildEraporGrades, eraporGradeRows } from '@/lib/erapor-grades';
 import { errorKey } from '@/lib/errors';
 import {
   achievementRate,
@@ -45,6 +47,7 @@ import {
   pendingCount,
   scopeLabelKey,
 } from '@/lib/objective-achievement';
+import { saveBlob } from '@/lib/sheet';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -314,6 +317,22 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
   const locale = useLocale();
   const q = useAchievement(semesterId, classId, subjectId, includeAll);
   const data = q.data;
+  const { school } = useSchool();
+  const exportErapor = useMutation({
+    mutationFn: async (d: Data) => {
+      const recap = unwrap(
+        await api.GET('/v1/grading/recap', {
+          params: { header: schoolHeader(school.schoolId), query: { semesterId, classId, subjectId } },
+        }),
+      );
+      const finalOf = new Map(recap.students.map((s) => [s.studentId, s.final]));
+      const rows = eraporGradeRows(d.students, (i) => finalOf.get(d.students[i]!.studentId) ?? null);
+      saveBlob(await buildEraporGrades('FORMAT IMPORT NILAI RAPOR', d.objectives, rows), 'nilai-erapor.xlsx');
+      return rows.filter((r) => r.autoR !== null).length;
+    },
+    onSuccess: (auto) => toast.success(t('oaEraporDone', { auto })),
+    onError: (e) => toast.error(te(errorKey(e))),
+  });
 
   if (q.isPending)
     return (
@@ -430,7 +449,21 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
         </ul>
       </section>
 
-      {showAllToggle}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {showAllToggle}
+        {total > 0 && data.objectives.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            className="max-lg:min-h-11"
+            disabled={exportErapor.isPending}
+            onClick={() => exportErapor.mutate(data)}
+          >
+            <Download className="size-4" aria-hidden /> {t('oaEraporExport')}
+          </Button>
+        )}
+      </div>
+      <p className="text-muted-foreground -mt-2 text-xs">{t('oaEraporHelp')}</p>
 
       {total === 0 ? (
         <EmptyPanel

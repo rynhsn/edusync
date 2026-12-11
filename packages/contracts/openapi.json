@@ -92180,6 +92180,11 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "nisn": {
+                            "nullable": true,
+                            "description": "NISN, untuk dicocokkan dengan templat impor nilai e-Rapor",
+                            "type": "string"
+                          },
                           "locked": {
                             "type": "boolean"
                           },
@@ -92286,6 +92291,7 @@
                           "studentId",
                           "name",
                           "nis",
+                          "nisn",
                           "locked",
                           "cells"
                         ],

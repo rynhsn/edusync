@@ -2169,6 +2169,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
                 studentId: z.uuid(),
                 name: z.string(),
                 nis: z.string().nullable(),
+                nisn: z.string().nullable().describe('NISN, untuk dicocokkan dengan templat impor nilai e-Rapor'),
                 locked: z.boolean(),
                 cells: z
                   .array(objectiveCellSchema)
@@ -2223,6 +2224,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
             studentId: s.id,
             name: s.name,
             nis: s.nis,
+            nisn: s.nisn,
             locked: locked.has(s.id),
             cells: result.objectives.map((o) => ({
               objectiveId: o.id,

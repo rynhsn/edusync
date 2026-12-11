@@ -49,7 +49,7 @@ export async function rosterOf(tx: Tx, classId: string) {
   const [cls] = await tx.select().from(classRoom).where(eq(classRoom.id, classId));
   if (!cls) throw new HttpError(404, 'not_found', 'Kelas tidak ditemukan.');
   const rows = await tx
-    .select({ id: student.id, name: student.name, nis: student.nis })
+    .select({ id: student.id, name: student.name, nis: student.nis, nisn: student.nisn })
     .from(enrollment)
     .innerJoin(student, eq(student.id, enrollment.studentId))
     .where(and(eq(enrollment.classId, classId), isNull(student.deletedAt), eq(student.status, 'active')))
@@ -76,7 +76,7 @@ export async function historicalRosterOf(tx: Tx, classId: string) {
   const [cls] = await tx.select().from(classRoom).where(eq(classRoom.id, classId));
   if (!cls) throw new HttpError(404, 'not_found', 'Kelas tidak ditemukan.');
   const rows = await tx
-    .select({ id: student.id, name: student.name, nis: student.nis })
+    .select({ id: student.id, name: student.name, nis: student.nis, nisn: student.nisn })
     .from(enrollment)
     .innerJoin(student, eq(student.id, enrollment.studentId))
     .where(

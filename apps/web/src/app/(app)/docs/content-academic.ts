@@ -107,6 +107,12 @@ export const ACADEMIC_DOCS: DocArticle[] = [
               'TP versi lama (sudah diganti atau dinonaktifkan) tetap tampil pada penilaian yang sudah memakainya, tetapi tidak bisa ditambahkan ke penilaian lain. Keputusan guru tidak bisa diubah untuk murid yang rapornya sudah final.',
           },
           {
+            heading: 'Ekspor nilai dan ketercapaian TP untuk e-Rapor',
+            body: 'Di tab Ketercapaian TP, tombol Ekspor untuk e-Rapor mengunduh berkas Excel berisi NISN, nama, nilai rapor (dibulatkan), dan T atau R untuk tiap TP. T berarti tercapai, R berarti perlu peningkatan, dan sel kosong berarti TP itu belum dinilai. Salin nilai dan kolom TP ke templat impor nilai yang diunduh dari e-Rapor, cocokkan murid lewat NISN, lalu impor di e-Rapor. e-Rapor menolak nilai di bawah 100 yang tidak punya satu pun R; dalam kasus itu ekspor otomatis memberi R pada TP dengan persen terendah dan mewarnai selnya kuning. Supaya tidak perlu otomatis, guru bisa menandai TP yang perlu peningkatan sebagai Belum tercapai di tab ini.',
+            href: '/grades',
+            tip: 'Pastikan kode TP di sistem sama dengan kode TP di e-Rapor (misalnya 7.1.1) agar kolomnya mudah dicocokkan.',
+          },
+          {
             heading: 'Remedial dan pengayaan',
             body: 'Tab Remedial dan pengayaan membantu guru menangani murid yang belum tuntas dan yang sudah tuntas. Bagian Murid yang perlu remedial menampilkan murid yang nilai aslinya di bawah KKM pada penilaian sumatif yang dihitung ke nilai akhir, lengkap dengan nilai asli, batas KKM, dan nilai yang sedang dipakai. Guru mencatat hasil remedial (penilaian ulang) dengan tombol Catat hasil remedial. Nilai asli murid tidak pernah diubah: hasil remedial disimpan terpisah sebagai percobaan, paling banyak 20 percobaan per murid untuk satu penilaian. Pengaruhnya pada nilai akhir mengikuti Kebijakan nilai remedial di Pengaturan penilaian. Bawaannya hanya dicatat, jadi nilai akhir tetap dari nilai asli. Bagian Sesi pendampingan dipakai untuk mencatat sesi remedial (pendampingan bagi yang belum tuntas) dan sesi pengayaan (pendalaman bagi yang sudah tuntas), beserta pesertanya dan tujuan pembelajaran yang disasar. Pengayaan tidak mengubah nilai. Di tab Rekap, murid yang punya remedial diberi penanda, dan wali murid melihat keterangan yang lembut pada mata pelajaran terkait.',
             steps: [
@@ -264,6 +270,12 @@ export const ACADEMIC_DOCS: DocArticle[] = [
               'An old-version TP (replaced or deactivated) still shows on the assessments that already use it, but it cannot be added to other assessments. A teacher decision cannot be changed for a student whose report card is already final.',
           },
           {
+            heading: 'Exporting grades and objective achievement for e-Rapor',
+            body: 'In the Objective achievement tab, the Export for e-Rapor button downloads an Excel file with the NISN, name, report grade (rounded), and T or R for each objective. T means achieved, R means needs improvement, and an empty cell means the objective has not been assessed yet. Copy the grades and objective columns into the grade import template downloaded from e-Rapor, match students by NISN, then import it in e-Rapor. e-Rapor rejects a grade below 100 without any R; in that case the export marks the objective with the lowest percentage as R automatically and colours the cell yellow. To avoid the automatic mark, teachers can mark the objective that needs improvement as Not achieved in this tab.',
+            href: '/grades',
+            tip: 'Make sure objective codes in the system match those in e-Rapor (for example 7.1.1) so the columns are easy to match.',
+          },
+          {
             heading: 'Remedial and enrichment',
             body: 'The Remedial and enrichment tab helps teachers look after students who have not reached the passing mark and those who have. The Students who need remedial part lists students whose original score is below the passing mark (KKM) on summative assessments that count toward the final grade, together with the original score, the passing mark, and the score currently in use. Teachers record a remedial result (a retest) with the Record remedial result button. The original score of a student is never changed: the remedial result is stored separately as an attempt, up to 20 attempts per student for one assessment. Its effect on the final grade follows the Remedial score policy in Grading settings. By default results are only recorded, so the final grade still comes from the original score. The Support sessions part records remedial sessions (extra help for those who have not reached the passing mark) and enrichment sessions (going deeper for those who have), with the participants and the learning objectives aimed at. Enrichment does not change any score. In the Recap tab, students who have remedial are marked, and parents see a gentle note on the related subject.',
             steps: [
@@ -419,6 +431,12 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             tip: 'Upami hiji TP diukur sababaraha kali, pilih cara ngagabungkeun skorna (rata-rata, pangahirna, atawa pangluhurna) dina Pangaturan panilaian.',
             warning:
               'TP vérsi heubeul (geus diganti atawa dipareuman) tetep muncul dina panilaian nu geus migunakeunana, tapi teu tiasa ditambahkeun kana panilaian séjén. Kaputusan guru teu tiasa dirobah pikeun siswa nu raporna geus final.',
+          },
+          {
+            heading: 'Ékspor nilai jeung kahontalna TP pikeun e-Rapor',
+            body: 'Dina tab Kahontalna TP, tombol Ékspor pikeun e-Rapor ngundeur berkas Excel nu eusina NISN, ngaran, nilai rapor (dibuleudkeun), jeung T atawa R pikeun unggal TP. T hartina kahontal, R hartina perlu ningkatkeun, sél kosong hartina TP éta can dipeunteun. Salin nilai jeung kolom TP ka templat impor nilai nu diundeur ti e-Rapor, cocogkeun siswa ku NISN, tuluy impor di e-Rapor. e-Rapor nolak nilai di handap 100 nu teu boga hiji ogé R; dina kaayaan kitu ékspor otomatis méré R dina TP nu persénna panghandapna sarta ngawarnaan sélna konéng. Supaya teu kudu otomatis, guru bisa nandaan TP nu perlu ningkatkeun salaku Can kahontal dina tab ieu.',
+            href: '/grades',
+            tip: 'Pastikeun kode TP dina sistem sarua jeung kode TP di e-Rapor (upamana 7.1.1) supaya kolomna gampang dicocogkeun.',
           },
           {
             heading: 'Remedial jeung pengayaan',
