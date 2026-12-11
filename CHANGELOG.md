@@ -7,6 +7,16 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.20.0] - 2026-12-11
+
+### Ditambahkan
+
+- **Predikat ikut KKTP**: tiap KKTP mapel boleh punya batas predikat A/B/C sendiri, dan Pengaturan penilaian punya pilihan
+  **Batas predikat** (pakai batas sekolah, atau predikat ikut KKTP). Berlaku di rekap, rapor draf, dan portal; ikut
+  salinan beku semester. Mapel gabungan rapor tetap memakai batas sekolah.
+- **KKTP untuk banyak mapel sekaligus**: saat menambah kriteria, beberapa mapel bisa dicentang sekaligus, dengan pilihan
+  mengganti KKTP yang sudah ada. Endpoint baru `POST /v1/achievement-criteria/bulk`.
+
 ## [0.19.1] - 2026-12-10
 
 ### Diperbaiki
