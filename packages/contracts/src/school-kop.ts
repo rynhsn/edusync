@@ -37,7 +37,11 @@ export const schoolKopSchema = z.object({
     .describe(
       'Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah',
     ),
-  uppercase: z.boolean().describe('Nama sekolah dan baris kop ditulis kapital'),
+  uppercase: z.boolean().describe('Nama sekolah dan semua baris kop ditulis kapital'),
+  uppercaseName: z
+    .boolean()
+    .optional()
+    .describe('Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)'),
 });
 export type SchoolKop = z.infer<typeof schoolKopSchema>;
 
@@ -58,6 +62,7 @@ export const DEFAULT_SCHOOL_KOP: SchoolKop = {
   logoPosition: 'left',
   secondLogo: null,
   uppercase: false,
+  uppercaseName: false,
 };
 
 export const DEFAULT_DOCUMENT_KOP: DocumentKop = { ...DEFAULT_SCHOOL_KOP, useSchool: true };

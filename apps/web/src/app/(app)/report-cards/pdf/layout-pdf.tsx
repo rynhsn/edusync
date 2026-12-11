@@ -99,7 +99,9 @@ export function PdfKop({
           ))}
           {c.kop.source === 'identity' ? (
             <>
-              <Text style={styles.school}>{src.name}</Text>
+              <Text style={[styles.school, c.kop.uppercaseName ? { textTransform: 'uppercase' } : {}]}>
+                {src.name}
+              </Text>
               {c.address ? <Text style={styles.line}>{c.address}</Text> : null}
               {c.contact.length ? <Text style={styles.line}>{c.contact.join(' · ')}</Text> : null}
             </>

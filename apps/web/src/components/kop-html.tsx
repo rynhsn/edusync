@@ -54,7 +54,9 @@ export function HtmlKop({
         ))}
         {c.kop.source === 'identity' ? (
           <>
-            <p className="text-[1.35em] leading-tight font-bold">{src.name}</p>
+            <p className={cn('text-[1.35em] leading-tight font-bold', c.kop.uppercaseName && 'uppercase')}>
+              {src.name}
+            </p>
             {c.address && <p className="text-[0.85em]">{c.address}</p>}
             {c.contact.length > 0 && <p className="text-[0.85em]">{c.contact.join(' · ')}</p>}
           </>

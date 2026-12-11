@@ -41022,8 +41022,10 @@ export interface paths {
                                         logoPosition: "left" | "right" | "top";
                                         /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                         secondLogo: string | null;
-                                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                                        /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                         uppercase: boolean;
+                                        /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                        uppercaseName?: boolean;
                                         /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                         useSchool: boolean;
                                     };
@@ -41107,8 +41109,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 };
@@ -41298,8 +41302,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 };
@@ -41383,8 +41389,10 @@ export interface paths {
                                 logoPosition: "left" | "right" | "top";
                                 /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                 secondLogo: string | null;
-                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                 uppercase: boolean;
+                                /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                uppercaseName?: boolean;
                                 /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                 useSchool: boolean;
                             };
@@ -41536,8 +41544,10 @@ export interface paths {
                                         logoPosition: "left" | "right" | "top";
                                         /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                         secondLogo: string | null;
-                                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                                        /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                         uppercase: boolean;
+                                        /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                        uppercaseName?: boolean;
                                         /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                         useSchool: boolean;
                                     };
@@ -41621,8 +41631,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 };
@@ -42027,8 +42039,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 };
@@ -64064,8 +64078,10 @@ export interface paths {
                                 logoPosition: "left" | "right" | "top";
                                 /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                 secondLogo: string | null;
-                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                 uppercase: boolean;
+                                /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                uppercaseName?: boolean;
                             };
                         };
                     };
@@ -64200,8 +64216,10 @@ export interface paths {
                                 logoPosition: "left" | "right" | "top";
                                 /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                 secondLogo: string | null;
-                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                 uppercase: boolean;
+                                /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                uppercaseName?: boolean;
                             };
                         };
                     };
@@ -64490,8 +64508,10 @@ export interface paths {
                         logoPosition: "left" | "right" | "top";
                         /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                         secondLogo: string | null;
-                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                        /** @description Nama sekolah dan semua baris kop ditulis kapital */
                         uppercase: boolean;
+                        /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                        uppercaseName?: boolean;
                     };
                 };
             };
@@ -64562,8 +64582,10 @@ export interface paths {
                                 logoPosition: "left" | "right" | "top";
                                 /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                 secondLogo: string | null;
-                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                 uppercase: boolean;
+                                /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                uppercaseName?: boolean;
                             };
                         };
                     };
@@ -64718,8 +64740,10 @@ export interface paths {
                                 logoPosition: "left" | "right" | "top";
                                 /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                 secondLogo: string | null;
-                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                 uppercase: boolean;
+                                /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                uppercaseName?: boolean;
                             };
                         };
                     };
@@ -68303,8 +68327,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 } | null;
@@ -68403,8 +68429,10 @@ export interface paths {
                             logoPosition: "left" | "right" | "top";
                             /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                             secondLogo: string | null;
-                            /** @description Nama sekolah dan baris kop ditulis kapital */
+                            /** @description Nama sekolah dan semua baris kop ditulis kapital */
                             uppercase: boolean;
+                            /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                            uppercaseName?: boolean;
                             /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                             useSchool: boolean;
                         } | null;
@@ -68463,8 +68491,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 } | null;
@@ -68658,8 +68688,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 } | null;
@@ -68758,8 +68790,10 @@ export interface paths {
                             logoPosition: "left" | "right" | "top";
                             /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                             secondLogo: string | null;
-                            /** @description Nama sekolah dan baris kop ditulis kapital */
+                            /** @description Nama sekolah dan semua baris kop ditulis kapital */
                             uppercase: boolean;
+                            /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                            uppercaseName?: boolean;
                             /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                             useSchool: boolean;
                         } | null;
@@ -68818,8 +68852,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 } | null;
@@ -69001,8 +69037,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 };
@@ -69111,8 +69149,10 @@ export interface paths {
                             logoPosition: "left" | "right" | "top";
                             /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                             secondLogo: string | null;
-                            /** @description Nama sekolah dan baris kop ditulis kapital */
+                            /** @description Nama sekolah dan semua baris kop ditulis kapital */
                             uppercase: boolean;
+                            /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                            uppercaseName?: boolean;
                             /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                             useSchool: boolean;
                         };
@@ -69181,8 +69221,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 };
@@ -69313,8 +69355,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 };
@@ -70634,8 +70678,10 @@ export interface paths {
                                 logoPosition: "left" | "right" | "top";
                                 /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                 secondLogo: string | null;
-                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                 uppercase: boolean;
+                                /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                uppercaseName?: boolean;
                                 /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                 useSchool: boolean;
                             };
@@ -70705,8 +70751,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 };
@@ -70933,8 +70981,10 @@ export interface paths {
                                     logoPosition: "left" | "right" | "top";
                                     /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                     secondLogo: string | null;
-                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                    uppercaseName?: boolean;
                                     /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                     useSchool: boolean;
                                 };
@@ -82157,8 +82207,10 @@ export interface paths {
                                         logoPosition: "left" | "right" | "top";
                                         /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                         secondLogo: string | null;
-                                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                                        /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                         uppercase: boolean;
+                                        /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                        uppercaseName?: boolean;
                                         /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
                                         useSchool: boolean;
                                     };
@@ -82258,8 +82310,10 @@ export interface paths {
                                         logoPosition: "left" | "right" | "top";
                                         /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
                                         secondLogo: string | null;
-                                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                                        /** @description Nama sekolah dan semua baris kop ditulis kapital */
                                         uppercase: boolean;
+                                        /** @description Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false) */
+                                        uppercaseName?: boolean;
                                     };
                                 };
                             };

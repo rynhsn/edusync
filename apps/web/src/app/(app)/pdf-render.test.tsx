@@ -351,7 +351,7 @@ describe('PDF SKL', () => {
       email: 'tu@contoh.sch.id',
       website: null,
       logo: PNG_PIXEL,
-      schoolKop: { ...DEFAULT_SCHOOL_KOP, preLines: ['YAYASAN PENDIDIKAN CONTOH'] },
+      schoolKop: { ...DEFAULT_SCHOOL_KOP, preLines: ['YAYASAN PENDIDIKAN CONTOH'], uppercaseName: true },
     };
     expect(
       pageCount(

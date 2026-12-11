@@ -6,6 +6,7 @@ import {
   resolveInterimLayout,
   resolveReportLayout,
 } from './report-layout';
+import { DEFAULT_SCHOOL_KOP, resolveSchoolKop, schoolKopSchema } from './school-kop';
 
 describe('resolveReportLayout', () => {
   it('null atau sampah = bawaan', () => {
@@ -95,5 +96,12 @@ describe('kop sekolah', () => {
     expect(resolveReportLayout(null).kop.useSchool).toBe(true);
     expect(resolveReportLayout({ kop: { line: 'double' } }).kop.useSchool).toBe(false);
     expect(resolveReportLayout({ kop: { useSchool: true } }).kop.useSchool).toBe(true);
+  });
+
+  it('kapital nama sekolah: kop lama tanpa kuncinya tetap sah dan bernilai false', () => {
+    const { uppercaseName: _, ...old } = DEFAULT_SCHOOL_KOP;
+    expect(schoolKopSchema.parse(old).uppercaseName).toBeUndefined();
+    expect(resolveSchoolKop(old).uppercaseName).toBe(false);
+    expect(resolveSchoolKop({ uppercaseName: true }).uppercaseName).toBe(true);
   });
 });

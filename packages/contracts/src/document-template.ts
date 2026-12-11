@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { documentKopSchema } from './school-kop';
 import { placeholdersIn, renderTemplate } from './messaging';
+import { documentKopSchema } from './school-kop';
 
 /**
  * Templat dokumen yang dapat disesuaikan sekolah (SKL dan sertifikat PKL). Fungsi murni dan skema bersama API dan web.

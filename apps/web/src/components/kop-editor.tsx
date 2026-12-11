@@ -20,15 +20,17 @@ function Check({
   label,
   checked,
   onChange,
+  disabled,
 }: {
   id: string;
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="flex items-center gap-2">
-      <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
+      <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(v) => onChange(v === true)} />
       <Label htmlFor={id}>{label}</Label>
     </div>
   );
@@ -167,6 +169,15 @@ export function KopEditor<K extends SchoolKop | DocumentKop>({
                   </p>
                 </div>
               </div>
+              {kop.source === 'identity' && (
+                <Check
+                  id={id('kop-caps-name')}
+                  label={t('kopUppercaseName')}
+                  checked={kop.uppercase || kop.uppercaseName === true}
+                  disabled={kop.uppercase}
+                  onChange={(v) => setKop({ uppercaseName: v })}
+                />
+              )}
               <Check
                 id={id('kop-caps')}
                 label={t('kopUppercase')}

@@ -96906,7 +96906,11 @@
                                 },
                                 "uppercase": {
                                   "type": "boolean",
-                                  "description": "Nama sekolah dan baris kop ditulis kapital"
+                                  "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                                },
+                                "uppercaseName": {
+                                  "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                                  "type": "boolean"
                                 },
                                 "useSchool": {
                                   "type": "boolean",
@@ -97291,7 +97295,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -97978,7 +97986,11 @@
                               },
                               "uppercase": {
                                 "type": "boolean",
-                                "description": "Nama sekolah dan baris kop ditulis kapital"
+                                "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                              },
+                              "uppercaseName": {
+                                "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                                "type": "boolean"
                               },
                               "useSchool": {
                                 "type": "boolean",
@@ -98354,7 +98366,11 @@
                           },
                           "uppercase": {
                             "type": "boolean",
-                            "description": "Nama sekolah dan baris kop ditulis kapital"
+                            "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                          },
+                          "uppercaseName": {
+                            "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                            "type": "boolean"
                           },
                           "useSchool": {
                             "type": "boolean",
@@ -98960,7 +98976,11 @@
                                 },
                                 "uppercase": {
                                   "type": "boolean",
-                                  "description": "Nama sekolah dan baris kop ditulis kapital"
+                                  "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                                },
+                                "uppercaseName": {
+                                  "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                                  "type": "boolean"
                                 },
                                 "useSchool": {
                                   "type": "boolean",
@@ -99345,7 +99365,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -100447,7 +100471,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -148904,7 +148932,11 @@
                         },
                         "uppercase": {
                           "type": "boolean",
-                          "description": "Nama sekolah dan baris kop ditulis kapital"
+                          "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                        },
+                        "uppercaseName": {
+                          "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -149332,7 +149364,11 @@
                         },
                         "uppercase": {
                           "type": "boolean",
-                          "description": "Nama sekolah dan baris kop ditulis kapital"
+                          "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                        },
+                        "uppercaseName": {
+                          "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -149926,7 +149962,11 @@
                   },
                   "uppercase": {
                     "type": "boolean",
-                    "description": "Nama sekolah dan baris kop ditulis kapital"
+                    "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                  },
+                  "uppercaseName": {
+                    "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -150163,7 +150203,11 @@
                         },
                         "uppercase": {
                           "type": "boolean",
-                          "description": "Nama sekolah dan baris kop ditulis kapital"
+                          "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                        },
+                        "uppercaseName": {
+                          "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -150558,7 +150602,11 @@
                         },
                         "uppercase": {
                           "type": "boolean",
-                          "description": "Nama sekolah dan baris kop ditulis kapital"
+                          "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                        },
+                        "uppercaseName": {
+                          "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -158298,7 +158346,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -158593,7 +158645,11 @@
                       },
                       "uppercase": {
                         "type": "boolean",
-                        "description": "Nama sekolah dan baris kop ditulis kapital"
+                        "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                      },
+                      "uppercaseName": {
+                        "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                        "type": "boolean"
                       },
                       "useSchool": {
                         "type": "boolean",
@@ -158822,7 +158878,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -159286,7 +159346,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -159581,7 +159645,11 @@
                       },
                       "uppercase": {
                         "type": "boolean",
-                        "description": "Nama sekolah dan baris kop ditulis kapital"
+                        "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                      },
+                      "uppercaseName": {
+                        "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                        "type": "boolean"
                       },
                       "useSchool": {
                         "type": "boolean",
@@ -159810,7 +159878,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -160226,7 +160298,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -160599,7 +160675,11 @@
                       },
                       "uppercase": {
                         "type": "boolean",
-                        "description": "Nama sekolah dan baris kop ditulis kapital"
+                        "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                      },
+                      "uppercaseName": {
+                        "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                        "type": "boolean"
                       },
                       "useSchool": {
                         "type": "boolean",
@@ -160902,7 +160982,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -161326,7 +161410,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -164929,7 +165017,11 @@
                           },
                           "uppercase": {
                             "type": "boolean",
-                            "description": "Nama sekolah dan baris kop ditulis kapital"
+                            "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                          },
+                          "uppercaseName": {
+                            "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                            "type": "boolean"
                           },
                           "useSchool": {
                             "type": "boolean",
@@ -165247,7 +165339,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -166011,7 +166107,11 @@
                             },
                             "uppercase": {
                               "type": "boolean",
-                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                              "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                            },
+                            "uppercaseName": {
+                              "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                              "type": "boolean"
                             },
                             "useSchool": {
                               "type": "boolean",
@@ -191863,7 +191963,11 @@
                                 },
                                 "uppercase": {
                                   "type": "boolean",
-                                  "description": "Nama sekolah dan baris kop ditulis kapital"
+                                  "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                                },
+                                "uppercaseName": {
+                                  "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                                  "type": "boolean"
                                 },
                                 "useSchool": {
                                   "type": "boolean",
@@ -192274,7 +192378,11 @@
                                 },
                                 "uppercase": {
                                   "type": "boolean",
-                                  "description": "Nama sekolah dan baris kop ditulis kapital"
+                                  "description": "Nama sekolah dan semua baris kop ditulis kapital"
+                                },
+                                "uppercaseName": {
+                                  "description": "Hanya nama sekolah ditulis kapital; alamat dan kontak tetap (tidak ada = false)",
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
