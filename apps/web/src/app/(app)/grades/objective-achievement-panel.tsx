@@ -10,24 +10,22 @@ import {
   GraduationCap,
   Lock,
   MessageSquareText,
-  Pencil,
   Target,
+  TriangleAlert,
   Users,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
-import { FormDialog } from '@/components/form-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyPanel, MODULE_TONE, PersonCell, TONES, type Tone, ToneBadge } from '@/components/ui-kit';
 import { api, schoolHeader, unwrap } from '@/lib/api';
-import { buildEraporGrades, eraporGradeRows } from '@/lib/erapor-grades';
+import { buildEraporGrades, type EraporIssue, eraporGradeRows, eraporIssue } from '@/lib/erapor-grades';
 import { errorKey } from '@/lib/errors';
 import {
   achievementRate,
@@ -35,15 +33,13 @@ import {
   type CellStatus,
   cellStatus,
   DECISIONS,
-  type Decision,
   decisionOf,
   formatPercent,
   hasLinkedObjectives,
   isClearingRecord,
   isFeedbackOnly,
   MAX_NOTE_LENGTH,
-  objectiveLabel,
-  overrideUnchanged,
+  type OverrideRecord,
   pendingCount,
   scopeLabelKey,
 } from '@/lib/objective-achievement';
@@ -98,15 +94,18 @@ function StatusBadge({ status }: { status: CellStatus }) {
   );
 }
 
-/** Isi satu sel: status, persen, sumber, ambang beserta asalnya, jumlah skor, umpan balik (formatif), dan catatan guru. */
-function CellBody({ cell }: { cell: Cell }) {
+/**
+ * Isi satu sel: status, persen, sumber, ambang beserta asalnya, jumlah skor, umpan balik (formatif), dan catatan guru.
+ * Bila sel bisa diubah, status dan catatan tidak diulang karena sudah tampil di pilihan dan kolom catatan.
+ */
+function CellBody({ cell, editable = false }: { cell: Cell; editable?: boolean }) {
   const t = useTranslations('grades');
   const locale = useLocale();
   const scopeKey = scopeLabelKey(cell.scope);
   return (
     <div className="grid gap-1.5 text-xs">
       <div className="flex flex-wrap items-center gap-1.5">
-        <StatusBadge status={cellStatus(cell)} />
+        {!editable && <StatusBadge status={cellStatus(cell)} />}
         <span className="text-sm font-semibold tabular-nums">{formatPercent(cell.percent, locale)}</span>
         {cell.levelLabel && (
           <ToneBadge tone="sky" dot={false}>
@@ -138,7 +137,7 @@ function CellBody({ cell }: { cell: Cell }) {
           })}
         </p>
       )}
-      {cell.note && (
+      {cell.note && !editable && (
         <p className="text-muted-foreground flex items-start gap-1 italic">
           <MessageSquareText className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 break-words">{cell.note}</span>
@@ -200,107 +199,79 @@ function ObjectiveSummary({ objective, students }: { objective: Objective; stude
   );
 }
 
-function OverrideDialog({
-  target,
-  semesterId,
-  classId,
-  subjectId,
-  onClose,
+/** Keputusan guru langsung di sel: pilihan radio disimpan saat dipilih, catatan disimpan saat kolomnya ditinggalkan. */
+function CellEditor({
+  cell,
+  studentId,
+  objectiveId,
+  label,
+  saving,
+  onSave,
 }: {
-  target: { student: Student; objective: Objective; cell: Cell };
-  semesterId: string;
-  classId: string;
-  subjectId: string;
-  onClose: () => void;
+  cell: Cell;
+  studentId: string;
+  objectiveId: string;
+  label: string;
+  saving: boolean;
+  onSave: (record: OverrideRecord) => void;
 }) {
   const t = useTranslations('grades');
-  const te = useTranslations();
-  const locale = useLocale();
-  const { school } = useSchool();
-  const queryClient = useQueryClient();
-  const { student, objective, cell } = target;
-  const [decision, setDecision] = useState<Decision>(decisionOf(cell));
   const [note, setNote] = useState(cell.note ?? '');
-  const [error, setError] = useState<string | null>(null);
-  const record = buildOverrideRecord(student.studentId, objective.id, decision, note);
-
-  const save = useMutation({
-    mutationFn: async () =>
-      unwrap(
-        await api.PUT('/v1/grading/objective-achievement', {
-          params: { header: schoolHeader(school.schoolId) },
-          body: { semesterId, classId, subjectId, records: [record] },
-        }),
-      ),
-    onSuccess: () => {
-      toast.success(isClearingRecord(record) ? t('oaOverrideCleared') : t('oaOverrideSaved'));
-      queryClient.invalidateQueries({ queryKey: ['objective-achievement', school.schoolId] });
-    },
-    onError: (e) => setError(te(errorKey(e))),
-  });
-
-  const computed = cell.percent === null ? t('oaNoScoreYet') : formatPercent(cell.percent, locale);
+  const decision = decisionOf(cell);
+  const computed: CellStatus =
+    cell.percent === null || cell.threshold === null
+      ? 'undetermined'
+      : cell.percent >= cell.threshold
+        ? 'achieved'
+        : 'not_achieved';
   return (
-    <FormDialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={t('oaOverrideTitle')}
-      description={t('oaOverrideDesc', { name: student.name })}
-      submitLabel={t('save')}
-      disabled={overrideUnchanged(cell, decision, note)}
-      error={error}
-      onSubmit={async () => {
-        setError(null);
-        await save.mutateAsync();
-      }}
-    >
-      <div className="bg-muted/50 grid gap-1 rounded-xl border p-3 text-sm">
-        <p className="font-medium break-words">{objectiveLabel(objective)}</p>
-        <p className="text-muted-foreground text-xs">
-          {t('oaOverrideComputed', { value: computed })}
-          {cell.scope && scopeLabelKey(cell.scope) && cell.threshold !== null
-            ? ` · ${t('oaThreshold', { value: formatPercent(cell.threshold, locale), scope: t(scopeLabelKey(cell.scope) ?? 'oaScope_objective') })}`
-            : ''}
-        </p>
-      </div>
-      <fieldset className="grid gap-2">
-        <legend className="text-sm font-medium">{t('oaOverrideDecision')}</legend>
+    <div className="grid gap-1.5">
+      <fieldset className="grid gap-0.5" disabled={saving}>
+        <legend className="sr-only">{label}</legend>
         {DECISIONS.map((d) => (
-          <label
-            key={d}
-            htmlFor={`oa-decision-${d}`}
-            className={cn(
-              'has-[:focus-visible]:ring-ring/50 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-[3px]',
-              decision === d ? 'border-primary bg-primary/5' : 'hover:bg-muted/50',
-            )}
-          >
+          <label key={d} className="flex min-h-8 cursor-pointer items-center gap-2 text-xs max-lg:min-h-11">
             <input
-              id={`oa-decision-${d}`}
               type="radio"
-              name="oa-decision"
-              className="accent-primary mt-1 size-4 shrink-0"
+              name={`oa-${studentId}-${objectiveId}`}
+              className="accent-primary size-4 shrink-0"
               checked={decision === d}
-              onChange={() => setDecision(d)}
+              onChange={() => onSave(buildOverrideRecord(studentId, objectiveId, d, note))}
             />
-            <span className="grid gap-0.5">
-              <span className="text-sm font-medium">{t(`oaDecision_${d}`)}</span>
-              <span className="text-muted-foreground text-xs">{t(`oaDecision_${d}_hint`)}</span>
+            <span>
+              {d === 'follow'
+                ? t('oaDecision_follow_with', { status: t(`oaStatus_${computed}`) })
+                : t(`oaDecision_${d}`)}
             </span>
           </label>
         ))}
       </fieldset>
-      <div className="grid gap-2">
-        <Label htmlFor="oa-note">{t('oaNoteLabel')}</Label>
-        <Textarea
-          id="oa-note"
-          rows={3}
-          maxLength={MAX_NOTE_LENGTH}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-        <p className="text-muted-foreground text-xs">{t('oaNoteHint')}</p>
-      </div>
-    </FormDialog>
+      <Textarea
+        rows={1}
+        maxLength={MAX_NOTE_LENGTH}
+        placeholder={t('oaNoteLabel')}
+        aria-label={`${t('oaNoteLabel')}: ${label}`}
+        className="min-h-8 text-xs"
+        value={note}
+        disabled={saving}
+        onChange={(e) => setNote(e.target.value)}
+        onBlur={() => {
+          if ((cell.note ?? '').trim() !== note.trim())
+            onSave(buildOverrideRecord(studentId, objectiveId, decision, note));
+        }}
+      />
+    </div>
+  );
+}
+
+/** Tanda bila status TP murid melanggar aturan impor e-Rapor. */
+function EraporIssueBadge({ issue, final }: { issue: EraporIssue | null; final: number | null }) {
+  const t = useTranslations('grades');
+  if (!issue || final === null) return null;
+  return (
+    <ToneBadge tone="amber" dot={false} className="mt-1.5 h-auto whitespace-normal">
+      <TriangleAlert className="size-3 shrink-0" aria-hidden />
+      {t(`oaErapor_${issue}`, { score: Math.round(final) })}
+    </ToneBadge>
   );
 }
 
@@ -312,12 +283,36 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
   const t = useTranslations('grades');
   const te = useTranslations();
   const [includeAll, setIncludeAll] = useState(false);
-  const [target, setTarget] = useState<{ student: Student; objective: Objective; cell: Cell } | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const locale = useLocale();
   const q = useAchievement(semesterId, classId, subjectId, includeAll);
   const data = q.data;
   const { school } = useSchool();
+  const queryClient = useQueryClient();
+  const recap = useQuery({
+    queryKey: ['grading-recap', school.schoolId, semesterId, classId, subjectId],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/v1/grading/recap', {
+          params: { header: schoolHeader(school.schoolId), query: { semesterId, classId, subjectId } },
+        }),
+      ),
+  });
+  const finalOf = new Map((recap.data?.students ?? []).map((s) => [s.studentId, s.final]));
+  const saveOverride = useMutation({
+    mutationFn: async (record: OverrideRecord) =>
+      unwrap(
+        await api.PUT('/v1/grading/objective-achievement', {
+          params: { header: schoolHeader(school.schoolId) },
+          body: { semesterId, classId, subjectId, records: [record] },
+        }),
+      ),
+    onSuccess: (_d, record) => {
+      toast.success(isClearingRecord(record) ? t('oaOverrideCleared') : t('oaOverrideSaved'));
+      queryClient.invalidateQueries({ queryKey: ['objective-achievement', school.schoolId] });
+    },
+    onError: (e) => toast.error(te(errorKey(e))),
+  });
   const exportErapor = useMutation({
     mutationFn: async (d: Data) => {
       const recap = unwrap(
@@ -328,9 +323,8 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
       const finalOf = new Map(recap.students.map((s) => [s.studentId, s.final]));
       const rows = eraporGradeRows(d.students, (i) => finalOf.get(d.students[i]!.studentId) ?? null);
       saveBlob(await buildEraporGrades('FORMAT IMPORT NILAI RAPOR', d.objectives, rows), 'nilai-erapor.xlsx');
-      return rows.filter((r) => r.autoR !== null).length;
     },
-    onSuccess: (auto) => toast.success(t('oaEraporDone', { auto })),
+    onSuccess: () => toast.success(t('oaEraporDone')),
     onError: (e) => toast.error(te(errorKey(e))),
   });
 
@@ -381,32 +375,27 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
     );
   }
 
-  const open = (student: Student, objective: Objective, cell: Cell) =>
-    setTarget({ student, objective, cell });
   const total = data.students.length;
+  const issueOf = (s: Student) => eraporIssue(finalOf.get(s.studentId) ?? null, s.cells);
+  const issueCount = data.students.filter((s) => issueOf(s) !== null).length;
+  const editor = (s: Student, o: Objective, cell: Cell) =>
+    canEdit && !s.locked ? (
+      <CellEditor
+        key={`${s.studentId}:${o.id}:${cell.note ?? ''}`}
+        cell={cell}
+        studentId={s.studentId}
+        objectiveId={o.id}
+        label={t('oaEditAria', { name: s.name, objective: o.code ?? o.description })}
+        saving={saveOverride.isPending}
+        onSave={(r) => saveOverride.mutate(r)}
+      />
+    ) : null;
   // Layar sempit: satu TP ditampilkan sekaligus, dipilih lewat deretan tombol TP.
   const focusIndex = Math.max(
     0,
     data.objectives.findIndex((o) => o.id === focusId),
   );
   const focus = data.objectives[focusIndex];
-
-  const editButton = (student: Student, objective: Objective, cell: Cell) =>
-    canEdit && !student.locked ? (
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="max-lg:min-h-11 w-fit"
-        aria-label={t('oaEditAria', {
-          name: student.name,
-          objective: objective.code ?? objective.description,
-        })}
-        onClick={() => open(student, objective, cell)}
-      >
-        <Pencil className="size-3.5" aria-hidden /> {t('oaEdit')}
-      </Button>
-    ) : null;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
@@ -464,6 +453,15 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
         )}
       </div>
       <p className="text-muted-foreground -mt-2 text-xs">{t('oaEraporHelp')}</p>
+      {issueCount > 0 && (
+        <p
+          role="note"
+          className={cn('flex items-start gap-2 rounded-xl border p-3 text-sm', TONES.amber.soft)}
+        >
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>{t('oaEraporIssues', { count: issueCount })}</span>
+        </p>
+      )}
 
       {total === 0 ? (
         <EmptyPanel
@@ -519,6 +517,7 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
                           {t('oaLockedBadge')}
                         </ToneBadge>
                       )}
+                      <EraporIssueBadge issue={issueOf(s)} final={finalOf.get(s.studentId) ?? null} />
                     </th>
                     {data.objectives.map((o, i) => {
                       const cell = s.cells[i];
@@ -526,8 +525,8 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
                         <td key={o.id} className="px-3 py-3">
                           {cell && (
                             <div className="grid gap-2">
-                              <CellBody cell={cell} />
-                              {editButton(s, o, cell)}
+                              <CellBody cell={cell} editable={canEdit && !s.locked} />
+                              {editor(s, o, cell)}
                             </div>
                           )}
                         </td>
@@ -576,53 +575,41 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
                   const cell = s.cells[focusIndex];
                   if (!cell) return null;
                   const editable = canEdit && !s.locked;
-                  const body = (
-                    <>
-                      <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 text-sm font-medium break-words">{s.name}</span>
-                        <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
-                          {s.nis}
-                          {cell.source === 'override' && (
-                            <span className="inline-flex items-center gap-1">
-                              <GraduationCap className="size-3.5" aria-hidden />
-                              {t('oaSource_override')}
-                            </span>
-                          )}
-                          {s.locked && (
-                            <span className="inline-flex items-center gap-1">
-                              <Lock className="size-3" aria-hidden />
-                              {t('oaLockedBadge')}
-                            </span>
-                          )}
-                        </span>
-                        {cell.note && (
-                          <span className="text-muted-foreground line-clamp-1 text-xs italic">
-                            {cell.note}
-                          </span>
-                        )}
-                      </span>
-                      <span className="flex shrink-0 flex-col items-end gap-0.5">
-                        <StatusBadge status={cellStatus(cell)} />
-                        <span className="text-xs font-semibold tabular-nums">
-                          {formatPercent(cell.percent, locale)}
-                        </span>
-                      </span>
-                      {editable && <Pencil className="text-muted-foreground size-4 shrink-0" aria-hidden />}
-                    </>
-                  );
                   return (
-                    <li key={s.studentId}>
-                      {editable ? (
-                        <button
-                          type="button"
-                          className="hover:bg-muted/30 focus-visible:ring-ring/60 flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
-                          onClick={() => open(s, focus, cell)}
-                        >
-                          {body}
-                        </button>
-                      ) : (
-                        <div className="flex min-h-14 items-center gap-3 px-3 py-2.5">{body}</div>
-                      )}
+                    <li key={s.studentId} className="grid gap-2 px-3 py-2.5">
+                      <div className="flex items-start gap-3">
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 text-sm font-medium break-words">{s.name}</span>
+                          <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
+                            {s.nis}
+                            {cell.source === 'override' && (
+                              <span className="inline-flex items-center gap-1">
+                                <GraduationCap className="size-3.5" aria-hidden />
+                                {t('oaSource_override')}
+                              </span>
+                            )}
+                            {s.locked && (
+                              <span className="inline-flex items-center gap-1">
+                                <Lock className="size-3" aria-hidden />
+                                {t('oaLockedBadge')}
+                              </span>
+                            )}
+                          </span>
+                          {cell.note && !editable && (
+                            <span className="text-muted-foreground line-clamp-1 text-xs italic">
+                              {cell.note}
+                            </span>
+                          )}
+                          <EraporIssueBadge issue={issueOf(s)} final={finalOf.get(s.studentId) ?? null} />
+                        </span>
+                        <span className="flex shrink-0 flex-col items-end gap-0.5">
+                          {!editable && <StatusBadge status={cellStatus(cell)} />}
+                          <span className="text-xs font-semibold tabular-nums">
+                            {formatPercent(cell.percent, locale)}
+                          </span>
+                        </span>
+                      </div>
+                      {editor(s, focus, cell)}
                     </li>
                   );
                 })}
@@ -630,17 +617,6 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
             </div>
           )}
         </>
-      )}
-
-      {target && (
-        <OverrideDialog
-          key={`${target.student.studentId}:${target.objective.id}`}
-          target={target}
-          semesterId={semesterId}
-          classId={classId}
-          subjectId={subjectId}
-          onClose={() => setTarget(null)}
-        />
       )}
     </div>
   );
