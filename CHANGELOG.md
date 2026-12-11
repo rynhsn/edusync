@@ -7,6 +7,19 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.26.0] - 2026-12-11
+
+### Ditambahkan
+
+- **Designer rapor** lebih fleksibel, untuk rapor hasil belajar dan rapor sementara: jenis huruf (Helvetica, Times, Courier),
+  warna latar dan teks judul tabel, judul dan kop huruf kapital, posisi logo sekolah (kiri, kanan, atas) dan logo kedua
+  (mis. logo yayasan), baris identitas murid (urutan, sembunyikan, judul, satu atau dua kolom), serta sampai 5 tabel isian
+  tetap buatan sekolah (mis. keterangan predikat) yang bisa diletakkan di antara bagian lain.
+
+### Diubah
+
+- `PUT /v1/report-cards/settings` menerima body sampai 2 MB (logo kedua disimpan di tata letak).
+
 ## [0.25.0] - 2026-12-11
 
 ### Ditambahkan
