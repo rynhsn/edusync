@@ -4910,6 +4910,7 @@
     "interimButton": "Rapor sementara",
     "interimTitle": "Cetak rapor sementara",
     "interimHint": "Satu PDF untuk seluruh murid kelas {className}, satu halaman per murid. Kolom dan judul mengikuti templat di Pengaturan rapor.",
+    "interimHintOne": "Satu PDF untuk {name}. Kolom dan judul mengikuti templat di Pengaturan rapor.",
     "interimDate": "Tanggal rapor",
     "interimDownload": "Unduh PDF",
     "interimDone": "Rapor sementara diunduh.",

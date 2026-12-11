@@ -18,7 +18,10 @@ import { reportSettingsKey } from './report-data';
 
 const today = () => new Date().toLocaleDateString('sv-SE');
 
-/** Cetak rapor sementara satu kelas. Kolom dan judul mengikuti templat di pengaturan rapor; di sini hanya tanggal. */
+/**
+ * Cetak rapor sementara satu kelas, atau satu murid bila `student` diisi. Kolom dan judul mengikuti templat di pengaturan
+ * rapor; di sini hanya tanggal.
+ */
 export function InterimDialog({
   open,
   onClose,
@@ -26,6 +29,7 @@ export function InterimDialog({
   classId,
   className,
   semesterName,
+  student,
 }: {
   open: boolean;
   onClose: () => void;
@@ -33,6 +37,7 @@ export function InterimDialog({
   classId: string;
   className: string;
   semesterName: string;
+  student?: { studentId: string; name: string } | null;
 }) {
   const t = useTranslations('reportCards');
   const te = useTranslations();
@@ -58,9 +63,9 @@ export function InterimDialog({
         }),
       );
       await downloadInterimPdf(
-        data,
+        student ? { ...data, students: data.students.filter((x) => x.id === student.studentId) } : data,
         date || today(),
-        `rapor-sementara-${slugify(className)}-${slugify(semesterName)}.pdf`,
+        `rapor-sementara-${slugify(student ? student.name : className)}-${slugify(semesterName)}.pdf`,
       );
       toast.success(t('interimDone'));
     } catch (e) {
@@ -79,7 +84,7 @@ export function InterimDialog({
         }
       }}
       title={t('interimTitle')}
-      description={t('interimHint', { className })}
+      description={student ? t('interimHintOne', { name: student.name }) : t('interimHint', { className })}
       submitLabel={t('interimDownload')}
       disabled={!settings.data || missing}
       error={error}

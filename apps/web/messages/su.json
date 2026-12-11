@@ -4910,6 +4910,7 @@
     "interimButton": "Rapor samentara",
     "interimTitle": "Citak rapor samentara",
     "interimHint": "Hiji PDF pikeun sakabéh murid kelas {className}, hiji kaca per murid. Kolom jeung judul nuturkeun citakan dina Setélan rapor.",
+    "interimHintOne": "Hiji PDF pikeun {name}. Kolom jeung judul nuturkeun citakan dina Setélan rapor.",
     "interimDate": "Tanggal rapor",
     "interimDownload": "Undeur PDF",
     "interimDone": "Rapor samentara geus diundeur.",

@@ -187,6 +187,7 @@ export function ReportCardsView() {
   const [preview, setPreview] = useState<Target | null>(null);
   const [noteFor, setNoteFor] = useState<Target | null>(null);
   const [responsesFor, setResponsesFor] = useState<Target | null>(null);
+  const [interimFor, setInterimFor] = useState<Target | null>(null);
   const [dialog, setDialog] = useState<'finalize' | 'incomplete' | 'reopen' | 'interim' | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [ledgerBusy, setLedgerBusy] = useState(false);
@@ -642,6 +643,15 @@ export function ReportCardsView() {
                             disabled: busyStudent === r.studentId,
                             onSelect: () => downloadOne(r.studentId),
                           },
+                          {
+                            key: 'interim',
+                            label: t('interimButton'),
+                            icon: FileText,
+                            onSelect: () => {
+                              setInterimFor(target);
+                              setDialog('interim');
+                            },
+                          },
                         ]}
                       />
                     </div>
@@ -659,7 +669,11 @@ export function ReportCardsView() {
 
       <InterimDialog
         open={dialog === 'interim'}
-        onClose={() => setDialog(null)}
+        onClose={() => {
+          setDialog(null);
+          setInterimFor(null);
+        }}
+        student={interimFor}
         semesterId={semesterId}
         classId={classId}
         className={className}
