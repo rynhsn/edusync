@@ -7,6 +7,20 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.21.0] - 2026-12-11
+
+### Ditambahkan
+
+- **Ekspor untuk e-Rapor** di tab Ketercapaian TP: berkas Excel berisi NISN, nama, nilai rapor (dibulatkan), dan T/R tiap TP
+  apa adanya, untuk disalin ke templat impor nilai e-Rapor. Respons ketercapaian TP kini membawa `nisn`.
+- Tanda aturan e-Rapor per murid di Ketercapaian TP: nilai rapor di bawah 100 wajib punya minimal satu TP Belum tercapai,
+  nilai 100 tidak boleh punya.
+
+### Diubah
+
+- Keputusan guru di Ketercapaian TP diisi langsung di sel (pilihan radio tersimpan saat dipilih, catatan tersimpan saat
+  kolomnya ditinggalkan), tanpa jendela popup.
+
 ## [0.20.0] - 2026-12-11
 
 ### Ditambahkan
