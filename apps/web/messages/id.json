@@ -2951,7 +2951,6 @@
     "groupLabel": "Kelompok mapel",
     "groupNone": "Tanpa kelompok",
     "localContent": "Muatan lokal",
-    "localContentHint": "Tandai bila mapel ini muatan lokal sekolah atau daerah.",
     "sortOrder": "Urutan",
     "sortOrderHint": "Angka kecil tampil lebih dulu di struktur kurikulum.",
     "active": "Aktif",

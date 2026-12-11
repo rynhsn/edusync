@@ -2951,7 +2951,6 @@
     "groupLabel": "Subject group",
     "groupNone": "No group",
     "localContent": "Local content",
-    "localContentHint": "Tick if this is a school or regional local-content subject.",
     "sortOrder": "Order",
     "sortOrderHint": "Smaller numbers appear first in the curriculum structure.",
     "active": "Active",

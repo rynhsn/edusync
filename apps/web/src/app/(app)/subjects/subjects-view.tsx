@@ -67,7 +67,6 @@ interface Draft {
   kind: SubjectKindKey;
   /** Varian agama; hanya berlaku bila kelompoknya agama. */
   religionVariant: ReligionVariantKey | '';
-  isLocalContent: boolean;
   /** Urutan tampil sebagai teks isian; '' = bawaan. */
   sortOrder: string;
   active: boolean;
@@ -78,7 +77,6 @@ const EMPTY: Draft = {
   subjectGroup: '',
   kind: 'compulsory',
   religionVariant: '',
-  isLocalContent: false,
   sortOrder: '',
   active: true,
 };
@@ -92,7 +90,8 @@ function toBody(d: Draft) {
     subjectGroup: d.subjectGroup === '' ? null : d.subjectGroup,
     kind: d.kind,
     religionVariant: religionVariantFor(d),
-    isLocalContent: d.isLocalContent,
+    // Penanda muatan lokal mengikuti jenis mapel (tidak diisi terpisah lagi).
+    isLocalContent: d.kind === 'local_content',
     active: d.active,
     ...(order === '' ? {} : { sortOrder: Number(order) }),
   };
@@ -234,18 +233,6 @@ function SubjectFields({
       </div>
       <div className="flex items-start gap-3">
         <Checkbox
-          id={`${idPrefix}-local`}
-          className="mt-0.5"
-          checked={draft.isLocalContent}
-          onCheckedChange={(c) => onChange({ ...draft, isLocalContent: c === true })}
-        />
-        <Label htmlFor={`${idPrefix}-local`} className="grid cursor-pointer gap-0.5">
-          <span className="text-sm font-medium">{t('localContent')}</span>
-          <span className="text-muted-foreground text-xs font-normal">{t('localContentHint')}</span>
-        </Label>
-      </div>
-      <div className="flex items-start gap-3">
-        <Checkbox
           id={`${idPrefix}-active`}
           className="mt-0.5"
           checked={draft.active}
@@ -351,7 +338,6 @@ export function SubjectsView() {
       subjectGroup: s.subjectGroup ?? '',
       kind: s.kind ?? 'compulsory',
       religionVariant: s.religionVariant ?? '',
-      isLocalContent: s.isLocalContent ?? false,
       sortOrder: s.sortOrder === undefined ? '' : String(s.sortOrder),
       active: s.active ?? true,
     });
