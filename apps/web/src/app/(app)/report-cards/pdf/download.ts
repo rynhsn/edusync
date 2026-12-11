@@ -3,6 +3,7 @@ import { createElement, type ReactElement } from 'react';
 import type { ReportDisplayOptions } from '@/lib/report-v2';
 import { buildExport, saveBlob } from '@/lib/sheet';
 import { buildLedgerRows, ledgerWidths, reportCardFileName, safeSheetName } from './format';
+import type { InterimData } from './interim-pdf';
 import type { SignLabels } from './report-card-pdf';
 import type { RecapClass, ReportCardDoc } from './types';
 
@@ -43,6 +44,17 @@ export async function downloadClassReportCardsPdf(
 ): Promise<void> {
   if (docs.length === 0) return;
   saveBlob(await renderPdf(docs, labels, display), fileName);
+}
+
+/** Unduh rapor sementara satu kelas, satu halaman per murid. */
+export async function downloadInterimPdf(data: InterimData, date: string, fileName: string): Promise<void> {
+  if (data.students.length === 0) return;
+  const [{ pdf }, { InterimDocument }] = await Promise.all([
+    import('@react-pdf/renderer'),
+    import('./interim-pdf'),
+  ]);
+  const element = createElement(InterimDocument, { data, date }) as unknown as ReactElement<DocumentProps>;
+  saveBlob(await pdf(element).toBlob(), fileName);
 }
 
 /** Unduh leger Excel: No, Nama, NIS, nilai akhir tiap mapel, Rata-rata. */

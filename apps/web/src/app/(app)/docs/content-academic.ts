@@ -568,6 +568,18 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             href: '/report-cards',
           },
           {
+            heading: 'Rapor sementara',
+            body: 'Rapor sementara adalah cetakan nilai tengah semester per murid, satu halaman per murid, dengan kop sekolah, identitas murid, dan tabel mata pelajaran yang dikelompokkan menurut kelompok mapel. Kolom nilainya diatur sekolah di Pengaturan rapor, kartu Templat rapor sementara: pilih 1 sampai 6 komponen penilaian, urutkan, dan beri judul kolom bila perlu (kosong memakai nama komponen, misalnya Penilaian Harian atau ATS). Anda juga mengatur tiga baris judul (boleh memakai {tahun} dan {semester}), tampil tidaknya judul kelompok mapel, tanda tangan yang dicetak (wali kelas, kepala sekolah, orang tua/wali), dan tempat pada baris tanda tangan. Setiap sel berisi rata-rata persen skor murid pada komponen itu, dibulatkan, dan tanda - bila belum ada skor. Asesmen awal tidak dihitung. Nilainya dihitung dari data terkini, bukan dari rapor final.',
+            steps: [
+              'Buka Pengaturan rapor, isi kartu Templat rapor sementara, lalu klik Simpan.',
+              'Buka menu Rapor, pilih semester dan kelas, lalu klik Rapor sementara.',
+              'Pilih tanggal rapor, lalu klik Unduh PDF.',
+            ],
+            href: '/report-cards',
+            warning:
+              'Selama templat belum disimpan, tombol cetak hanya menampilkan petunjuk untuk mengaturnya di Pengaturan rapor.',
+          },
+          {
             heading: 'Mengatur nama penandatangan dan kalimat deskripsi rapor',
             body: 'Di Pengaturan rapor Anda mengisi nama dan NIP kepala sekolah, kota, dan alamat sekolah yang tercetak di rapor, serta kalimat deskripsi capaian untuk predikat A sampai D. Deskripsi capaian wajib diisi, sedangkan nama, NIP, kota, dan alamat boleh dikosongkan. Bila kepala sekolah sudah ditandai di menu Surat > Penandatangan, nama dan NIP-nya yang dipakai di rapor dan isian di sini hanya cadangan.',
             steps: [
@@ -717,6 +729,18 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             href: '/report-cards',
           },
           {
+            heading: 'Interim report',
+            body: 'The interim report is a printout of mid-semester scores per student, one page per student, with the school letterhead, the student identity, and a subject table grouped by subject group. The school sets the score columns in Report card settings, in the Interim report template card: pick 1 to 6 grade components, put them in order, and give each column a heading if needed (empty uses the component name, for example Daily assessment or ATS). You also set the three title lines (you may use {tahun} and {semester}), whether subject group headings show, which signatures print (homeroom teacher, principal, parent/guardian), and the place on the signature line. Each cell holds the rounded mean percent of the student scores in that component, and - when there are none. Initial assessments are not counted. Scores are calculated from current data, not from the final report card.',
+            steps: [
+              'Open Report card settings, fill in the Interim report template card, and click Save.',
+              'Open the Report cards menu, pick the semester and class, and click Interim report.',
+              'Choose the report date and click Download PDF.',
+            ],
+            href: '/report-cards',
+            warning:
+              'Until the template is saved, the print button only shows a note on setting it up in Report card settings.',
+          },
+          {
             heading: 'Setting the signer name and the report card descriptions',
             body: 'In Report card settings you enter the principal name and NIP, the city, and the school address printed on the report card, plus the achievement description sentences for predicates A to D. Achievement descriptions are required, while name, NIP, city, and address may be left empty. If the principal is already marked in Letters > Signers, that name and NIP are used on the report card and the fields here are only a fallback.',
             steps: [
@@ -864,6 +888,18 @@ export const ACADEMIC_DOCS: DocArticle[] = [
               'Kanggo leger kelas, pilih unduhan Excel.',
             ],
             href: '/report-cards',
+          },
+          {
+            heading: 'Rapor samentara',
+            body: 'Rapor samentara nyaéta citakan nilai pertengahan semester per murid, hiji kaca per murid, kalayan kop sakola, identitas murid, jeung tabel mata pelajaran nu dikelompokkeun nurutkeun kelompok mapel. Kolom nilaina diatur ku sakola dina Setélan rapor, kartu Citakan rapor samentara: pilih 1 nepi ka 6 komponén panilaian, urutkeun, jeung méré judul kolom upami perlu (kosong maké ngaran komponén, upamana Penilaian Harian atawa ATS). Anjeun ogé ngatur tilu baris judul (tiasa maké {tahun} jeung {semester}), muncul henteuna judul kelompok mapel, tanda tangan nu dicitak (wali kelas, kepala sakola, kolot/wali), jeung tempat dina baris tanda tangan. Unggal sél eusina rata-rata persén skor murid dina komponén éta, dibuleudkeun, jeung - upami can aya skor. Asesmen awal teu diétang. Nilaina diitung tina data pangpayunna, lain tina rapor final.',
+            steps: [
+              'Buka Setélan rapor, eusian kartu Citakan rapor samentara, tuluy klik Simpen.',
+              'Buka ménu Rapor, pilih semester jeung kelas, tuluy klik Rapor samentara.',
+              'Pilih tanggal rapor, tuluy klik Undeur PDF.',
+            ],
+            href: '/report-cards',
+            warning:
+              'Salila citakan can disimpen, tombol citak ngan némbongkeun pituduh pikeun ngaturna dina Setélan rapor.',
           },
           {
             heading: 'Nyetél nami nu nandatanganan sareng kalimah déskripsi rapor',

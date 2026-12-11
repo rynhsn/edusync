@@ -7,6 +7,7 @@ import {
   Download,
   Eye,
   FileSpreadsheet,
+  FileText,
   Gauge,
   ListChecks,
   ListFilter,
@@ -58,6 +59,7 @@ import {
 } from '@/lib/report-v2';
 import { semesterLabel } from '@/lib/semester-label';
 import { cn } from '@/lib/utils';
+import { InterimDialog } from './interim-dialog';
 import { NarrativesPanel } from './narratives-panel';
 import { NotesDialog } from './notes-dialog';
 import { downloadClassReportCardsPdf, downloadReportCardPdf, exportLedgerExcel } from './pdf/download';
@@ -185,7 +187,7 @@ export function ReportCardsView() {
   const [preview, setPreview] = useState<Target | null>(null);
   const [noteFor, setNoteFor] = useState<Target | null>(null);
   const [responsesFor, setResponsesFor] = useState<Target | null>(null);
-  const [dialog, setDialog] = useState<'finalize' | 'incomplete' | 'reopen' | null>(null);
+  const [dialog, setDialog] = useState<'finalize' | 'incomplete' | 'reopen' | 'interim' | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [ledgerBusy, setLedgerBusy] = useState(false);
   const [busyStudent, setBusyStudent] = useState<string | null>(null);
@@ -383,6 +385,9 @@ export function ReportCardsView() {
                 {progress
                   ? t('downloadingAll', { done: progress.done, total: progress.total })
                   : t('downloadAll')}
+              </Button>
+              <Button variant="outline" disabled={rows.length === 0} onClick={() => setDialog('interim')}>
+                <FileText className="size-4" /> {t('interimButton')}
               </Button>
               <Button disabled={rows.length === 0 || allFinal} onClick={() => setDialog('finalize')}>
                 <Lock className="size-4" /> {t('finalizeClass')}
@@ -652,6 +657,14 @@ export function ReportCardsView() {
       <NotesDialog semesterId={semesterId} target={noteFor} onClose={() => setNoteFor(null)} />
       <ResponsesDialog semesterId={semesterId} target={responsesFor} onClose={() => setResponsesFor(null)} />
 
+      <InterimDialog
+        open={dialog === 'interim'}
+        onClose={() => setDialog(null)}
+        semesterId={semesterId}
+        classId={classId}
+        className={className}
+        semesterName={semester?.name ?? ''}
+      />
       <ConfirmDialog
         open={dialog === 'finalize'}
         title={t('finalizeTitle')}
