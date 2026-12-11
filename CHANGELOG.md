@@ -7,6 +7,27 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.27.0] - 2026-12-11
+
+### Ditambahkan
+
+- **Kop sekolah** diatur sekali di Pengaturan sekolah, tab Kop (baris di atas nama sekolah, isi dari identitas atau baris
+  sendiri, posisi logo, logo kedua, kapital, garis bawah), dengan pratinjau. Endpoint baru `PUT /v1/school/kop`; identitas
+  sekolah kini memuat `kop`. Migrasi `0143_school_kop` menambah kolom `school_identity.kop`.
+- Rapor, rapor sementara, lembar ujian, dan templat SKL bisa memilih kop sekolah atau kop sendiri; surat dan kwitansi
+  memakai kop sekolah.
+
+### Diubah
+
+- Pengaturan rapor kini bertab: Umum, Deskripsi, Rapor, Rapor sementara, dan SMK. Designer menyatu dengan pengaturan isi:
+  templat rapor sementara (kolom nilai, judul, tempat) dan pilihan kokurikuler/tanggapan orang tua diatur di tab yang sama
+  dengan tata letak dan pratinjaunya. `/report-cards/designer` diarahkan ke tab tersebut.
+- Rapor dan lembar ujian yang kopnya belum pernah diatur mengikuti kop sekolah; yang sudah diatur tetap memakai kop sendiri.
+
+### Diperbaiki
+
+- Tanda tangan tunggal di PDF SKL tidak lagi menyempit menjadi satu kata per baris.
+
 ## [0.26.0] - 2026-12-11
 
 ### Ditambahkan
