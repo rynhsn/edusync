@@ -65,6 +65,7 @@ interface Criteria {
   threshold: number | null;
   note: string | null;
   active: boolean;
+  predicate: { predicateA: number; predicateB: number; predicateC: number } | null;
   effectiveThreshold: number | null;
   levels?: {
     id: string;
@@ -330,7 +331,18 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
                 r.effectiveThreshold === null ? (
                   <span className="text-muted-foreground text-sm">{t('noThreshold')}</span>
                 ) : (
-                  <span className="font-semibold tabular-nums">{formatKkm(r.effectiveThreshold)}</span>
+                  <div className="grid gap-0.5">
+                    <span className="font-semibold tabular-nums">{formatKkm(r.effectiveThreshold)}</span>
+                    {r.predicate && (
+                      <span className="text-muted-foreground text-xs tabular-nums">
+                        {t('predicateShort', {
+                          a: r.predicate.predicateA,
+                          b: r.predicate.predicateB,
+                          c: r.predicate.predicateC,
+                        })}
+                      </span>
+                    )}
+                  </div>
                 ),
             },
           ]}
@@ -567,6 +579,8 @@ function useIssueText() {
         return t('issue_range_order', { n });
       case 'overlap':
         return t('issue_overlap', { a: n, b: (i.other ?? 0) + 1 });
+      case 'predicate_invalid':
+        return t('issue_predicate_invalid');
     }
   };
 }
@@ -606,6 +620,11 @@ function CriteriaForm({
   );
   const initial = row ? toDraft(row) : emptyDraft('numeric');
   const [draft, setDraft] = useState<CriteriaDraft>(initial);
+  // Tambah baru: boleh banyak mapel sekaligus (dikirim lewat /bulk bila lebih dari satu).
+  const [picked, setPicked] = useState<string[]>(() => (scope.subjectId ? [scope.subjectId] : []));
+  const [replaceExisting, setReplaceExisting] = useState(false);
+  const multi = !row && picked.length > 1;
+  const subjectIds = row ? [scope.subjectId] : picked;
   const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -615,20 +634,21 @@ function CriteriaForm({
   const levelIssues = (index: number) =>
     visible.filter((i) => i.index === index || (i.code === 'overlap' && i.other === index));
   const generalIssues = visible.filter((i) => i.index === undefined);
-  const duplicate = all.find(
+  const taken = all.filter(
     (r) =>
       r.id !== row?.id &&
       r.objectiveId === (row?.objectiveId ?? null) &&
-      r.subjectId === scope.subjectId &&
+      subjectIds.includes(r.subjectId) &&
       (r.levelCode ?? '') === scope.levelCode &&
       (r.programId ?? '') === scope.programId,
   );
+  const duplicate = taken.length > 0;
 
   const save = useMutation({
     mutationFn: async () => {
       const built = buildBody(
         {
-          subjectId: scope.subjectId,
+          subjectId: row ? scope.subjectId : (picked[0] ?? ''),
           levelCode: scope.levelCode === '' ? null : scope.levelCode,
           programId: scope.programId === '' ? null : scope.programId,
           objectiveId: row?.objectiveId ?? null,
@@ -636,6 +656,15 @@ function CriteriaForm({
         draft,
       );
       if (!built.ok) throw new Error('invalid');
+      if (multi) {
+        const { subjectId: _s, objectiveId: _o, ...rest } = built.body;
+        return unwrap(
+          await api.POST('/v1/achievement-criteria/bulk', {
+            params: header,
+            body: { ...rest, subjectIds: picked, replaceExisting },
+          }),
+        );
+      }
       if (row) {
         return unwrap(
           await api.PUT('/v1/achievement-criteria/{id}', {
@@ -647,7 +676,14 @@ function CriteriaForm({
       return unwrap(await api.POST('/v1/achievement-criteria', { params: header, body: built.body }));
     },
     onSuccess: (saved) => {
-      toastWithSync(row ? t('updated') : t('created'), saved);
+      toastWithSync(
+        row
+          ? t('updated')
+          : 'created' in saved
+            ? t('createdMany', { created: saved.created, replaced: saved.replaced })
+            : t('created'),
+        saved,
+      );
       onSaved();
     },
     onError: (e) => {
@@ -670,7 +706,7 @@ function CriteriaForm({
       description={t('formHelp')}
       submitLabel={save.isPending ? t('saving') : t('save')}
       error={error}
-      disabled={!dirty || scope.subjectId === ''}
+      disabled={!dirty || subjectIds.length === 0 || (multi && duplicate && !replaceExisting)}
       onSubmit={async () => {
         setError(null);
         if (issues.length > 0) {
@@ -681,21 +717,61 @@ function CriteriaForm({
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid content-start gap-2 sm:col-span-2">
-          <Label htmlFor="kktp-subject">{t('subject')}</Label>
-          <SelectField
-            id="kktp-subject"
-            className={TOUCH_SELECT}
-            value={scope.subjectId}
-            onChange={(e) => setScope((s) => ({ ...s, subjectId: e.target.value }))}
-          >
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </SelectField>
-        </div>
+        {row ? (
+          <div className="grid content-start gap-2 sm:col-span-2">
+            <Label htmlFor="kktp-subject">{t('subject')}</Label>
+            <SelectField
+              id="kktp-subject"
+              className={TOUCH_SELECT}
+              value={scope.subjectId}
+              onChange={(e) => setScope((s) => ({ ...s, subjectId: e.target.value }))}
+            >
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+        ) : (
+          <fieldset className="grid content-start gap-2 sm:col-span-2">
+            <legend className="mb-2 text-sm font-medium">
+              {t('subjectsPick', { count: picked.length })}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPicked(subjects.map((s) => s.id))}
+              >
+                {t('pickAll')}
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setPicked([])}>
+                {t('pickNone')}
+              </Button>
+            </div>
+            <div className="grid max-h-48 gap-1 overflow-y-auto rounded-xl border p-2 sm:grid-cols-2">
+              {subjects.map((s) => (
+                <div key={s.id} className="flex items-center gap-2">
+                  <Checkbox
+                    id={`kktp-pick-${s.id}`}
+                    checked={picked.includes(s.id)}
+                    onCheckedChange={(v) =>
+                      setPicked((p) => (v === true ? [...p, s.id] : p.filter((x) => x !== s.id)))
+                    }
+                  />
+                  <Label
+                    htmlFor={`kktp-pick-${s.id}`}
+                    className="cursor-pointer text-sm font-normal max-md:flex max-md:min-h-11 max-md:items-center"
+                  >
+                    {s.name}
+                  </Label>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <div className="grid content-start gap-2">
           <Label htmlFor="kktp-level">{t('level')}</Label>
           <SelectField
@@ -729,9 +805,26 @@ function CriteriaForm({
           </SelectField>
         </div>
       </div>
-      {duplicate && (
+      {duplicate && !multi && (
         <Alert>
           <AlertDescription>{t('duplicateScope')}</AlertDescription>
+        </Alert>
+      )}
+      {duplicate && multi && (
+        <Alert>
+          <AlertDescription className="grid gap-2">
+            <span>{t('duplicateMany', { names: taken.map((r) => r.subjectName).join(', ') })}</span>
+            <span className="flex items-center gap-2">
+              <Checkbox
+                id="kktp-replace"
+                checked={replaceExisting}
+                onCheckedChange={(v) => setReplaceExisting(v === true)}
+              />
+              <Label htmlFor="kktp-replace" className="cursor-pointer text-sm font-normal">
+                {t('replaceExisting')}
+              </Label>
+            </span>
+          </AlertDescription>
         </Alert>
       )}
 
@@ -923,6 +1016,32 @@ function CriteriaForm({
             <li key={x.code}>{issueText(x)}</li>
           ))}
         </ul>
+      )}
+
+      {!row?.objectiveId && (
+        <fieldset className="grid gap-2">
+          <legend className="text-sm font-medium">{t('predicateTitle')}</legend>
+          <p className="text-muted-foreground text-xs">{t('predicateHelp')}</p>
+          <div className="grid grid-cols-3 gap-3 sm:max-w-sm">
+            {(['a', 'b', 'c'] as const).map((k) => (
+              <div key={k} className="grid gap-1.5">
+                <Label htmlFor={`kktp-pred-${k}`} className="text-xs">
+                  {t('predicateMin', { p: k.toUpperCase() })}
+                </Label>
+                <Input
+                  id={`kktp-pred-${k}`}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-invalid={visible.some((i) => i.code === 'predicate_invalid')}
+                  value={draft.predicate[k]}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, predicate: { ...d.predicate, [k]: e.target.value } }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </fieldset>
       )}
 
       <div className="grid gap-2">

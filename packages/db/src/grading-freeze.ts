@@ -3,6 +3,7 @@ import {
   type ComponentCategory,
   type CriteriaMode,
   DEFAULT_OBJECTIVE_AGGREGATION,
+  DEFAULT_PREDICATE_SOURCE,
   DEFAULT_REMEDIAL_POLICY,
   type FreezeOrigin,
   type FrozenComponent,
@@ -10,6 +11,7 @@ import {
   type FrozenObjectiveCriteria,
   gradingConfigVersionOf,
   type ObjectiveAggregation,
+  type PredicateSource,
   type RemedialPolicy,
   type ResolvedFrozenGradingConfig,
   resolveFrozenGradingConfig,
@@ -105,6 +107,10 @@ export async function readLiveGradingConfig(ex: Executor, schoolId: string) {
         maxScore: l.maxScore,
         isAchieved: l.isAchieved,
       })),
+    // 0138: batas predikat KKTP, SPARSE (hanya bila diisi) supaya salinan tanpa fitur ini tidak bergeser.
+    ...(r.predicateA !== null && r.predicateB !== null && r.predicateC !== null
+      ? { predicate: { predicateA: r.predicateA, predicateB: r.predicateB, predicateC: r.predicateC } }
+      : {}),
   });
   const criteria: FrozenCriteria[] = allRows
     .filter((r) => r.objectiveId === null)
@@ -114,6 +120,7 @@ export async function readLiveGradingConfig(ex: Executor, schoolId: string) {
   );
   const aggregation = (setting?.objectiveAggregation ?? null) as ObjectiveAggregation | null;
   const remedialPolicy = (setting?.remedialPolicy ?? null) as RemedialPolicy | null;
+  const predicateSource = (setting?.predicateSource ?? null) as PredicateSource | null;
   return {
     kkm: setting?.kkm ?? DEFAULT_SETTINGS.kkm,
     predicateA: setting?.predicateA ?? DEFAULT_SETTINGS.predicateA,
@@ -130,6 +137,8 @@ export async function readLiveGradingConfig(ex: Executor, schoolId: string) {
       : {}),
     // Tahap 3.5: kebijakan remedial juga SPARSE (hanya bila bukan record_only), kunci terpisah.
     ...(remedialPolicy !== null && remedialPolicy !== DEFAULT_REMEDIAL_POLICY ? { remedialPolicy } : {}),
+    // 0138: sumber predikat, SPARSE (hanya bila bukan school).
+    ...(predicateSource !== null && predicateSource !== DEFAULT_PREDICATE_SOURCE ? { predicateSource } : {}),
   };
 }
 
@@ -169,8 +178,15 @@ export async function freezeSemesterGradingConfig(ex: Executor, p: FreezeParams)
     objectiveAggregation: live.objectiveAggregation ?? null,
     // Tahap 3.5: ditulis eksplisit supaya menimpa salinan lama yang memuatnya.
     remedialPolicy: live.remedialPolicy ?? null,
+    predicateSource: live.predicateSource ?? null,
   };
-  const { objectiveCriteria: _oc, objectiveAggregation: _oa, remedialPolicy: _rp, ...base } = live;
+  const {
+    objectiveCriteria: _oc,
+    objectiveAggregation: _oa,
+    remedialPolicy: _rp,
+    predicateSource: _ps,
+    ...base
+  } = live;
   const values = {
     schoolId: p.schoolId,
     semesterId: p.semesterId,

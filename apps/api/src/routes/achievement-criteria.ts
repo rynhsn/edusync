@@ -67,6 +67,19 @@ const levelIn = z.object({
   isAchieved: z.boolean().default(false),
 });
 
+const predicateValue = z.number().int().min(1).max(100);
+const predicateIn = z
+  .object({ predicateA: predicateValue, predicateB: predicateValue, predicateC: predicateValue })
+  .refine((p) => p.predicateA > p.predicateB && p.predicateB > p.predicateC, {
+    message: 'Batas predikat harus berurutan: A > B > C.',
+  })
+  .nullable()
+  .optional()
+  .describe(
+    'Batas predikat A/B/C khusus KKTP ini (bilangan bulat 1..100, A > B > C); null atau dihilangkan = ikut batas sekolah. ' +
+      'Dipakai hanya bila sumber predikat sekolah `criteria` (`PUT /v1/grading/settings`). Tidak boleh pada kriteria per TP.',
+  );
+
 const criteriaBody = z.object({
   subjectId: z.uuid(),
   levelCode: z.string().trim().min(1).max(20).nullable().optional(),
@@ -77,8 +90,23 @@ const criteriaBody = z.object({
   note: z.string().trim().max(500).nullable().optional(),
   active: z.boolean().default(true),
   levels: z.array(levelIn).max(MAX_RUBRIC_LEVELS).default([]),
+  predicate: predicateIn,
 });
 type CriteriaBody = z.infer<typeof criteriaBody>;
+
+const bulkBody = criteriaBody.omit({ subjectId: true, objectiveId: true }).extend({
+  subjectIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(100)
+    .describe('Mapel yang diberi kriteria yang sama (tanpa duplikat dihitung sekali)'),
+  replaceExisting: z
+    .boolean()
+    .default(false)
+    .describe(
+      'true: kriteria yang sudah ada pada cakupan yang sama diganti. false: ditolak 409 `criteria_exists`.',
+    ),
+});
 
 const levelOut = z.object({
   id: z.uuid(),
@@ -102,6 +130,10 @@ const criteriaOut = z.object({
   threshold: z.number().nullable(),
   note: z.string().nullable(),
   active: z.boolean(),
+  predicate: z
+    .object({ predicateA: z.number().int(), predicateB: z.number().int(), predicateC: z.number().int() })
+    .nullable()
+    .describe('Batas predikat khusus KKTP ini; null = ikut batas sekolah'),
   effectiveThreshold: z
     .number()
     .nullable()
@@ -178,6 +210,10 @@ async function loadViews(tx: Tx, where: ReturnType<typeof and>, includeRubric: b
       threshold: c.threshold,
       note: c.note,
       active: c.active,
+      predicate:
+        c.predicateA !== null && c.predicateB !== null && c.predicateC !== null
+          ? { predicateA: c.predicateA, predicateB: c.predicateB, predicateC: c.predicateC }
+          : null,
       effectiveThreshold: effectiveThreshold({ mode: c.mode, threshold: c.threshold, levels: own }),
       ...(includeRubric
         ? {
@@ -210,6 +246,12 @@ async function validateBody(tx: Tx, b: CriteriaBody) {
     levels: b.levels,
   });
   if (problem) throw bad(problem.code, problem.message);
+  if (b.objectiveId && b.predicate) {
+    throw bad(
+      'invalid_criteria',
+      'Batas predikat hanya untuk KKTP mapel, bukan kriteria per tujuan pembelajaran.',
+    );
+  }
 
   const [sub] = await tx.select({ id: subject.id }).from(subject).where(eq(subject.id, b.subjectId));
   if (!sub) throw bad('invalid_reference', 'Mata pelajaran tidak ditemukan.');
@@ -236,9 +278,9 @@ async function validateBody(tx: Tx, b: CriteriaBody) {
   }
 }
 
-/** Satu kriteria per cakupan (mapel, tingkat, program, TP). `exceptId` dikecualikan saat mengubah. */
-async function assertScopeFree(tx: Tx, b: CriteriaBody, exceptId?: string) {
-  const rows = await tx
+/** Kriteria yang menempati cakupan (mapel, tingkat, program, TP) itu. */
+const scopeRows = (tx: Tx, b: CriteriaBody) =>
+  tx
     .select({ id: achievementCriteria.id })
     .from(achievementCriteria)
     .where(
@@ -251,6 +293,10 @@ async function assertScopeFree(tx: Tx, b: CriteriaBody, exceptId?: string) {
           : isNull(achievementCriteria.objectiveId),
       ),
     );
+
+/** Satu kriteria per cakupan (mapel, tingkat, program, TP). `exceptId` dikecualikan saat mengubah. */
+async function assertScopeFree(tx: Tx, b: CriteriaBody, exceptId?: string) {
+  const rows = await scopeRows(tx, b);
   if (rows.some((r) => r.id !== exceptId)) {
     throw new HttpError(
       409,
@@ -285,6 +331,9 @@ const scopeValues = (b: CriteriaBody) => ({
   threshold: b.mode === 'numeric' ? (b.threshold ?? null) : null,
   note: b.note ?? null,
   active: b.active,
+  predicateA: b.predicate?.predicateA ?? null,
+  predicateB: b.predicate?.predicateB ?? null,
+  predicateC: b.predicate?.predicateC ?? null,
 });
 
 export async function achievementCriteriaRoutes(instance: FastifyInstance) {
@@ -464,6 +513,104 @@ export async function achievementCriteriaRoutes(instance: FastifyInstance) {
         }),
       );
       return reply.code(201).send(out);
+    },
+  );
+
+  app.post(
+    '/v1/achievement-criteria/bulk',
+    {
+      onRequest: gradesGate('curriculum:manage'),
+      schema: {
+        tags: ['Curriculum'],
+        summary: 'Tambah KKTP yang sama untuk banyak mapel',
+        description:
+          'Izin: `curriculum:manage`; modul `grades`. Membuat satu kriteria dengan isi yang sama (mode, ambang, level, batas ' +
+          'predikat, `levelCode`, `programId`) untuk setiap mapel di `subjectIds`, dalam satu transaksi: semua berhasil atau tidak ' +
+          'ada yang ditulis. Kriteria per TP tidak bisa dibuat lewat sini. Aturan bentuk dan galat sama dengan POST tunggal. Bila ' +
+          'ada mapel yang cakupannya sudah punya kriteria: `replaceExisting` false = 409 `criteria_exists` (pesan menyebut ' +
+          'mapelnya), true = kriteria itu diganti beserta levelnya. `created` dan `replaced` = jumlah baris dibuat dan diganti.' +
+          writeNote,
+        headers: schoolHeader,
+        body: bulkBody,
+        response: {
+          200: z.object({
+            created: z.number().int(),
+            replaced: z.number().int(),
+            criteria: z.array(criteriaOut),
+            syncedSemesterId,
+          }),
+          400: errorSchema,
+          409: errorSchema,
+          ...guarded,
+        },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const { subjectIds, replaceExisting, ...rest } = request.body;
+      const ids = [...new Set(subjectIds)].sort();
+      return conflictAs409('Kriteria untuk cakupan itu sudah ada.', () =>
+        tenant(request, async (tx) => {
+          const bodies: CriteriaBody[] = ids.map((subjectId) => ({ ...rest, subjectId, objectiveId: null }));
+          for (const b of bodies) await validateBody(tx, b);
+          for (const sid of ids) await lockSubject(tx, sid);
+          await assertLiveGradingConfigEditable(tx, ctx.schoolId);
+          const existing = new Map<string, string>();
+          for (const b of bodies) {
+            const [row] = await scopeRows(tx, b);
+            if (row) existing.set(b.subjectId, row.id);
+          }
+          if (existing.size > 0 && !replaceExisting) {
+            const names = await tx
+              .select({ name: subject.name })
+              .from(subject)
+              .where(inArray(subject.id, [...existing.keys()]))
+              .orderBy(asc(subject.sortOrder), asc(subject.name));
+            throw new HttpError(
+              409,
+              'criteria_exists',
+              `Sudah ada kriteria untuk cakupan itu pada: ${names.map((n) => n.name).join(', ')}. Pilih ganti yang ada, atau ` +
+                'keluarkan mapel tersebut.',
+            );
+          }
+          const out: string[] = [];
+          for (const b of bodies) {
+            const current = existing.get(b.subjectId);
+            if (current) {
+              await tx
+                .update(achievementCriteria)
+                .set({ ...scopeValues(b), updatedAt: new Date() })
+                .where(eq(achievementCriteria.id, current));
+              await tx.delete(achievementRubricLevel).where(eq(achievementRubricLevel.criteriaId, current));
+              await writeLevels(tx, ctx, current, b.levels);
+              out.push(current);
+            } else {
+              const [row] = await tx
+                .insert(achievementCriteria)
+                .values({ schoolId: ctx.schoolId, ...scopeValues(b), createdBy: ctx.userId })
+                .returning({ id: achievementCriteria.id });
+              await writeLevels(tx, ctx, row!.id, b.levels);
+              out.push(row!.id);
+            }
+          }
+          await audit(tx, ctx, 'achievement_criteria.bulk_upsert', 'achievement_criteria', out[0]!, {
+            subjectIds: ids,
+            levelCode: rest.levelCode ?? null,
+            programId: rest.programId ?? null,
+            mode: rest.mode,
+            created: ids.length - existing.size,
+            replaced: existing.size,
+          });
+          const synced = await syncActiveSemesterFreeze(tx, ctx);
+          const criteria = await loadViews(tx, inArray(achievementCriteria.id, out), true);
+          return {
+            created: ids.length - existing.size,
+            replaced: existing.size,
+            criteria,
+            ...(synced ? { syncedSemesterId: synced } : {}),
+          };
+        }),
+      );
     },
   );
 

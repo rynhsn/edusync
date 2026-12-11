@@ -36,6 +36,8 @@ export interface CriteriaDraft {
   note: string;
   active: boolean;
   levels: LevelDraft[];
+  /** Batas predikat A/B/C khusus KKTP ini sebagai teks isian; ketiganya kosong = ikut batas sekolah. */
+  predicate: { a: string; b: string; c: string };
 }
 
 export interface CriteriaScope {
@@ -50,6 +52,7 @@ export interface CriteriaRowLike {
   threshold: number | null;
   note: string | null;
   active: boolean;
+  predicate?: { predicateA: number; predicateB: number; predicateC: number } | null;
   levels?: {
     label: string;
     descriptor: string | null;
@@ -75,6 +78,7 @@ export interface CriteriaBody {
     maxScore: number | null;
     isAchieved: boolean;
   }[];
+  predicate: { predicateA: number; predicateB: number; predicateC: number } | null;
 }
 
 let seq = 0;
@@ -91,6 +95,7 @@ export function emptyDraft(mode: CriteriaMode = 'numeric'): CriteriaDraft {
     note: '',
     active: true,
     levels: mode === 'numeric' ? [] : [emptyLevel()],
+    predicate: { a: '', b: '', c: '' },
   };
 }
 
@@ -132,6 +137,13 @@ export function toDraft(row: CriteriaRowLike): CriteriaDraft {
     threshold: scoreToText(row.threshold),
     note: row.note ?? '',
     active: row.active,
+    predicate: row.predicate
+      ? {
+          a: String(row.predicate.predicateA),
+          b: String(row.predicate.predicateB),
+          c: String(row.predicate.predicateC),
+        }
+      : { a: '', b: '', c: '' },
     levels: (row.levels ?? []).map((l) => ({
       key: nextKey(),
       label: l.label,
@@ -169,7 +181,8 @@ export type IssueCode =
   | 'range_required'
   | 'number_invalid'
   | 'range_order'
-  | 'overlap';
+  | 'overlap'
+  | 'predicate_invalid';
 
 export interface Issue {
   code: IssueCode;
@@ -185,6 +198,7 @@ export interface Issue {
  */
 export function validateDraft(draft: CriteriaDraft): Issue[] {
   const issues: Issue[] = [];
+  if (parsePredicate(draft.predicate) === 'invalid') issues.push({ code: 'predicate_invalid' });
   if (draft.mode === 'numeric') {
     const t = parseScore(draft.threshold);
     if (t === null) issues.push({ code: 'threshold_required' });
@@ -223,6 +237,22 @@ export function validateDraft(draft: CriteriaDraft): Issue[] {
   const overlap = overlapIndexes(parsed.map((p) => (p.ok ? p : { ...p, min: null, max: null })));
   if (overlap) issues.push({ code: 'overlap', index: overlap[0], other: overlap[1] });
   return issues;
+}
+
+/**
+ * Batas predikat isian: ketiganya kosong = null (ikut sekolah); selain itu wajib bilangan bulat 1..100 dengan A > B > C,
+ * aturan yang sama dengan server.
+ */
+export function parsePredicate(p: CriteriaDraft['predicate']) {
+  const raw = [p.a, p.b, p.c].map((v) => v.trim());
+  if (raw.every((v) => v === '')) return null;
+  const [a, b, c] = raw.map((v) => (/^\d{1,3}$/.test(v) ? Number(v) : Number.NaN)) as [
+    number,
+    number,
+    number,
+  ];
+  if (![a, b, c].every((n) => n >= 1 && n <= 100) || !(a > b && b > c)) return 'invalid';
+  return { predicateA: a, predicateB: b, predicateC: c };
 }
 
 /** Indeks pasangan level yang rentangnya bertumpuk (batas inklusif), logika sama dengan `findOverlap` server. */
@@ -276,6 +306,7 @@ export function buildBody(scope: CriteriaScope, draft: CriteriaDraft): BuildResu
       note: draft.note.trim() === '' ? null : draft.note.trim(),
       active: draft.active,
       levels,
+      predicate: parsePredicate(draft.predicate) as CriteriaBody['predicate'],
     },
   };
 }

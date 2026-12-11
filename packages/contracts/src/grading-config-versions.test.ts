@@ -8,6 +8,7 @@ import {
   frozenGradingConfigSchema,
   GRADING_CONFIG_READABLE_VERSIONS,
   GRADING_CONFIG_VERSION,
+  gradingConfigVersionOf,
   isReadableGradingConfigVersion,
   omitDefaults,
   resolveFrozenGradingConfig,
@@ -185,5 +186,48 @@ describe('resolveFrozenGradingConfig (pembaca lintas versi)', () => {
   it('versi yang tidak dikenal ditolak dengan galat jelas', () => {
     expect(() => resolveFrozenGradingConfig({ ...base, configVersion: 3 })).toThrow(/tidak dikenali/);
     expect(() => resolveFrozenGradingConfig({ ...base, configVersion: 0 })).toThrow(/tidak dikenali/);
+  });
+});
+
+describe('predikat ikut KKTP (0138)', () => {
+  const crit = {
+    id,
+    subjectId,
+    mode: 'numeric' as const,
+    threshold: 80,
+    levelCode: null,
+    programId: null,
+    objectiveId: null,
+    active: true as const,
+    levels: [],
+  };
+  it('salinan tanpa fitur tetap v1; sumber criteria atau KKTP berbatas predikat = v2', () => {
+    expect(gradingConfigVersionOf([], { criteria: [crit] })).toBe(1);
+    expect(gradingConfigVersionOf([], { predicateSource: 'school' })).toBe(1);
+    expect(gradingConfigVersionOf([], { predicateSource: 'criteria' })).toBe(2);
+    expect(
+      gradingConfigVersionOf([], {
+        criteria: [{ ...crit, predicate: { predicateA: 95, predicateB: 88, predicateC: 80 } }],
+      }),
+    ).toBe(2);
+  });
+  it('pembaca: kunci hilang = school; batas predikat KKTP terbaca', () => {
+    const base = {
+      configVersion: 2,
+      kkm: 75,
+      predicateA: 90,
+      predicateB: 80,
+      predicateC: 70,
+      calculationMode: 'weighted_average' as const,
+      components: [],
+    };
+    expect(resolveFrozenGradingConfig({ ...base, criteria: [crit] }).predicateSource).toBe('school');
+    const r = resolveFrozenGradingConfig({
+      ...base,
+      predicateSource: 'criteria',
+      criteria: [{ ...crit, predicate: { predicateA: 95, predicateB: 88, predicateC: 80 } }],
+    });
+    expect(r.predicateSource).toBe('criteria');
+    expect(r.criteria[0]?.predicate).toEqual({ predicateA: 95, predicateB: 88, predicateC: 80 });
   });
 });

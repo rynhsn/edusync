@@ -2383,6 +2383,12 @@ export const ACADEMIC_DOCS: DocArticle[] = [
               'Rentang dua level tidak boleh tumpang tindih, dan batasnya ikut dihitung. Misalnya 60 sampai 75 dan 75 sampai 90 bertumpuk di angka 75. Gunakan 60 sampai 74,99 dan 75 sampai 90.',
           },
           {
+            heading: 'Satu KKTP untuk banyak mapel dan batas predikat per mapel',
+            body: 'Saat menambah kriteria, centang beberapa mapel sekaligus (atau Pilih semua) supaya isi yang sama tersimpan untuk tiap mapel dalam sekali simpan. Bila sebagian mapel sudah punya kriteria untuk tingkat dan jurusan yang sama, centang Ganti KKTP yang sudah ada untuk menimpanya. Setiap kriteria mapel juga boleh diberi batas predikat A, B, dan C sendiri, misalnya KKM 80 dengan A mulai 95, B mulai 88, dan C mulai 80. Batas ini baru dipakai setelah Pengaturan penilaian memilih Predikat ikut KKTP; mapel yang kriterianya tidak mengisi batas predikat tetap memakai batas sekolah. Mapel gabungan di rapor selalu memakai batas sekolah.',
+            href: '/curriculum?tab=kktp',
+            tip: 'Kosongkan ketiga kolom batas predikat bila mapel itu cukup mengikuti batas sekolah.',
+          },
+          {
             heading: 'Melihat KKM yang berlaku lewat Pratinjau KKM',
             body: 'Di bagian bawah tab KKTP, pilih mapel, tingkat, dan jurusan untuk melihat KKM yang akan dipakai dan asalnya. Urutan pencarian: kriteria mapel untuk tingkat dan jurusan itu, lalu mapel untuk tingkat itu, lalu mapel untuk jurusan itu, lalu kriteria umum mapel, dan terakhir KKM sekolah.',
             href: '/curriculum?tab=kktp',
@@ -2457,6 +2463,12 @@ export const ACADEMIC_DOCS: DocArticle[] = [
               'The ranges of two levels must not overlap, and their limits count. For example 60 to 75 and 75 to 90 overlap at 75. Use 60 to 74.99 and 75 to 90.',
           },
           {
+            heading: 'One KKTP for many subjects, and grade thresholds per subject',
+            body: 'When adding a criterion, tick several subjects at once (or Select all) so the same content is saved for each subject in one go. When some subjects already have a criterion for the same level and program, tick Replace the existing KKTP to overwrite them. Each subject criterion can also have its own A, B, and C grade thresholds, for example KKM 80 with A from 95, B from 88, and C from 80. These thresholds are used only after Grading settings choose Grades follow KKTP; subjects whose criterion leaves them empty keep the school thresholds. Combined subjects on the report card always use the school thresholds.',
+            href: '/curriculum?tab=kktp',
+            tip: 'Leave all three grade threshold fields empty when the subject can simply follow the school thresholds.',
+          },
+          {
             heading: 'Checking the KKM in effect with the KKM preview',
             body: 'At the bottom of the KKTP tab, choose a subject, level, and program to see which KKM will be used and where it comes from. The search order is: the subject criterion for that level and program, then the subject for that level, then the subject for that program, then the general subject criterion, and finally the school KKM.',
             href: '/curriculum?tab=kktp',
@@ -2529,6 +2541,12 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             ],
             warning:
               'Rentang dua tingkatan teu meunang tumpang tindih, jeung watesna diitung. Upamana 60 nepi ka 75 jeung 75 nepi ka 90 tumpang tindih dina angka 75. Pake 60 nepi ka 74,99 jeung 75 nepi ka 90.',
+          },
+          {
+            heading: 'Hiji KKTP pikeun loba mapel jeung wates predikat per mapel',
+            body: 'Nalika nambah kriteria, centang sababaraha mapel sakaligus (atawa Pilih sadayana) supaya eusi nu sarua disimpen pikeun unggal mapel dina sakali simpen. Upami sabagian mapel geus boga kriteria pikeun tingkat jeung jurusan nu sarua, centang Ganti KKTP nu geus aya pikeun nimpana. Unggal kriteria mapel ogé meunang dibéré wates predikat A, B, jeung C sorangan, upamana KKM 80 kalayan A mimiti 95, B mimiti 88, jeung C mimiti 80. Wates ieu kakara dipaké sanggeus Setélan nilai milih Predikat nuturkeun KKTP; mapel nu kriteriana teu ngeusian wates predikat tetep maké wates sakola. Mapel gabungan dina rapor salawasna maké wates sakola.',
+            href: '/curriculum?tab=kktp',
+            tip: 'Kosongkeun tilu kolom wates predikat upami mapel éta cukup nuturkeun wates sakola.',
           },
           {
             heading: 'Nempo KKM nu berlaku lewat Pratayang KKM',

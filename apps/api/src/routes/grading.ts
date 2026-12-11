@@ -10,6 +10,7 @@ import {
   normalizeComponentInput,
   OBJECTIVE_AGGREGATIONS,
   OBJECTIVE_STATUS_SCOPES,
+  PREDICATE_SOURCES,
   REMEDIAL_POLICIES,
   SUMMATIVE_SCOPES,
   summarizeObjective,
@@ -68,6 +69,7 @@ import {
   kkmResolverForClass,
   loadGradingConfig,
   lockGradingConfig,
+  predicateContextFor,
   remedialContextFor,
   semesterGradingStatus,
   syncActiveSemesterFreeze,
@@ -172,7 +174,17 @@ const remedialPolicySchema = z
       '(rata-rata skor asli dan percobaan terakhir). Skor asli di buku nilai tidak pernah ditimpa.',
   );
 
+const predicateSourceSchema = z
+  .enum(PREDICATE_SOURCES)
+  .describe(
+    'Sumber batas predikat: `school` (bawaan; batas A/B/C sekolah untuk semua mapel) atau `criteria` (batas predikat KKTP ' +
+      'yang menentukan KKM mapel itu bila KKTP mengisinya; selain itu batas sekolah). Mapel gabungan rapor memakai batas sekolah.',
+  );
+
 const settingsReadSchema = settingsSchema.extend({
+  predicateSource: predicateSourceSchema
+    .optional()
+    .describe('Sumber batas predikat. Ada hanya bila bukan bawaan (`criteria`); dihilangkan = `school`.'),
   remedialPolicy: remedialPolicySchema
     .optional()
     .describe(
@@ -255,6 +267,9 @@ const semesterGradingStatusSchema = z.object({
     .describe(
       'Kebijakan remedial semester ini (salinan beku bila ada); ada hanya bila bukan bawaan (`record_only`)',
     ),
+  predicateSource: predicateSourceSchema
+    .optional()
+    .describe('Sumber predikat semester ini (salinan beku bila ada); ada hanya bila bukan bawaan (`school`)'),
 });
 
 const formativeSummary = z
@@ -292,6 +307,9 @@ const settingsBody = z
     remedialPolicy: remedialPolicySchema
       .optional()
       .describe('Dihilangkan: kebijakan yang ada dipertahankan. `record_only` mengembalikan ke bawaan.'),
+    predicateSource: predicateSourceSchema
+      .optional()
+      .describe('Dihilangkan: sumber yang ada dipertahankan. `school` mengembalikan ke bawaan.'),
   })
   .refine((b) => b.predicateA > b.predicateB && b.predicateB > b.predicateC && b.predicateC > 0, {
     message: 'Batas predikat harus berurutan: A > B > C > 0.',
@@ -774,13 +792,18 @@ export async function gradingRoutes(instance: FastifyInstance) {
    */
   async function aggregationMark(tx: Tx) {
     const [s] = await tx
-      .select({ v: gradingSetting.objectiveAggregation, r: gradingSetting.remedialPolicy })
+      .select({
+        v: gradingSetting.objectiveAggregation,
+        r: gradingSetting.remedialPolicy,
+        p: gradingSetting.predicateSource,
+      })
       .from(gradingSetting);
     const v = s?.v;
     const r = s?.r;
     return {
       ...(v === 'latest' || v === 'max' ? { objectiveAggregation: v as 'latest' | 'max' } : {}),
       ...(r && r !== 'record_only' ? { remedialPolicy: r as (typeof REMEDIAL_POLICIES)[number] } : {}),
+      ...(s?.p === 'criteria' ? { predicateSource: 'criteria' as const } : {}),
     };
   }
 
@@ -823,6 +846,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
     const cfg = await loadGradingConfig(tx, semesterId);
     const aggregation = await cfg.objectiveAggregation(tx);
     const remedialPolicy = await cfg.remedialPolicy(tx);
+    const predicateSource = await cfg.predicateSource(tx);
     return {
       semesterId,
       frozen: st.frozen,
@@ -843,6 +867,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
         : {}),
       ...(aggregation !== 'mean' ? { objectiveAggregation: aggregation } : {}),
       ...(remedialPolicy !== 'record_only' ? { remedialPolicy } : {}),
+      ...(predicateSource !== 'school' ? { predicateSource } : {}),
     };
   }
 
@@ -939,7 +964,8 @@ export async function gradingRoutes(instance: FastifyInstance) {
           'tetap; ikut salinan beku semester (semester beku tidak berubah) dan dijaga `report_final` seperti bobot dan KKM. ' +
           '`remedialPolicy` opsional (`record_only` bawaan, `replace_latest`, `max`, `cap_at_criteria`, `mean_with_original`) mengatur ' +
           'nilai efektif remedial untuk nilai akhir dan ketercapaian TP (skor asli tidak pernah ditimpa); dihilangkan = tetap; ' +
-          'ikut salinan beku semester dan dijaga `report_final` dengan aturan yang sama.',
+          'ikut salinan beku semester dan dijaga `report_final` dengan aturan yang sama. `predicateSource` opsional (`school` bawaan, ' +
+          '`criteria` = batas predikat KKTP mapel bila diisi); dihilangkan = tetap; ikut salinan beku dan `report_final` yang sama.',
         headers: schoolHeader,
         body: settingsBody,
         response: { 200: settingsWriteSchema, 400: errorSchema, 409: errorSchema, ...guarded },
@@ -1792,6 +1818,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
           settings,
           // Nilai efektif remedial menurut kebijakan semester; penanda percobaan juga di bawah `record_only`.
           remedial: await remedialContextFor(tx, cfg, { classId, subjectIds: [subjectId], markers: true }),
+          predicates: await predicateContextFor(tx, cfg, { classId, subjectIds: [subjectId] }),
         });
         const bySubject = grades.get(subjectId)!;
         const liveKkm = (await kkmResolverForClass(tx, cfg, { classId, subjectIds: [subjectId] }))(subjectId);
@@ -1954,6 +1981,10 @@ export async function gradingRoutes(instance: FastifyInstance) {
           settings,
           takers,
           remedial: await remedialContextFor(tx, cfg, { classId, subjectIds: rawSubjects.map((s) => s.id) }),
+          predicates: await predicateContextFor(tx, cfg, {
+            classId,
+            subjectIds: rawSubjects.map((s) => s.id),
+          }),
         });
         // Mapel gabungan rapor: satu kolom per label, sama dengan rapor dan leger.
         const { subjects, grades } = applyReportGroups(await loadReportGroups(tx, cls), {

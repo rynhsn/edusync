@@ -35,6 +35,12 @@ export const REMEDIAL_POLICIES = [
   'mean_with_original',
 ] as const;
 export type RemedialPolicy = (typeof REMEDIAL_POLICIES)[number];
+/** Sumber batas predikat: `school` (bawaan, batas sekolah) atau `criteria` (batas predikat KKTP mapel bila diisi). */
+export const PREDICATE_SOURCES = ['school', 'criteria'] as const;
+export type PredicateSource = (typeof PREDICATE_SOURCES)[number];
+export const DEFAULT_PREDICATE_SOURCE: PredicateSource = 'school';
+export const normalizePredicateSource = (v: unknown): PredicateSource =>
+  v === 'criteria' ? 'criteria' : DEFAULT_PREDICATE_SOURCE;
 
 /** Nilai bawaan untuk kunci yang tidak ada pada salinan (dan yang tidak pernah ditulis, supaya jsonb tetap sparse). */
 export const FROZEN_COMPONENT_DEFAULTS = { category: 'summative', includeInFinal: true } as const;
@@ -78,6 +84,8 @@ export interface FrozenGradingConfig {
   objectiveAggregation?: ObjectiveAggregation | null;
   /** v2, opsional. Hilang = `record_only`. */
   remedialPolicy?: RemedialPolicy | null;
+  /** v2, opsional. Hilang = `school`. */
+  predicateSource?: PredicateSource | null;
 }
 
 export const frozenComponentSchema = z.object({
@@ -107,6 +115,10 @@ export const frozenCriteriaSchema = z.object({
   objectiveId: z.null(),
   active: z.literal(true),
   levels: z.array(frozenLevelSchema),
+  /** v2, opsional (sparse): batas predikat KKTP. */
+  predicate: z
+    .object({ predicateA: z.number().int(), predicateB: z.number().int(), predicateC: z.number().int() })
+    .optional(),
 });
 
 /** Seperti `frozenCriteriaSchema` untuk kriteria per TP: `objectiveId` wajib terisi. Hanya untuk kolom `objective_criteria`. */
@@ -127,6 +139,7 @@ export const frozenGradingConfigSchema = z.object({
   objectiveCriteria: frozenObjectiveCriteriaListSchema.optional(),
   objectiveAggregation: z.enum(OBJECTIVE_AGGREGATIONS).nullable().optional(),
   remedialPolicy: z.enum(REMEDIAL_POLICIES).nullable().optional(),
+  predicateSource: z.enum(PREDICATE_SOURCES).nullable().optional(),
 });
 
 /* ---------- Penulisan sparse dan pembacaan lintas versi ---------- */
@@ -166,6 +179,7 @@ export interface FrozenConfigRowInput {
   objectiveCriteria?: unknown;
   objectiveAggregation?: string | null;
   remedialPolicy?: string | null;
+  predicateSource?: string | null;
 }
 
 export interface ResolvedFrozenGradingConfig {
@@ -180,6 +194,7 @@ export interface ResolvedFrozenGradingConfig {
   objectiveCriteria: FrozenObjectiveCriteria[];
   objectiveAggregation: ObjectiveAggregation;
   remedialPolicy: RemedialPolicy;
+  predicateSource: PredicateSource;
 }
 
 export const isReadableGradingConfigVersion = (v: number) =>
@@ -225,6 +240,11 @@ export function resolveFrozenGradingConfig(row: FrozenConfigRowInput): ResolvedF
         .enum(REMEDIAL_POLICIES)
         .nullable()
         .parse(row.remedialPolicy ?? null) ?? DEFAULT_REMEDIAL_POLICY,
+    predicateSource:
+      z
+        .enum(PREDICATE_SOURCES)
+        .nullable()
+        .parse(row.predicateSource ?? null) ?? DEFAULT_PREDICATE_SOURCE,
   };
 }
 
@@ -239,12 +259,16 @@ export function gradingConfigVersionOf(
     objectiveCriteria?: readonly unknown[] | undefined;
     objectiveAggregation?: string | null | undefined;
     remedialPolicy?: string | null | undefined;
+    predicateSource?: string | null | undefined;
+    criteria?: readonly object[] | undefined;
   } = {},
 ): number {
   const hasV2 =
     components.some((c) => c.category !== undefined || c.includeInFinal !== undefined) ||
     (v2.objectiveCriteria?.length ?? 0) > 0 ||
     (v2.objectiveAggregation != null && v2.objectiveAggregation !== DEFAULT_OBJECTIVE_AGGREGATION) ||
-    (v2.remedialPolicy != null && v2.remedialPolicy !== DEFAULT_REMEDIAL_POLICY);
+    (v2.remedialPolicy != null && v2.remedialPolicy !== DEFAULT_REMEDIAL_POLICY) ||
+    (v2.predicateSource != null && v2.predicateSource !== DEFAULT_PREDICATE_SOURCE) ||
+    (v2.criteria?.some((c) => (c as { predicate?: unknown }).predicate !== undefined) ?? false);
   return hasV2 ? 2 : GRADING_CONFIG_VERSION;
 }

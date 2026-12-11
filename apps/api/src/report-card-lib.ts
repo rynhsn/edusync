@@ -60,7 +60,12 @@ import {
   vocationalProgram,
   vocationalSetting,
 } from '@edusync/db';
-import { type EffectiveGradingConfig, loadGradingConfig, remedialContextFor } from './grading-config-lib';
+import {
+  type EffectiveGradingConfig,
+  loadGradingConfig,
+  predicateContextFor,
+  remedialContextFor,
+} from './grading-config-lib';
 import { assessedSubjects, computeGrades, notCountedComponentIds, type StudentGrade } from './grading-lib';
 import { HttpError } from './http-error';
 import { pklThresholds, pklWeights } from './pkl-lib';
@@ -423,6 +428,10 @@ export async function loadClassContext(
     takers: rawTakers,
     // Nilai efektif remedial menurut kebijakan semester (undefined = record_only: tanpa kueri tambahan, hasil identik).
     remedial: await remedialContextFor(tx, cfg, { classId: cls.id, subjectIds: assessed.map((s) => s.id) }),
+    predicates: await predicateContextFor(tx, cfg, {
+      classId: cls.id,
+      subjectIds: assessed.map((s) => s.id),
+    }),
   });
   if (pkl) {
     for (const [subjectId, byStudent] of pkl.grades) {

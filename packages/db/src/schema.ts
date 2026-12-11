@@ -1482,6 +1482,10 @@ export const achievementCriteria = pgTable(
     objectiveId: uuid('objective_id').references(() => learningObjective.id),
     mode: text('mode', { enum: ['numeric', 'interval', 'descriptor', 'rubric'] }).notNull(),
     threshold: numeric('threshold', { precision: 5, scale: 2, mode: 'number' }),
+    /** Batas predikat sendiri (dipakai bila `grading_setting.predicate_source` = criteria); kosong ketiganya atau A > B > C (CHECK 0138). */
+    predicateA: integer('predicate_a'),
+    predicateB: integer('predicate_b'),
+    predicateC: integer('predicate_c'),
     note: text('note'),
     active: boolean('active').notNull().default(true),
     createdBy: text('created_by'),
@@ -2176,6 +2180,8 @@ export const gradingSetting = pgTable('grading_setting', {
   objectiveAggregation: text('objective_aggregation'),
   /** Kebijakan nilai remedial (K8): NULL (= record_only) | 'record_only' | 'replace_latest' | 'max' | 'cap_at_criteria' | 'mean_with_original'. CHECK di migrasi 0100. */
   remedialPolicy: text('remedial_policy'),
+  /** Sumber predikat: NULL (= school) | 'school' | 'criteria' (batas predikat KKTP mapel bila diisi). CHECK di migrasi 0138. */
+  predicateSource: text('predicate_source'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -2205,6 +2211,8 @@ export const semesterGradingConfig = pgTable('semester_grading_config', {
   objectiveAggregation: text('objective_aggregation'),
   /** Kebijakan nilai remedial beku (tahap 3.5); NULL = 'record_only'. Sparse: hanya terisi bila bukan bawaan. */
   remedialPolicy: text('remedial_policy'),
+  /** Sumber predikat beku (0138); NULL = 'school'. Sparse: hanya terisi bila bukan bawaan. */
+  predicateSource: text('predicate_source'),
   configVersion: integer('config_version').notNull().default(1),
   origin: text('origin', {
     enum: ['finalize', 'semester_closed', 'sync', 'backfill', 'manual'],

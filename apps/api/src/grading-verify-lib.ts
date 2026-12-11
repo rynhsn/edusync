@@ -1,5 +1,10 @@
 import { asc, classRoom, eq, inArray, reportCard, semester, sql, subject, type Tx } from '@edusync/db';
-import { kkmResolverForClass, loadGradingConfig, remedialContextFor } from './grading-config-lib';
+import {
+  kkmResolverForClass,
+  loadGradingConfig,
+  predicateContextFor,
+  remedialContextFor,
+} from './grading-config-lib';
 import { computeGrades } from './grading-lib';
 import type { ReportDocument } from './report-card-lib';
 import { applyReportGroups, loadReportGroups } from './report-group-lib';
@@ -76,6 +81,7 @@ export async function verifyFinalReports(tx: Tx): Promise<VerifyClassResult[]> {
         takers,
         // Konfigurasi HIDUP termasuk kebijakan remedialnya: yang dibandingkan dengan snapshot adalah hasil finalisasi ulang hari ini.
         remedial: await remedialContextFor(tx, cfg, { classId, subjectIds }),
+        predicates: await predicateContextFor(tx, cfg, { classId, subjectIds }),
       });
       const merged = applyReportGroups(reportGroups, {
         subjects: await tx

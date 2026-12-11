@@ -57,6 +57,7 @@ import {
   finalSubjectRowsForStudent,
   kkmResolverForClass,
   loadGradingConfig,
+  predicateContextFor,
   remedialContextFor,
 } from './grading-config-lib';
 import { assessedSubjects, computeGrades, notCountedComponentIds } from './grading-lib';
@@ -451,6 +452,10 @@ export async function gradesFor(tx: Tx, studentId: string, sem: typeof semester.
       classId: enr.classId,
       subjectIds: withFeedback.map((s) => s.id),
       markers: true,
+    }),
+    predicates: await predicateContextFor(tx, cfg, {
+      classId: enr.classId,
+      subjectIds: withFeedback.map((s) => s.id),
     }),
   });
   // Rapor final siswa pada semester ini: nilai akhir, predikat, KKM, dan belowKkm dari snapshot (I3); rincian komponen

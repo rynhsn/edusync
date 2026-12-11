@@ -1,4 +1,10 @@
-import { type CriteriaMode, type KktpRow, type ResolvedKkm, resolveKkm } from '@edusync/contracts';
+import {
+  type CriteriaMode,
+  type KktpRow,
+  type PredicateSettings,
+  type ResolvedKkm,
+  resolveKkm,
+} from '@edusync/contracts';
 import {
   achievementCriteria,
   achievementRubricLevel,
@@ -19,6 +25,8 @@ export interface KktpResolver {
   (subjectId: string): number;
   /** KKM efektif beserta cakupan dan kriteria penentunya. */
   detail(subjectId: string): ResolvedKkm;
+  /** Batas predikat KKTP yang menentukan KKM mapel itu; undefined bila KKTP itu tidak mengisinya atau jatuh ke KKM sekolah. */
+  predicate(subjectId: string): PredicateSettings | undefined;
 }
 
 /** Kriteria tingkat mapel (tanpa TP, aktif) milik mapel-mapel itu, beserta levelnya. */
@@ -60,6 +68,9 @@ export async function loadKktpRows(tx: Tx, subjectIds: string[]): Promise<Map<st
           maxScore: l.maxScore,
           isAchieved: l.isAchieved,
         })),
+      ...(r.predicateA !== null && r.predicateB !== null && r.predicateC !== null
+        ? { predicate: { predicateA: r.predicateA, predicateB: r.predicateB, predicateC: r.predicateC } }
+        : {}),
     });
     bySubject.set(r.subjectId, list);
   }
@@ -81,7 +92,11 @@ export function makeKktpResolver(
 ): KktpResolver {
   const detail = (subjectId: string) =>
     resolveKkm(rows.get(subjectId) ?? [], { levelCode: p.levelCode, programId: p.programId }, p.fallback);
-  return Object.assign((subjectId: string) => detail(subjectId).kkm, { detail });
+  const predicate = (subjectId: string) => {
+    const id = detail(subjectId).criteriaId;
+    return id === null ? undefined : rows.get(subjectId)?.find((r) => r.id === id)?.predicate;
+  };
+  return Object.assign((subjectId: string) => detail(subjectId).kkm, { detail, predicate });
 }
 
 /** Sama, dengan tingkat dan program dibaca dari kelas. Kelas tak dikenal dianggap tanpa tingkat dan program. */

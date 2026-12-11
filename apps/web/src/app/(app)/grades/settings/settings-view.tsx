@@ -95,6 +95,7 @@ function ThresholdsCard() {
   const [mode, setMode] = useState<CalculationMode>('weighted_average');
   const [aggregation, setAggregation] = useState<ObjectiveAggregation>('mean');
   const [remedial, setRemedial] = useState<RemedialPolicy>('record_only');
+  const [source, setSource] = useState<'school' | 'criteria'>('school');
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const key = ['grading-settings', school.schoolId];
@@ -113,6 +114,7 @@ function ThresholdsCard() {
     setMode(modeOrDefault(settings.data.calculationMode));
     setAggregation(aggregationOrDefault(settings.data.objectiveAggregation));
     setRemedial(policyOrDefault(settings.data.remedialPolicy));
+    setSource(settings.data.predicateSource ?? 'school');
     setDirty(false);
   }, [settings.data]);
 
@@ -153,6 +155,8 @@ function ThresholdsCard() {
             ...modeChange(settings.data?.calculationMode, mode),
             ...aggregationChange(settings.data?.objectiveAggregation, aggregation),
             ...policyChange(settings.data?.remedialPolicy, remedial),
+            // Dikirim hanya bila berubah, sama dengan kebijakan remedial.
+            ...(source !== (settings.data?.predicateSource ?? 'school') ? { predicateSource: source } : {}),
           },
         }),
       ),
@@ -359,6 +363,42 @@ function ThresholdsCard() {
           {aggregation !== aggregationOrDefault(settings.data.objectiveAggregation) && (
             <Alert>
               <AlertDescription>{t('oaAggWarning')}</AlertDescription>
+            </Alert>
+          )}
+        </fieldset>
+        <fieldset className="grid gap-3">
+          <legend className="font-heading text-base font-semibold">{t('predSourceLabel')}</legend>
+          <div className="grid gap-2 lg:grid-cols-2">
+            {(['school', 'criteria'] as const).map((m) => (
+              <label
+                key={m}
+                htmlFor={`pred-source-${m}`}
+                className={cn(
+                  'has-[:focus-visible]:ring-ring/50 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-[3px]',
+                  source === m ? 'border-primary bg-primary/5' : 'hover:bg-muted/50',
+                )}
+              >
+                <input
+                  id={`pred-source-${m}`}
+                  type="radio"
+                  name="pred-source"
+                  className="accent-primary mt-1 size-4 shrink-0"
+                  checked={source === m}
+                  onChange={() => {
+                    setSource(m);
+                    setDirty(true);
+                  }}
+                />
+                <span className="grid gap-1">
+                  <span className="text-sm font-medium">{t(`predSourceTitle_${m}`)}</span>
+                  <span className="text-muted-foreground text-xs">{t(`predSourceDesc_${m}`)}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {source !== (settings.data.predicateSource ?? 'school') && (
+            <Alert>
+              <AlertDescription>{t('predSourceWarning')}</AlertDescription>
             </Alert>
           )}
         </fieldset>

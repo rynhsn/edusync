@@ -6,6 +6,7 @@ import {
   componentCounts,
   finalGrade,
   type Predicate,
+  type PredicateSettings,
   predicateOf,
 } from '@edusync/contracts';
 import {
@@ -129,6 +130,8 @@ export async function computeGrades(
      * nilai tidak berubah dan konteks hanya menghasilkan penanda `remedial`.
      */
     remedial?: RemedialContext | undefined;
+    /** Batas predikat per mapel (0138, `predicateContextFor`); undefined atau hasil undefined = batas sekolah (`settings`). */
+    predicates?: ((subjectId: string) => PredicateSettings | undefined) | undefined;
     /**
      * Pengambil per mapel (tahap 3B.2, `takersOf`). Pasangan (mapel, siswa) yang tidak mengambil TIDAK dimasukkan ke peta hasil
      * (bukan `final: null`), jadi "tidak mengambil" dapat dibedakan dari "belum dinilai". Tanpa ini atau `null` semua pasangan
@@ -214,7 +217,7 @@ export async function computeGrades(
         return { componentId: g.componentId, average: avg === null ? null : round2(avg) };
       }),
       final,
-      predicate: final === null ? null : predicateOf(final, p.settings),
+      predicate: final === null ? null : predicateOf(final, p.predicates?.(subjectId) ?? p.settings),
       ...(formativeAverage === null
         ? {}
         : {

@@ -831,6 +831,84 @@ describe('KKM per mapel di rekap, rapor draf, dan portal', () => {
   });
 });
 
+describe('predikat ikut KKTP dan KKTP banyak mapel', () => {
+  const settings = (predicateSource?: string) =>
+    call('PUT', '/v1/grading/settings', cookie.admin, {
+      kkm: 75,
+      predicateA: 90,
+      predicateB: 80,
+      predicateC: 70,
+      ...(predicateSource ? { predicateSource } : {}),
+    });
+  const budiMat = async () =>
+    (await recap(ids.class7A, ids.mat)).students.find((s: { studentId: string }) => s.studentId === ids.budi);
+
+  it('batas predikat KKTP dipakai hanya bila sumber predikat sekolah = criteria', async () => {
+    await clearCriteria();
+    const res = await create({
+      ...numeric(ids.mat, 72.5),
+      predicate: { predicateA: 95, predicateB: 85, predicateC: 73 },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().predicate).toEqual({ predicateA: 95, predicateB: 85, predicateC: 73 });
+    // Sumber bawaan (school): Budi 72,5 tetap C menurut batas sekolah.
+    expect(await budiMat()).toMatchObject({ final: 72.5, predicate: 'C' });
+
+    const on = await settings('criteria');
+    expect(on.statusCode).toBe(200);
+    expect(on.json().predicateSource).toBe('criteria');
+    expect(await budiMat()).toMatchObject({ final: 72.5, predicate: 'D', belowKkm: false });
+    expect(subjectRow(await reportDoc(ids.budi), ids.mat)).toMatchObject({ predicate: 'D' });
+    // Mapel tanpa batas predikat KKTP tetap memakai batas sekolah.
+    expect(await recap(ids.class7A, ids.ipa)).toEqual(baseline.recapIpa);
+
+    const off = await settings('school');
+    expect(off.json().predicateSource).toBeUndefined();
+    expect(await budiMat()).toMatchObject({ predicate: 'C' });
+  });
+
+  it('menolak batas predikat yang tidak berurutan dan batas predikat pada kriteria TP', async () => {
+    const unordered = await create({
+      ...numeric(ids.ipa, 70),
+      predicate: { predicateA: 80, predicateB: 85, predicateC: 70 },
+    });
+    expect(unordered.statusCode).toBe(400);
+    const onTp = await create({
+      ...numeric(ids.mat, 70, { objectiveId: ids.tp }),
+      predicate: { predicateA: 95, predicateB: 85, predicateC: 75 },
+    });
+    expect(onTp.statusCode).toBe(400);
+  });
+
+  it('bulk: satu KKTP untuk banyak mapel, 409 bila sudah ada, ganti bila diminta', async () => {
+    await clearCriteria();
+    const bulk = (body: object) => call('POST', '/v1/achievement-criteria/bulk', cookie.admin, body);
+    const body = { subjectIds: [ids.mat, ids.ipa, ids.mat], mode: 'numeric', threshold: 70 };
+    const first = await bulk(body);
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toMatchObject({ created: 2, replaced: 0 });
+    expect((await resolve(ids.ipa)).kkm).toBe(70);
+
+    const again = await bulk(body);
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error.code).toBe('criteria_exists');
+
+    const replaced = await bulk({
+      ...body,
+      threshold: 80,
+      predicate: { predicateA: 95, predicateB: 88, predicateC: 80 },
+      replaceExisting: true,
+    });
+    expect(replaced.json()).toMatchObject({ created: 0, replaced: 2 });
+    expect((await resolve(ids.mat)).kkm).toBe(80);
+    expect(replaced.json().criteria.every((c: { predicate: unknown }) => c.predicate !== null)).toBe(true);
+
+    expect((await bulk({ ...body, subjectIds: [FAKE] })).statusCode).toBe(400);
+    expect((await call('POST', '/v1/achievement-criteria/bulk', cookie.teacher, body)).statusCode).toBe(403);
+    await clearCriteria();
+  });
+});
+
 describe('penjaga rapor final', () => {
   it('rapor final tidak berubah, dan perubahan kriteria ditolak 409 report_final', async () => {
     const fin = await call('POST', '/v1/report-cards/finalize', cookie.admin, {

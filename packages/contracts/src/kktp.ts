@@ -128,6 +128,8 @@ export interface KktpRow extends CriteriaInput {
   programId: string | null;
   objectiveId: string | null;
   active: boolean;
+  /** Batas predikat sendiri; ada hanya bila diisi. Dipakai bila sumber predikat sekolah = `criteria`. */
+  predicate?: { predicateA: number; predicateB: number; predicateC: number } | undefined;
 }
 
 export type KkmScope = 'subject_level_program' | 'subject_level' | 'subject_program' | 'subject' | 'settings';

@@ -150,8 +150,22 @@ describe('buildBody', () => {
         note: 'catatan',
         active: true,
         levels: [],
+        predicate: null,
       },
     });
+  });
+  it('batas predikat: kosong semua = null, berurutan = objek, selain itu tidak sah', () => {
+    const withPred = (a: string, b: string, c: string) => ({
+      ...emptyDraft('numeric'),
+      threshold: '80',
+      predicate: { a, b, c },
+    });
+    const ok = buildBody(scope, withPred('95', '88', '80'));
+    expect(ok.ok && ok.body.predicate).toEqual({ predicateA: 95, predicateB: 88, predicateC: 80 });
+    expect(validateDraft(withPred('95', '', ''))).toContainEqual({ code: 'predicate_invalid' });
+    expect(validateDraft(withPred('80', '88', '70'))).toContainEqual({ code: 'predicate_invalid' });
+    expect(validateDraft(withPred('95', '88,5', '80'))).toContainEqual({ code: 'predicate_invalid' });
+    expect(validateDraft(withPred('', '', ''))).toEqual([]);
   });
   it('interval: urutan level dipertahankan, deskriptor dan catatan kosong menjadi null', () => {
     const r = buildBody(

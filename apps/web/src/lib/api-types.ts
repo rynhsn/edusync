@@ -36420,6 +36420,11 @@ export interface paths {
                              */
                             calculationMode?: "weighted_average" | "percentage" | "simple_average";
                             /**
+                             * @description Sumber batas predikat. Ada hanya bila bukan bawaan (`criteria`); dihilangkan = `school`.
+                             * @enum {string}
+                             */
+                            predicateSource?: "school" | "criteria";
+                            /**
                              * @description Kebijakan nilai remedial. Ada hanya bila bukan bawaan (bukan `record_only`); dihilangkan = `record_only`.
                              * @enum {string}
                              */
@@ -36479,7 +36484,7 @@ export interface paths {
         };
         /**
          * Ubah pengaturan penilaian
-         * @description Izin: `grade:configure`; modul `grades`. `kkm` bilangan bulat 1..100 (desimal ditolak; KKM desimal lewat KKTP per mapel); batas predikat harus berurutan `predicateA` > `predicateB` > `predicateC` > 0 (selain itu 400 galat validasi). `calculationMode` opsional (`weighted_average` bawaan, `percentage`, `simple_average`; rumus di skema); bila dihilangkan, nilai yang ada dipertahankan. Memilih `percentage` ditolak 400 `weights_sum_invalid` bila jumlah bobot komponen yang dihitung (sumatif dan ikut nilai akhir; komponen formatif tidak ikut) bukan 100 (mode lain tidak memeriksa jumlah bobot; bila `calculationMode` dihilangkan, jumlah bobot tidak diperiksa). Ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan ini. Penulisan konfigurasi bergantian dengan finalisasi rapor per sekolah (kunci bersama). `objectiveAggregation` opsional (`mean` bawaan, `latest`, `max`) mengatur agregasi ketercapaian TP dari beberapa penilaian sumatif; dihilangkan = tetap; ikut salinan beku semester (semester beku tidak berubah) dan dijaga `report_final` seperti bobot dan KKM. `remedialPolicy` opsional (`record_only` bawaan, `replace_latest`, `max`, `cap_at_criteria`, `mean_with_original`) mengatur nilai efektif remedial untuk nilai akhir dan ketercapaian TP (skor asli tidak pernah ditimpa); dihilangkan = tetap; ikut salinan beku semester dan dijaga `report_final` dengan aturan yang sama.
+         * @description Izin: `grade:configure`; modul `grades`. `kkm` bilangan bulat 1..100 (desimal ditolak; KKM desimal lewat KKTP per mapel); batas predikat harus berurutan `predicateA` > `predicateB` > `predicateC` > 0 (selain itu 400 galat validasi). `calculationMode` opsional (`weighted_average` bawaan, `percentage`, `simple_average`; rumus di skema); bila dihilangkan, nilai yang ada dipertahankan. Memilih `percentage` ditolak 400 `weights_sum_invalid` bila jumlah bobot komponen yang dihitung (sumatif dan ikut nilai akhir; komponen formatif tidak ikut) bukan 100 (mode lain tidak memeriksa jumlah bobot; bila `calculationMode` dihilangkan, jumlah bobot tidak diperiksa). Ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan ini. Penulisan konfigurasi bergantian dengan finalisasi rapor per sekolah (kunci bersama). `objectiveAggregation` opsional (`mean` bawaan, `latest`, `max`) mengatur agregasi ketercapaian TP dari beberapa penilaian sumatif; dihilangkan = tetap; ikut salinan beku semester (semester beku tidak berubah) dan dijaga `report_final` seperti bobot dan KKM. `remedialPolicy` opsional (`record_only` bawaan, `replace_latest`, `max`, `cap_at_criteria`, `mean_with_original`) mengatur nilai efektif remedial untuk nilai akhir dan ketercapaian TP (skor asli tidak pernah ditimpa); dihilangkan = tetap; ikut salinan beku semester dan dijaga `report_final` dengan aturan yang sama. `predicateSource` opsional (`school` bawaan, `criteria` = batas predikat KKTP mapel bila diisi); dihilangkan = tetap; ikut salinan beku dan `report_final` yang sama.
          */
         put: {
             parameters: {
@@ -36513,6 +36518,11 @@ export interface paths {
                          * @enum {string}
                          */
                         remedialPolicy?: "record_only" | "replace_latest" | "max" | "cap_at_criteria" | "mean_with_original";
+                        /**
+                         * @description Dihilangkan: sumber yang ada dipertahankan. `school` mengembalikan ke bawaan.
+                         * @enum {string}
+                         */
+                        predicateSource?: "school" | "criteria";
                     };
                 };
             };
@@ -36537,6 +36547,11 @@ export interface paths {
                              * @enum {string}
                              */
                             calculationMode?: "weighted_average" | "percentage" | "simple_average";
+                            /**
+                             * @description Sumber batas predikat. Ada hanya bila bukan bawaan (`criteria`); dihilangkan = `school`.
+                             * @enum {string}
+                             */
+                            predicateSource?: "school" | "criteria";
                             /**
                              * @description Kebijakan nilai remedial. Ada hanya bila bukan bawaan (bukan `record_only`); dihilangkan = `record_only`.
                              * @enum {string}
@@ -36716,6 +36731,11 @@ export interface paths {
                              * @enum {string}
                              */
                             remedialPolicy?: "record_only" | "replace_latest" | "max" | "cap_at_criteria" | "mean_with_original";
+                            /**
+                             * @description Sumber predikat semester ini (salinan beku bila ada); ada hanya bila bukan bawaan (`school`)
+                             * @enum {string}
+                             */
+                            predicateSource?: "school" | "criteria";
                         };
                     };
                 };
@@ -36869,6 +36889,11 @@ export interface paths {
                              * @enum {string}
                              */
                             remedialPolicy?: "record_only" | "replace_latest" | "max" | "cap_at_criteria" | "mean_with_original";
+                            /**
+                             * @description Sumber predikat semester ini (salinan beku bila ada); ada hanya bila bukan bawaan (`school`)
+                             * @enum {string}
+                             */
+                            predicateSource?: "school" | "criteria";
                             /** @description Salinan ditulis (dibuat atau berubah isinya) */
                             changed: boolean;
                         };
@@ -76295,6 +76320,12 @@ export interface paths {
                                 threshold: number | null;
                                 note: string | null;
                                 active: boolean;
+                                /** @description Batas predikat khusus KKTP ini; null = ikut batas sekolah */
+                                predicate: {
+                                    predicateA: number;
+                                    predicateB: number;
+                                    predicateC: number;
+                                } | null;
                                 /** @description Nilai terkecil yang tuntas menurut kriteria ini; null bila tak dapat dihitung */
                                 effectiveThreshold: number | null;
                                 /** @description Dihilangkan bila `includeRubric` false */
@@ -76383,6 +76414,12 @@ export interface paths {
                             /** @default false */
                             isAchieved?: boolean;
                         }[];
+                        /** @description Batas predikat A/B/C khusus KKTP ini (bilangan bulat 1..100, A > B > C); null atau dihilangkan = ikut batas sekolah. Dipakai hanya bila sumber predikat sekolah `criteria` (`PUT /v1/grading/settings`). Tidak boleh pada kriteria per TP. */
+                        predicate?: {
+                            predicateA: number;
+                            predicateB: number;
+                            predicateC: number;
+                        } | null;
                     };
                 };
             };
@@ -76410,6 +76447,12 @@ export interface paths {
                             threshold: number | null;
                             note: string | null;
                             active: boolean;
+                            /** @description Batas predikat khusus KKTP ini; null = ikut batas sekolah */
+                            predicate: {
+                                predicateA: number;
+                                predicateB: number;
+                                predicateC: number;
+                            } | null;
                             /** @description Nilai terkecil yang tuntas menurut kriteria ini; null bila tak dapat dihitung */
                             effectiveThreshold: number | null;
                             /** @description Dihilangkan bila `includeRubric` false */
@@ -76605,6 +76648,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/achievement-criteria/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tambah KKTP yang sama untuk banyak mapel
+         * @description Izin: `curriculum:manage`; modul `grades`. Membuat satu kriteria dengan isi yang sama (mode, ambang, level, batas predikat, `levelCode`, `programId`) untuk setiap mapel di `subjectIds`, dalam satu transaksi: semua berhasil atau tidak ada yang ditulis. Kriteria per TP tidak bisa dibuat lewat sini. Aturan bentuk dan galat sama dengan POST tunggal. Bila ada mapel yang cakupannya sudah punya kriteria: `replaceExisting` false = 409 `criteria_exists` (pesan menyebut mapelnya), true = kriteria itu diganti beserta levelnya. `created` dan `replaced` = jumlah baris dibuat dan diganti. Mengubah KKM efektif memengaruhi rapor draf semua kelas, jadi ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Modul `grades` wajib aktif (403 `module_disabled`). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan KKTP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        levelCode?: string | null;
+                        /** Format: uuid */
+                        programId?: string | null;
+                        /** @enum {string} */
+                        mode: "numeric" | "interval" | "descriptor" | "rubric";
+                        threshold?: number | null;
+                        note?: string | null;
+                        /** @default true */
+                        active?: boolean;
+                        /** @default [] */
+                        levels?: {
+                            label: string;
+                            descriptor?: string | null;
+                            minScore?: number | null;
+                            maxScore?: number | null;
+                            /** @default false */
+                            isAchieved?: boolean;
+                        }[];
+                        /** @description Batas predikat A/B/C khusus KKTP ini (bilangan bulat 1..100, A > B > C); null atau dihilangkan = ikut batas sekolah. Dipakai hanya bila sumber predikat sekolah `criteria` (`PUT /v1/grading/settings`). Tidak boleh pada kriteria per TP. */
+                        predicate?: {
+                            predicateA: number;
+                            predicateB: number;
+                            predicateC: number;
+                        } | null;
+                        /** @description Mapel yang diberi kriteria yang sama (tanpa duplikat dihitung sekali) */
+                        subjectIds: string[];
+                        /**
+                         * @description true: kriteria yang sudah ada pada cakupan yang sama diganti. false: ditolak 409 `criteria_exists`.
+                         * @default false
+                         */
+                        replaceExisting?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            created: number;
+                            replaced: number;
+                            criteria: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                subjectCode: string;
+                                subjectName: string;
+                                levelCode: string | null;
+                                /** Format: uuid */
+                                programId: string | null;
+                                /** Format: uuid */
+                                objectiveId: string | null;
+                                /** @enum {string} */
+                                mode: "numeric" | "interval" | "descriptor" | "rubric";
+                                threshold: number | null;
+                                note: string | null;
+                                active: boolean;
+                                /** @description Batas predikat khusus KKTP ini; null = ikut batas sekolah */
+                                predicate: {
+                                    predicateA: number;
+                                    predicateB: number;
+                                    predicateC: number;
+                                } | null;
+                                /** @description Nilai terkecil yang tuntas menurut kriteria ini; null bila tak dapat dihitung */
+                                effectiveThreshold: number | null;
+                                /** @description Dihilangkan bila `includeRubric` false */
+                                levels?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    descriptor: string | null;
+                                    minScore: number | null;
+                                    maxScore: number | null;
+                                    isAchieved: boolean;
+                                    sortOrder: number;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            /**
+                             * Format: uuid
+                             * @description Id semester aktif yang salinan beku konfigurasinya ikut ditulis ulang (aturan tulis-tembus); dihilangkan bila tidak ada.
+                             */
+                            syncedSemesterId?: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/achievement-criteria/{id}": {
         parameters: {
             query?: never;
@@ -76654,6 +76877,12 @@ export interface paths {
                             /** @default false */
                             isAchieved?: boolean;
                         }[];
+                        /** @description Batas predikat A/B/C khusus KKTP ini (bilangan bulat 1..100, A > B > C); null atau dihilangkan = ikut batas sekolah. Dipakai hanya bila sumber predikat sekolah `criteria` (`PUT /v1/grading/settings`). Tidak boleh pada kriteria per TP. */
+                        predicate?: {
+                            predicateA: number;
+                            predicateB: number;
+                            predicateC: number;
+                        } | null;
                     };
                 };
             };
@@ -76681,6 +76910,12 @@ export interface paths {
                             threshold: number | null;
                             note: string | null;
                             active: boolean;
+                            /** @description Batas predikat khusus KKTP ini; null = ikut batas sekolah */
+                            predicate: {
+                                predicateA: number;
+                                predicateB: number;
+                                predicateC: number;
+                            } | null;
                             /** @description Nilai terkecil yang tuntas menurut kriteria ini; null bila tak dapat dihitung */
                             effectiveThreshold: number | null;
                             /** @description Dihilangkan bila `includeRubric` false */

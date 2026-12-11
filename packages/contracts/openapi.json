@@ -86429,6 +86429,14 @@
                       ],
                       "description": "Mode nilai akhir. `weighted_average` (bawaan): rata-rata tertimbang komponen yang punya skor, bobot dinormalisasi atas komponen itu (jumlah bobot bebas). `percentage`: jumlah (rata-rata komponen x bobot%) / 100 tanpa renormalisasi, komponen tanpa skor menyumbang 0, hasil dibatasi 0..100; WAJIB jumlah bobot komponen tepat 100 (400 `weights_sum_invalid` saat memilih mode ini). `simple_average`: rata-rata tanpa bobot dari rata-rata komponen yang punya skor; bobot diabaikan."
                     },
+                    "predicateSource": {
+                      "description": "Sumber batas predikat. Ada hanya bila bukan bawaan (`criteria`); dihilangkan = `school`.",
+                      "type": "string",
+                      "enum": [
+                        "school",
+                        "criteria"
+                      ]
+                    },
                     "remedialPolicy": {
                       "description": "Kebijakan nilai remedial. Ada hanya bila bukan bawaan (bukan `record_only`); dihilangkan = `record_only`.",
                       "type": "string",
@@ -86581,7 +86589,7 @@
         "tags": [
           "Grading"
         ],
-        "description": "Izin: `grade:configure`; modul `grades`. `kkm` bilangan bulat 1..100 (desimal ditolak; KKM desimal lewat KKTP per mapel); batas predikat harus berurutan `predicateA` > `predicateB` > `predicateC` > 0 (selain itu 400 galat validasi). `calculationMode` opsional (`weighted_average` bawaan, `percentage`, `simple_average`; rumus di skema); bila dihilangkan, nilai yang ada dipertahankan. Memilih `percentage` ditolak 400 `weights_sum_invalid` bila jumlah bobot komponen yang dihitung (sumatif dan ikut nilai akhir; komponen formatif tidak ikut) bukan 100 (mode lain tidak memeriksa jumlah bobot; bila `calculationMode` dihilangkan, jumlah bobot tidak diperiksa). Ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan ini. Penulisan konfigurasi bergantian dengan finalisasi rapor per sekolah (kunci bersama). `objectiveAggregation` opsional (`mean` bawaan, `latest`, `max`) mengatur agregasi ketercapaian TP dari beberapa penilaian sumatif; dihilangkan = tetap; ikut salinan beku semester (semester beku tidak berubah) dan dijaga `report_final` seperti bobot dan KKM. `remedialPolicy` opsional (`record_only` bawaan, `replace_latest`, `max`, `cap_at_criteria`, `mean_with_original`) mengatur nilai efektif remedial untuk nilai akhir dan ketercapaian TP (skor asli tidak pernah ditimpa); dihilangkan = tetap; ikut salinan beku semester dan dijaga `report_final` dengan aturan yang sama.",
+        "description": "Izin: `grade:configure`; modul `grades`. `kkm` bilangan bulat 1..100 (desimal ditolak; KKM desimal lewat KKTP per mapel); batas predikat harus berurutan `predicateA` > `predicateB` > `predicateC` > 0 (selain itu 400 galat validasi). `calculationMode` opsional (`weighted_average` bawaan, `percentage`, `simple_average`; rumus di skema); bila dihilangkan, nilai yang ada dipertahankan. Memilih `percentage` ditolak 400 `weights_sum_invalid` bila jumlah bobot komponen yang dihitung (sumatif dan ikut nilai akhir; komponen formatif tidak ikut) bukan 100 (mode lain tidak memeriksa jumlah bobot; bila `calculationMode` dihilangkan, jumlah bobot tidak diperiksa). Ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan ini. Penulisan konfigurasi bergantian dengan finalisasi rapor per sekolah (kunci bersama). `objectiveAggregation` opsional (`mean` bawaan, `latest`, `max`) mengatur agregasi ketercapaian TP dari beberapa penilaian sumatif; dihilangkan = tetap; ikut salinan beku semester (semester beku tidak berubah) dan dijaga `report_final` seperti bobot dan KKM. `remedialPolicy` opsional (`record_only` bawaan, `replace_latest`, `max`, `cap_at_criteria`, `mean_with_original`) mengatur nilai efektif remedial untuk nilai akhir dan ketercapaian TP (skor asli tidak pernah ditimpa); dihilangkan = tetap; ikut salinan beku semester dan dijaga `report_final` dengan aturan yang sama. `predicateSource` opsional (`school` bawaan, `criteria` = batas predikat KKTP mapel bila diisi); dihilangkan = tetap; ikut salinan beku dan `report_final` yang sama.",
         "requestBody": {
           "required": true,
           "content": {
@@ -86636,6 +86644,14 @@
                       "max",
                       "cap_at_criteria",
                       "mean_with_original"
+                    ]
+                  },
+                  "predicateSource": {
+                    "description": "Dihilangkan: sumber yang ada dipertahankan. `school` mengembalikan ke bawaan.",
+                    "type": "string",
+                    "enum": [
+                      "school",
+                      "criteria"
                     ]
                   }
                 },
@@ -86702,6 +86718,14 @@
                         "simple_average"
                       ],
                       "description": "Mode nilai akhir. `weighted_average` (bawaan): rata-rata tertimbang komponen yang punya skor, bobot dinormalisasi atas komponen itu (jumlah bobot bebas). `percentage`: jumlah (rata-rata komponen x bobot%) / 100 tanpa renormalisasi, komponen tanpa skor menyumbang 0, hasil dibatasi 0..100; WAJIB jumlah bobot komponen tepat 100 (400 `weights_sum_invalid` saat memilih mode ini). `simple_average`: rata-rata tanpa bobot dari rata-rata komponen yang punya skor; bobot diabaikan."
+                    },
+                    "predicateSource": {
+                      "description": "Sumber batas predikat. Ada hanya bila bukan bawaan (`criteria`); dihilangkan = `school`.",
+                      "type": "string",
+                      "enum": [
+                        "school",
+                        "criteria"
+                      ]
                     },
                     "remedialPolicy": {
                       "description": "Kebijakan nilai remedial. Ada hanya bila bukan bawaan (bukan `record_only`); dihilangkan = `record_only`.",
@@ -87078,6 +87102,14 @@
                         "cap_at_criteria",
                         "mean_with_original"
                       ]
+                    },
+                    "predicateSource": {
+                      "description": "Sumber predikat semester ini (salinan beku bila ada); ada hanya bila bukan bawaan (`school`)",
+                      "type": "string",
+                      "enum": [
+                        "school",
+                        "criteria"
+                      ]
                     }
                   },
                   "required": [
@@ -87401,6 +87433,14 @@
                         "max",
                         "cap_at_criteria",
                         "mean_with_original"
+                      ]
+                    },
+                    "predicateSource": {
+                      "description": "Sumber predikat semester ini (salinan beku bila ada); ada hanya bila bukan bawaan (`school`)",
+                      "type": "string",
+                      "enum": [
+                        "school",
+                        "criteria"
                       ]
                     },
                     "changed": {
@@ -175885,6 +175925,34 @@
                           "active": {
                             "type": "boolean"
                           },
+                          "predicate": {
+                            "nullable": true,
+                            "description": "Batas predikat khusus KKTP ini; null = ikut batas sekolah",
+                            "type": "object",
+                            "properties": {
+                              "predicateA": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "predicateB": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "predicateC": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "predicateA",
+                              "predicateB",
+                              "predicateC"
+                            ],
+                            "additionalProperties": false
+                          },
                           "effectiveThreshold": {
                             "nullable": true,
                             "description": "Nilai terkecil yang tuntas menurut kriteria ini; null bila tak dapat dihitung",
@@ -175953,6 +176021,7 @@
                           "threshold",
                           "note",
                           "active",
+                          "predicate",
                           "effectiveThreshold",
                           "updatedAt"
                         ],
@@ -176132,6 +176201,33 @@
                         "label"
                       ]
                     }
+                  },
+                  "predicate": {
+                    "description": "Batas predikat A/B/C khusus KKTP ini (bilangan bulat 1..100, A > B > C); null atau dihilangkan = ikut batas sekolah. Dipakai hanya bila sumber predikat sekolah `criteria` (`PUT /v1/grading/settings`). Tidak boleh pada kriteria per TP.",
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "predicateA": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "predicateB": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "predicateC": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      }
+                    },
+                    "required": [
+                      "predicateA",
+                      "predicateB",
+                      "predicateC"
+                    ]
                   }
                 },
                 "required": [
@@ -176215,6 +176311,34 @@
                     "active": {
                       "type": "boolean"
                     },
+                    "predicate": {
+                      "nullable": true,
+                      "description": "Batas predikat khusus KKTP ini; null = ikut batas sekolah",
+                      "type": "object",
+                      "properties": {
+                        "predicateA": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "predicateB": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "predicateC": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "predicateA",
+                        "predicateB",
+                        "predicateC"
+                      ],
+                      "additionalProperties": false
+                    },
                     "effectiveThreshold": {
                       "nullable": true,
                       "description": "Nilai terkecil yang tuntas menurut kriteria ini; null bila tak dapat dihitung",
@@ -176289,6 +176413,7 @@
                     "threshold",
                     "note",
                     "active",
+                    "predicate",
                     "effectiveThreshold",
                     "updatedAt"
                   ],
@@ -176667,6 +176792,486 @@
         }
       }
     },
+    "/v1/achievement-criteria/bulk": {
+      "post": {
+        "summary": "Tambah KKTP yang sama untuk banyak mapel",
+        "tags": [
+          "Curriculum"
+        ],
+        "description": "Izin: `curriculum:manage`; modul `grades`. Membuat satu kriteria dengan isi yang sama (mode, ambang, level, batas predikat, `levelCode`, `programId`) untuk setiap mapel di `subjectIds`, dalam satu transaksi: semua berhasil atau tidak ada yang ditulis. Kriteria per TP tidak bisa dibuat lewat sini. Aturan bentuk dan galat sama dengan POST tunggal. Bila ada mapel yang cakupannya sudah punya kriteria: `replaceExisting` false = 409 `criteria_exists` (pesan menyebut mapelnya), true = kriteria itu diganti beserta levelnya. `created` dan `replaced` = jumlah baris dibuat dan diganti. Mengubah KKM efektif memengaruhi rapor draf semua kelas, jadi ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Modul `grades` wajib aktif (403 `module_disabled`). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan KKTP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "levelCode": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "programId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "numeric",
+                      "interval",
+                      "descriptor",
+                      "rubric"
+                    ]
+                  },
+                  "threshold": {
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "note": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "active": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "levels": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "descriptor": {
+                          "nullable": true,
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "minScore": {
+                          "nullable": true,
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "maxScore": {
+                          "nullable": true,
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "isAchieved": {
+                          "default": false,
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ]
+                    }
+                  },
+                  "predicate": {
+                    "description": "Batas predikat A/B/C khusus KKTP ini (bilangan bulat 1..100, A > B > C); null atau dihilangkan = ikut batas sekolah. Dipakai hanya bila sumber predikat sekolah `criteria` (`PUT /v1/grading/settings`). Tidak boleh pada kriteria per TP.",
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "predicateA": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "predicateB": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "predicateC": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      }
+                    },
+                    "required": [
+                      "predicateA",
+                      "predicateB",
+                      "predicateC"
+                    ]
+                  },
+                  "subjectIds": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": "Mapel yang diberi kriteria yang sama (tanpa duplikat dihitung sekali)"
+                  },
+                  "replaceExisting": {
+                    "default": false,
+                    "description": "true: kriteria yang sudah ada pada cakupan yang sama diganti. false: ditolak 409 `criteria_exists`.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "subjectIds"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "replaced": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "criteria": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "subjectId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "subjectCode": {
+                            "type": "string"
+                          },
+                          "subjectName": {
+                            "type": "string"
+                          },
+                          "levelCode": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "programId": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "objectiveId": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "numeric",
+                              "interval",
+                              "descriptor",
+                              "rubric"
+                            ]
+                          },
+                          "threshold": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "note": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "predicate": {
+                            "nullable": true,
+                            "description": "Batas predikat khusus KKTP ini; null = ikut batas sekolah",
+                            "type": "object",
+                            "properties": {
+                              "predicateA": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "predicateB": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "predicateC": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "predicateA",
+                              "predicateB",
+                              "predicateC"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "effectiveThreshold": {
+                            "nullable": true,
+                            "description": "Nilai terkecil yang tuntas menurut kriteria ini; null bila tak dapat dihitung",
+                            "type": "number"
+                          },
+                          "levels": {
+                            "description": "Dihilangkan bila `includeRubric` false",
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "descriptor": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "minScore": {
+                                  "nullable": true,
+                                  "type": "number"
+                                },
+                                "maxScore": {
+                                  "nullable": true,
+                                  "type": "number"
+                                },
+                                "isAchieved": {
+                                  "type": "boolean"
+                                },
+                                "sortOrder": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "label",
+                                "descriptor",
+                                "minScore",
+                                "maxScore",
+                                "isAchieved",
+                                "sortOrder"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "subjectId",
+                          "subjectCode",
+                          "subjectName",
+                          "levelCode",
+                          "programId",
+                          "objectiveId",
+                          "mode",
+                          "threshold",
+                          "note",
+                          "active",
+                          "predicate",
+                          "effectiveThreshold",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "syncedSemesterId": {
+                      "description": "Id semester aktif yang salinan beku konfigurasinya ikut ditulis ulang (aturan tulis-tembus); dihilangkan bila tidak ada.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "created",
+                    "replaced",
+                    "criteria"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/achievement-criteria/{id}": {
       "put": {
         "summary": "Ubah KKTP",
@@ -176766,6 +177371,33 @@
                         "label"
                       ]
                     }
+                  },
+                  "predicate": {
+                    "description": "Batas predikat A/B/C khusus KKTP ini (bilangan bulat 1..100, A > B > C); null atau dihilangkan = ikut batas sekolah. Dipakai hanya bila sumber predikat sekolah `criteria` (`PUT /v1/grading/settings`). Tidak boleh pada kriteria per TP.",
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "predicateA": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "predicateB": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "predicateC": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      }
+                    },
+                    "required": [
+                      "predicateA",
+                      "predicateB",
+                      "predicateC"
+                    ]
                   }
                 },
                 "required": [
@@ -176859,6 +177491,34 @@
                     "active": {
                       "type": "boolean"
                     },
+                    "predicate": {
+                      "nullable": true,
+                      "description": "Batas predikat khusus KKTP ini; null = ikut batas sekolah",
+                      "type": "object",
+                      "properties": {
+                        "predicateA": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "predicateB": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "predicateC": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "predicateA",
+                        "predicateB",
+                        "predicateC"
+                      ],
+                      "additionalProperties": false
+                    },
                     "effectiveThreshold": {
                       "nullable": true,
                       "description": "Nilai terkecil yang tuntas menurut kriteria ini; null bila tak dapat dihitung",
@@ -176933,6 +177593,7 @@
                     "threshold",
                     "note",
                     "active",
+                    "predicate",
                     "effectiveThreshold",
                     "updatedAt"
                   ],

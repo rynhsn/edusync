@@ -1,13 +1,17 @@
 import {
   type ComponentCategory,
   DEFAULT_OBJECTIVE_AGGREGATION,
+  DEFAULT_PREDICATE_SOURCE,
   DEFAULT_REMEDIAL_POLICY,
   type FreezeOrigin,
   frozenComponentsSchema,
   type KktpRow,
+  normalizePredicateSource,
   normalizeRemedialPolicy,
   OBJECTIVE_AGGREGATIONS,
   type ObjectiveAggregation,
+  type PredicateSettings,
+  type PredicateSource,
   type RemedialPolicy,
   resolveFrozenGradingConfig,
 } from '@edusync/contracts';
@@ -72,6 +76,8 @@ export interface EffectiveGradingConfig {
   objectiveKktpRows(tx: Tx, objectiveIds: string[]): Promise<Map<string, KktpRow[]>>;
   /** Kebijakan nilai remedial (K8); dari salinan (tanpa kueri; salinan lama = `record_only`) atau dari `grading_setting` hidup (satu kueri). */
   remedialPolicy(tx: Tx): Promise<RemedialPolicy>;
+  /** Sumber batas predikat (0138); dari salinan (tanpa kueri; salinan lama = `school`) atau dari `grading_setting` hidup (satu kueri). */
+  predicateSource(tx: Tx): Promise<PredicateSource>;
 }
 
 /** Aturan agregasi TP sekolah (konfigurasi hidup); nilai tak dikenal atau kosong = bawaan. */
@@ -86,6 +92,12 @@ async function loadLiveObjectiveAggregation(tx: Tx): Promise<ObjectiveAggregatio
 async function loadLiveRemedialPolicy(tx: Tx): Promise<RemedialPolicy> {
   const [s] = await tx.select({ v: gradingSetting.remedialPolicy }).from(gradingSetting);
   return normalizeRemedialPolicy(s?.v);
+}
+
+/** Sumber predikat sekolah (konfigurasi hidup); kosong atau tak dikenal = `school`. */
+async function loadLivePredicateSource(tx: Tx): Promise<PredicateSource> {
+  const [s] = await tx.select({ v: gradingSetting.predicateSource }).from(gradingSetting);
+  return normalizePredicateSource(s?.v);
 }
 
 /**
@@ -114,6 +126,7 @@ export async function loadGradingConfig(
       objectiveAggregation: (t) => loadLiveObjectiveAggregation(t),
       objectiveKktpRows: (t, objectiveIds) => loadObjectiveKktpRows(t, objectiveIds),
       remedialPolicy: (t) => loadLiveRemedialPolicy(t),
+      predicateSource: (t) => loadLivePredicateSource(t),
     };
   }
   const settings: GradingSettings = {
@@ -151,6 +164,7 @@ export async function loadGradingConfig(
     // Salinan v1 (tanpa kolom tahap 3.3) terbaca sebagai tanpa kriteria TP dan agregasi `mean`.
     objectiveAggregation: async () => resolved.objectiveAggregation,
     remedialPolicy: async () => resolved.remedialPolicy,
+    predicateSource: async () => resolved.predicateSource,
     objectiveKktpRows: async (_tx, objectiveIds) => {
       const wanted = new Set(objectiveIds);
       const byObjective = new Map<string, KktpRow[]>();
@@ -212,6 +226,20 @@ export async function remedialContextFor(
   if (policy !== 'cap_at_criteria') return { policy, kkmOf: () => undefined };
   const kkmOf = await kkmResolverForClass(tx, cfg, { classId: p.classId, subjectIds: p.subjectIds });
   return { policy, kkmOf: (subjectId) => kkmOf(subjectId) };
+}
+
+/**
+ * Batas predikat per mapel untuk `computeGrades`, atau undefined bila sumber predikat `school` (tanpa kueri tambahan; hasil sama
+ * persis dengan sebelum 0138). Mapel yang KKTP penentunya tidak mengisi batas predikat jatuh ke batas sekolah.
+ */
+export async function predicateContextFor(
+  tx: Tx,
+  cfg: EffectiveGradingConfig,
+  p: { classId: string; subjectIds: string[] },
+): Promise<((subjectId: string) => PredicateSettings | undefined) | undefined> {
+  if ((await cfg.predicateSource(tx)) === DEFAULT_PREDICATE_SOURCE) return undefined;
+  const resolver = await kkmResolverForClass(tx, cfg, p);
+  return (subjectId) => resolver.predicate(subjectId);
 }
 
 /* ---------- Pembekuan, kunci, dan guard (tahap A, L3) ---------- */
@@ -277,6 +305,7 @@ const summarize = (r: typeof semesterGradingConfig.$inferSelect) => ({
     : {}),
   ...(r.objectiveAggregation ? { objectiveAggregation: r.objectiveAggregation } : {}),
   ...(r.remedialPolicy ? { remedialPolicy: r.remedialPolicy } : {}),
+  ...(r.predicateSource ? { predicateSource: r.predicateSource } : {}),
 });
 
 /**
@@ -440,6 +469,10 @@ export async function matchesLive(
       // Kolom tahap 3.5, sparse juga (hanya bila bukan record_only).
       ...(row.remedialPolicy && row.remedialPolicy !== DEFAULT_REMEDIAL_POLICY
         ? { remedialPolicy: row.remedialPolicy }
+        : {}),
+      // 0138, sparse juga (hanya bila bukan school).
+      ...(row.predicateSource && row.predicateSource !== DEFAULT_PREDICATE_SOURCE
+        ? { predicateSource: row.predicateSource }
         : {}),
     }) === canonical(live)
   );
