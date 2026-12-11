@@ -49,3 +49,43 @@ describe('resolveInterimLayout', () => {
     expect(resolveInterimLayout(null)).toEqual(DEFAULT_INTERIM_LAYOUT);
   });
 });
+
+describe('tabel buatan dan identitas', () => {
+  it('blok custom dipertahankan di posisinya, tabel tanpa blok ditambahkan, blok tanpa tabel dibuang', () => {
+    const r = resolveReportLayout({
+      customTables: [
+        { id: 'a', columns: [{ heading: 'Predikat', weight: 1 }], rows: [['A']] },
+        { id: 'b', columns: [{ heading: 'X', weight: 1 }], rows: [] },
+      ],
+      blocks: [
+        { key: 'custom:a', visible: true, title: 'Keterangan' },
+        { key: 'custom:zz', visible: true, title: null },
+        { key: 'title', visible: true, title: null },
+      ],
+      identity: { columns: 1, fields: [{ key: 'academicYear', visible: false, label: 'TA' }] },
+    });
+    const keys = r.blocks.map((b) => b.key);
+    expect(keys.slice(0, 2)).toEqual(['custom:a', 'title']);
+    expect(keys.at(-1)).toBe('custom:b');
+    expect(keys).not.toContain('custom:zz');
+    expect(r.identity.columns).toBe(1);
+    expect(r.identity.fields[0]).toEqual({ key: 'academicYear', visible: false, label: 'TA' });
+    expect(r.identity.fields).toHaveLength(5);
+  });
+
+  it('skema menolak blok custom tanpa tabel dan logo bukan gambar', async () => {
+    const { reportLayoutSchema } = await import('./report-layout');
+    const bad = {
+      ...DEFAULT_REPORT_LAYOUT,
+      blocks: [...DEFAULT_REPORT_LAYOUT.blocks, { key: 'custom:a', visible: true, title: null }],
+    };
+    expect(reportLayoutSchema.safeParse(bad).success).toBe(false);
+    const logo = {
+      ...DEFAULT_REPORT_LAYOUT,
+      kop: { ...DEFAULT_REPORT_LAYOUT.kop, secondLogo: 'data:text/html;base64,AA==' },
+    };
+    expect(reportLayoutSchema.safeParse(logo).success).toBe(false);
+    expect(reportLayoutSchema.safeParse(DEFAULT_REPORT_LAYOUT).success).toBe(true);
+    expect(DEFAULT_INTERIM_LAYOUT.identity.fields).toHaveLength(7);
+  });
+});

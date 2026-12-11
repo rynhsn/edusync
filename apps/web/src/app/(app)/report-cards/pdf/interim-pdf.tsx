@@ -1,12 +1,20 @@
-import type { InterimLayout } from '@edusync/contracts';
+import type { InterimBlockKey, InterimLayout } from '@edusync/contracts';
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { Fragment, type ReactNode } from 'react';
 import { formatIdDate } from './format';
-import { type KopSource, PdfKop, PdfSignatures, pageProps } from './layout-pdf';
+import {
+  type KopSource,
+  PdfCustomTable,
+  PdfIdentity,
+  PdfKop,
+  PdfSignatures,
+  pageProps,
+  tableHead,
+  titleCase,
+} from './layout-pdf';
 
 const INK = '#111111';
 const LINE = '#999999';
-const SOFT = '#E5E5E5';
 
 type Person = { name: string; nip: string | null };
 
@@ -34,21 +42,17 @@ export interface InterimData {
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: 'Helvetica-Bold', fontSize: 12, textAlign: 'center', letterSpacing: 1 },
-  idBlock: { marginTop: 12, marginBottom: 10 },
-  idRow: { flexDirection: 'row', marginBottom: 2 },
-  idLabel: { width: 110 },
-  idValue: { flex: 1, fontFamily: 'Helvetica-Bold' },
+  title: { fontWeight: 'bold', fontSize: 12, textAlign: 'center', letterSpacing: 1 },
+  idBlock: { marginTop: 12 },
   head: {
     flexDirection: 'row',
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: INK,
-    backgroundColor: SOFT,
   },
   row: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: LINE },
   cell: { paddingVertical: 4, paddingHorizontal: 4 },
-  bold: { fontFamily: 'Helvetica-Bold' },
+  bold: { fontWeight: 'bold' },
   center: { textAlign: 'center' },
 });
 
@@ -73,36 +77,36 @@ function InterimPage({
   // Lebar relatif: mapel = subjectWeight, tiap kolom nilai = 2.
   const subjectFlex = layout.subjectWeight;
   let n = 0;
-  const identity: [string, string][] = [
-    ['Nama Sekolah', data.school.name],
-    ['Alamat', data.school.address || '-'],
-    ['Nama Peserta Didik', student.name],
-    ['Nomor Induk/NISN', [student.nis, student.nisn].filter(Boolean).join(' / ') || '-'],
-    ['Kelas', data.className],
-    ['Semester', data.semesterName],
-    ['Tahun Pelajaran', data.academicYear],
-  ];
-  const blocks: Record<InterimLayout['blocks'][number]['key'], ReactNode> = {
+  const head = tableHead(layout);
+  const blocks: Record<InterimBlockKey, ReactNode> = {
     title: data.titles
       .filter((t) => t)
       .map((t) => (
-        <Text key={t} style={styles.title}>
+        <Text key={t} style={[styles.title, titleCase(layout)]}>
           {t}
         </Text>
       )),
     identity: (
       <View style={styles.idBlock}>
-        {identity.map(([label, value]) => (
-          <View key={label} style={styles.idRow}>
-            <Text style={styles.idLabel}>{label}</Text>
-            <Text style={styles.idValue}>: {value}</Text>
-          </View>
-        ))}
+        <PdfIdentity
+          identity={layout.identity}
+          labelWidth={110}
+          colon
+          values={{
+            school: ['Nama Sekolah', data.school.name],
+            address: ['Alamat', data.school.address || '-'],
+            name: ['Nama Peserta Didik', student.name],
+            nisNisn: ['Nomor Induk/NISN', [student.nis, student.nisn].filter(Boolean).join(' / ') || '-'],
+            className: ['Kelas', data.className],
+            semester: ['Semester', data.semesterName],
+            academicYear: ['Tahun Pelajaran', data.academicYear],
+          }}
+        />
       </View>
     ),
     grades: (
       <View>
-        <View style={styles.head}>
+        <View style={[styles.head, head]}>
           <Text style={[styles.cell, styles.bold, styles.center, { width: NO_W }]}>No</Text>
           <Text style={[styles.cell, styles.bold, { flex: subjectFlex }]}>Mata Pelajaran</Text>
           {data.columns.map((c) => (
@@ -162,7 +166,23 @@ function InterimPage({
       {layout.blocks
         .filter((b) => b.visible)
         .map((b) => (
-          <Fragment key={b.key}>{blocks[b.key]}</Fragment>
+          <Fragment key={b.key}>
+            {b.key.startsWith('custom:') ? (
+              <PdfCustomTable
+                table={
+                  layout.customTables.find((t) => `custom:${t.id}` === b.key) ?? {
+                    id: '',
+                    columns: [],
+                    rows: [],
+                  }
+                }
+                title={b.title}
+                layout={layout}
+              />
+            ) : (
+              blocks[b.key as InterimBlockKey]
+            )}
+          </Fragment>
         ))}
     </Page>
   );

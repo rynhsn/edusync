@@ -8,51 +8,53 @@ import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { Fragment, type ReactNode } from 'react';
 import { type ReportDisplayOptions, reportView, subjectGroupHeading } from '../../../../lib/report-v2';
 import { formatGrade, formatIdDate } from './format';
-import { type KopSource, PdfKop, PdfSignatures, pageProps } from './layout-pdf';
+import {
+  type KopSource,
+  PdfCustomTable,
+  PdfIdentity,
+  PdfKop,
+  PdfSignatures,
+  pageProps,
+  tableHead,
+  titleCase,
+} from './layout-pdf';
 import type { ReportCardDoc } from './types';
 
 const INK = '#111111';
 const MUTED = '#555555';
 const LINE = '#999999';
-const SOFT = '#E5E5E5';
 
 const styles = StyleSheet.create({
   title: {
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
     fontSize: 12,
     textAlign: 'center',
     marginBottom: 8,
     letterSpacing: 1,
   },
-  identity: { flexDirection: 'row', marginBottom: 10 },
-  identityCol: { flex: 1 },
-  idRow: { flexDirection: 'row', marginBottom: 2 },
-  idLabel: { width: 70, color: MUTED },
-  idValue: { flex: 1, fontFamily: 'Helvetica-Bold' },
-  section: { fontFamily: 'Helvetica-Bold', fontSize: 10, marginTop: 8, marginBottom: 4 },
+  section: { fontWeight: 'bold', fontSize: 10, marginTop: 8, marginBottom: 4 },
   head: {
     flexDirection: 'row',
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: INK,
-    backgroundColor: SOFT,
   },
   row: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: LINE },
   cell: { paddingVertical: 3, paddingHorizontal: 4 },
-  bold: { fontFamily: 'Helvetica-Bold' },
+  bold: { fontWeight: 'bold' },
   center: { textAlign: 'center' },
   small: { fontSize: 7.5, color: MUTED, marginTop: 3 },
   attendance: { flexDirection: 'row', gap: 24 },
   note: { borderWidth: 0.75, borderColor: LINE, padding: 6, minHeight: 36 },
   responseBox: { borderWidth: 0.75, borderColor: LINE, padding: 6, minHeight: 54 },
-  responseName: { fontFamily: 'Helvetica-Bold', marginBottom: 1 },
+  responseName: { fontWeight: 'bold', marginBottom: 1 },
   watermark: {
     position: 'absolute',
     top: 14,
     right: 40,
     fontSize: 8,
     color: MUTED,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
     letterSpacing: 2,
   },
 });
@@ -198,49 +200,32 @@ export function ReportCardPage({
   };
   const centered = new Set<ReportGradeColumn>(['no', 'grade', 'predicate']);
   let no = 0;
+  const head = tableHead(layout);
+  const caps = titleCase(layout);
 
   const blocks: Record<ReportBlockKey, ReactNode> = {
-    title: <Text style={styles.title}>{title('title', labels.title)}</Text>,
+    title: <Text style={[styles.title, caps]}>{title('title', labels.title)}</Text>,
     identity: (
-      <>
-        <View style={styles.identity} wrap={false}>
-          <View style={styles.identityCol}>
-            <View style={styles.idRow}>
-              <Text style={styles.idLabel}>Nama</Text>
-              <Text style={styles.idValue}>{student.name}</Text>
-            </View>
-            <View style={styles.idRow}>
-              <Text style={styles.idLabel}>NIS / NISN</Text>
-              <Text style={styles.idValue}>
-                {[student.nis, student.nisn].filter(Boolean).join(' / ') || '-'}
-              </Text>
-            </View>
-            <View style={styles.idRow}>
-              <Text style={styles.idLabel}>Kelas</Text>
-              <Text style={styles.idValue}>{student.className}</Text>
-            </View>
-          </View>
-          <View style={styles.identityCol}>
-            <View style={styles.idRow}>
-              <Text style={styles.idLabel}>Semester</Text>
-              <Text style={styles.idValue}>{semester.name}</Text>
-            </View>
-            <View style={styles.idRow}>
-              <Text style={styles.idLabel}>Tahun Ajaran</Text>
-              <Text style={styles.idValue}>{semester.academicYear}</Text>
-            </View>
-          </View>
-        </View>
-      </>
+      <PdfIdentity
+        identity={layout.identity}
+        labelWidth={70}
+        values={{
+          name: ['Nama', student.name],
+          nisNisn: ['NIS / NISN', [student.nis, student.nisn].filter(Boolean).join(' / ') || '-'],
+          className: ['Kelas', student.className],
+          semester: ['Semester', semester.name],
+          academicYear: ['Tahun Ajaran', semester.academicYear],
+        }}
+      />
     ),
     grades: (
       <>
-        <Text style={styles.section}>
+        <Text style={[styles.section, caps]}>
           {title('grades', view.descriptive ? 'Capaian Mata Pelajaran' : 'Nilai Mata Pelajaran')}
         </Text>
         {/* Header tabel dibungkus agar hanya diulang di halaman yang memuat baris nilai. */}
         <View>
-          <View style={styles.head} fixed>
+          <View style={[styles.head, head]} fixed>
             {cols.map((c) => (
               <Text
                 key={c.key}
@@ -303,7 +288,7 @@ export function ReportCardPage({
       <>
         {doc.internship?.length ? (
           <View>
-            <Text style={styles.section}>{title('internship', labels.internship.title)}</Text>
+            <Text style={[styles.section, caps]}>{title('internship', labels.internship.title)}</Text>
             {doc.internship.map((e) => (
               <View
                 key={`${e.periodName}-${e.partner}-${e.startsOn}`}
@@ -329,7 +314,7 @@ export function ReportCardPage({
                 ) : null}
                 {view.showNumbers ? (
                   <>
-                    <View style={styles.head}>
+                    <View style={[styles.head, head]}>
                       <Text style={[styles.cell, styles.bold, { flex: 3 }]}>{labels.internship.aspect}</Text>
                       <Text style={[styles.cell, styles.bold, styles.center, { width: W.grade }]}>Nilai</Text>
                     </View>
@@ -367,7 +352,7 @@ export function ReportCardPage({
       <>
         {doc.ukk?.length ? (
           <View>
-            <Text style={styles.section}>{title('ukk', labels.ukk.title)}</Text>
+            <Text style={[styles.section, caps]}>{title('ukk', labels.ukk.title)}</Text>
             {doc.ukk.map((u) => (
               <View key={`${u.title}-${u.attempt}`} wrap={false} style={{ marginBottom: 4 }}>
                 <Text style={styles.bold}>{u.title}</Text>
@@ -394,8 +379,8 @@ export function ReportCardPage({
     extracurricular: (
       <>
         <View wrap={false}>
-          <Text style={styles.section}>{title('extracurricular', 'Ekstrakurikuler')}</Text>
-          <View style={styles.head}>
+          <Text style={[styles.section, caps]}>{title('extracurricular', 'Ekstrakurikuler')}</Text>
+          <View style={[styles.head, head]}>
             <Text style={[styles.cell, styles.bold, styles.center, { width: W.no }]}>No</Text>
             <Text style={[styles.cell, styles.bold, { flex: 3 }]}>Kegiatan</Text>
             <Text style={[styles.cell, styles.bold, styles.center, { width: W.pred }]}>Predikat</Text>
@@ -425,11 +410,11 @@ export function ReportCardPage({
       <>
         {view.cocurricularPrograms ? (
           <View>
-            <Text style={styles.section}>{title('cocurricular', labels.cocurricular.title)}</Text>
+            <Text style={[styles.section, caps]}>{title('cocurricular', labels.cocurricular.title)}</Text>
             {view.cocurricularPrograms.map((p) => (
               <View key={p.programId} wrap={false} style={{ marginBottom: 4 }}>
                 <Text style={styles.bold}>{p.title}</Text>
-                <View style={styles.head}>
+                <View style={[styles.head, head]}>
                   <Text style={[styles.cell, styles.bold, { flex: 3 }]}>{labels.cocurricular.dimension}</Text>
                   <Text style={[styles.cell, styles.bold, { flex: 2 }]}>
                     {labels.cocurricular.achievement}
@@ -450,7 +435,7 @@ export function ReportCardPage({
 
         {view.cocurricular.show ? (
           <View wrap={false}>
-            <Text style={styles.section}>{title('cocurricular', 'Kokurikuler')}</Text>
+            <Text style={[styles.section, caps]}>{title('cocurricular', 'Kokurikuler')}</Text>
             <View style={styles.note}>
               <Text>{view.cocurricular.text || '-'}</Text>
             </View>
@@ -461,7 +446,7 @@ export function ReportCardPage({
     attendance: (
       <>
         <View wrap={false}>
-          <Text style={styles.section}>{title('attendance', 'Ketidakhadiran')}</Text>
+          <Text style={[styles.section, caps]}>{title('attendance', 'Ketidakhadiran')}</Text>
           <View style={styles.attendance}>
             <Text>Sakit: {attendance.sick} hari</Text>
             <Text>Izin: {attendance.excused} hari</Text>
@@ -473,7 +458,7 @@ export function ReportCardPage({
     homeroomNote: (
       <>
         <View wrap={false}>
-          <Text style={styles.section}>{title('homeroomNote', 'Catatan Wali Kelas')}</Text>
+          <Text style={[styles.section, caps]}>{title('homeroomNote', 'Catatan Wali Kelas')}</Text>
           <View style={styles.note}>
             <Text>{doc.homeroomNote || '-'}</Text>
           </View>
@@ -489,7 +474,7 @@ export function ReportCardPage({
       <>
         {view.development.show ? (
           <View wrap={false}>
-            <Text style={styles.section}>{title('development', 'Catatan Perkembangan')}</Text>
+            <Text style={[styles.section, caps]}>{title('development', 'Catatan Perkembangan')}</Text>
             <View style={styles.note}>
               <Text>{view.development.text || '-'}</Text>
             </View>
@@ -501,7 +486,9 @@ export function ReportCardPage({
       <>
         {view.responseBox.show ? (
           <View wrap={false}>
-            <Text style={styles.section}>{title('guardianResponse', 'Tanggapan Orang Tua / Wali')}</Text>
+            <Text style={[styles.section, caps]}>
+              {title('guardianResponse', 'Tanggapan Orang Tua / Wali')}
+            </Text>
             {/* Dibiarkan kosong bila belum ada tanggapan, supaya dapat ditulis tangan pada rapor cetak. */}
             <View style={styles.responseBox}>
               {view.responseBox.items.map((r) => (
@@ -536,7 +523,23 @@ export function ReportCardPage({
       {layout.blocks
         .filter((b) => b.visible)
         .map((b) => (
-          <Fragment key={b.key}>{blocks[b.key]}</Fragment>
+          <Fragment key={b.key}>
+            {b.key.startsWith('custom:') ? (
+              <PdfCustomTable
+                table={
+                  layout.customTables.find((t) => `custom:${t.id}` === b.key) ?? {
+                    id: '',
+                    columns: [],
+                    rows: [],
+                  }
+                }
+                title={b.title}
+                layout={layout}
+              />
+            ) : (
+              blocks[b.key as ReportBlockKey]
+            )}
+          </Fragment>
         ))}
     </Page>
   );

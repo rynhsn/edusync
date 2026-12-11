@@ -40977,6 +40977,24 @@ export interface paths {
                                     paperSize: "A4" | "F4" | "Letter";
                                     marginMm: number;
                                     fontSizePt: number;
+                                    /** @enum {string} */
+                                    fontFamily: "Helvetica" | "Times-Roman" | "Courier";
+                                    /** @description Judul dokumen dan judul bagian ditulis kapital */
+                                    uppercaseTitles: boolean;
+                                    /** @description Warna latar baris judul tabel */
+                                    tableHeaderBg: string;
+                                    /** @description Warna teks baris judul tabel */
+                                    tableHeaderText: string;
+                                    /** @description Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>` */
+                                    customTables: {
+                                        id: string;
+                                        columns: {
+                                            heading: string;
+                                            /** @description Lebar relatif kolom, 1-10 */
+                                            weight: number;
+                                        }[];
+                                        rows: string[][];
+                                    }[];
                                     kop: {
                                         enabled: boolean;
                                         showLogo: boolean;
@@ -40997,15 +41015,32 @@ export interface paths {
                                         }[];
                                         /** @enum {string} */
                                         line: "double" | "single" | "none";
+                                        /**
+                                         * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                         * @enum {string}
+                                         */
+                                        logoPosition: "left" | "right" | "top";
+                                        /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                        secondLogo: string | null;
+                                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                                        uppercase: boolean;
                                     };
-                                    /** @description Semua blok, berurutan dari atas ke bawah */
+                                    /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                     blocks: {
-                                        /** @enum {string} */
-                                        key: "title" | "identity" | "grades" | "signatures";
+                                        key: ("title" | "identity" | "grades" | "signatures") | string;
                                         visible: boolean;
                                         /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                         title: string | null;
                                     }[];
+                                    identity: {
+                                        columns: 1 | 2;
+                                        fields: {
+                                            /** @enum {string} */
+                                            key: "school" | "address" | "name" | "nisNisn" | "className" | "semester" | "academicYear";
+                                            visible: boolean;
+                                            label: string | null;
+                                        }[];
+                                    };
                                     /** @description Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2) */
                                     subjectWeight: number;
                                     /** @description Urutan penanda tangan dari kiri ke kanan */
@@ -41024,6 +41059,24 @@ export interface paths {
                                 paperSize: "A4" | "F4" | "Letter";
                                 marginMm: number;
                                 fontSizePt: number;
+                                /** @enum {string} */
+                                fontFamily: "Helvetica" | "Times-Roman" | "Courier";
+                                /** @description Judul dokumen dan judul bagian ditulis kapital */
+                                uppercaseTitles: boolean;
+                                /** @description Warna latar baris judul tabel */
+                                tableHeaderBg: string;
+                                /** @description Warna teks baris judul tabel */
+                                tableHeaderText: string;
+                                /** @description Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>` */
+                                customTables: {
+                                    id: string;
+                                    columns: {
+                                        heading: string;
+                                        /** @description Lebar relatif kolom, 1-10 */
+                                        weight: number;
+                                    }[];
+                                    rows: string[][];
+                                }[];
                                 kop: {
                                     enabled: boolean;
                                     showLogo: boolean;
@@ -41044,15 +41097,32 @@ export interface paths {
                                     }[];
                                     /** @enum {string} */
                                     line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
                                 };
-                                /** @description Semua blok, berurutan dari atas ke bawah */
+                                /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                 blocks: {
-                                    /** @enum {string} */
-                                    key: "title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures";
+                                    key: ("title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures") | string;
                                     visible: boolean;
                                     /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                     title: string | null;
                                 }[];
+                                identity: {
+                                    columns: 1 | 2;
+                                    fields: {
+                                        /** @enum {string} */
+                                        key: "name" | "nisNisn" | "className" | "semester" | "academicYear";
+                                        visible: boolean;
+                                        label: string | null;
+                                    }[];
+                                };
                                 grades: {
                                     showGroupHeadings: boolean;
                                     columns: {
@@ -41109,7 +41179,7 @@ export interface paths {
         };
         /**
          * Ubah pengaturan rapor
-         * @description Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`. `reportLayout` (opsional, dihilangkan = tidak berubah, null = bawaan): tata letak PDF rapor dari designer (kertas, kop, urutan/judul blok, kolom tabel nilai, penanda tangan).
+         * @description Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`. `reportLayout` (opsional, dihilangkan = tidak berubah, null = bawaan): tata letak PDF rapor dari designer (kertas, kop, urutan/judul blok, kolom tabel nilai, penanda tangan, huruf, warna judul tabel, baris identitas, logo kedua sebagai data URL PNG/JPEG sampai 400 KB, dan tabel isian buatan sekolah `customTables` yang dirujuk blok `custom:<id>`). Body sampai 2 MB.
          */
         put: {
             parameters: {
@@ -41177,6 +41247,24 @@ export interface paths {
                                 paperSize: "A4" | "F4" | "Letter";
                                 marginMm: number;
                                 fontSizePt: number;
+                                /** @enum {string} */
+                                fontFamily: "Helvetica" | "Times-Roman" | "Courier";
+                                /** @description Judul dokumen dan judul bagian ditulis kapital */
+                                uppercaseTitles: boolean;
+                                /** @description Warna latar baris judul tabel */
+                                tableHeaderBg: string;
+                                /** @description Warna teks baris judul tabel */
+                                tableHeaderText: string;
+                                /** @description Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>` */
+                                customTables: {
+                                    id: string;
+                                    columns: {
+                                        heading: string;
+                                        /** @description Lebar relatif kolom, 1-10 */
+                                        weight: number;
+                                    }[];
+                                    rows: string[][];
+                                }[];
                                 kop: {
                                     enabled: boolean;
                                     showLogo: boolean;
@@ -41197,15 +41285,32 @@ export interface paths {
                                     }[];
                                     /** @enum {string} */
                                     line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
                                 };
-                                /** @description Semua blok, berurutan dari atas ke bawah */
+                                /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                 blocks: {
-                                    /** @enum {string} */
-                                    key: "title" | "identity" | "grades" | "signatures";
+                                    key: ("title" | "identity" | "grades" | "signatures") | string;
                                     visible: boolean;
                                     /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                     title: string | null;
                                 }[];
+                                identity: {
+                                    columns: 1 | 2;
+                                    fields: {
+                                        /** @enum {string} */
+                                        key: "school" | "address" | "name" | "nisNisn" | "className" | "semester" | "academicYear";
+                                        visible: boolean;
+                                        label: string | null;
+                                    }[];
+                                };
                                 /** @description Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2) */
                                 subjectWeight: number;
                                 /** @description Urutan penanda tangan dari kiri ke kanan */
@@ -41224,6 +41329,24 @@ export interface paths {
                             paperSize: "A4" | "F4" | "Letter";
                             marginMm: number;
                             fontSizePt: number;
+                            /** @enum {string} */
+                            fontFamily: "Helvetica" | "Times-Roman" | "Courier";
+                            /** @description Judul dokumen dan judul bagian ditulis kapital */
+                            uppercaseTitles: boolean;
+                            /** @description Warna latar baris judul tabel */
+                            tableHeaderBg: string;
+                            /** @description Warna teks baris judul tabel */
+                            tableHeaderText: string;
+                            /** @description Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>` */
+                            customTables: {
+                                id: string;
+                                columns: {
+                                    heading: string;
+                                    /** @description Lebar relatif kolom, 1-10 */
+                                    weight: number;
+                                }[];
+                                rows: string[][];
+                            }[];
                             kop: {
                                 enabled: boolean;
                                 showLogo: boolean;
@@ -41244,15 +41367,32 @@ export interface paths {
                                 }[];
                                 /** @enum {string} */
                                 line: "double" | "single" | "none";
+                                /**
+                                 * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                 * @enum {string}
+                                 */
+                                logoPosition: "left" | "right" | "top";
+                                /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                secondLogo: string | null;
+                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                uppercase: boolean;
                             };
-                            /** @description Semua blok, berurutan dari atas ke bawah */
+                            /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                             blocks: {
-                                /** @enum {string} */
-                                key: "title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures";
+                                key: ("title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures") | string;
                                 visible: boolean;
                                 /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                 title: string | null;
                             }[];
+                            identity: {
+                                columns: 1 | 2;
+                                fields: {
+                                    /** @enum {string} */
+                                    key: "name" | "nisNisn" | "className" | "semester" | "academicYear";
+                                    visible: boolean;
+                                    label: string | null;
+                                }[];
+                            };
                             grades: {
                                 showGroupHeadings: boolean;
                                 columns: {
@@ -41339,6 +41479,24 @@ export interface paths {
                                     paperSize: "A4" | "F4" | "Letter";
                                     marginMm: number;
                                     fontSizePt: number;
+                                    /** @enum {string} */
+                                    fontFamily: "Helvetica" | "Times-Roman" | "Courier";
+                                    /** @description Judul dokumen dan judul bagian ditulis kapital */
+                                    uppercaseTitles: boolean;
+                                    /** @description Warna latar baris judul tabel */
+                                    tableHeaderBg: string;
+                                    /** @description Warna teks baris judul tabel */
+                                    tableHeaderText: string;
+                                    /** @description Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>` */
+                                    customTables: {
+                                        id: string;
+                                        columns: {
+                                            heading: string;
+                                            /** @description Lebar relatif kolom, 1-10 */
+                                            weight: number;
+                                        }[];
+                                        rows: string[][];
+                                    }[];
                                     kop: {
                                         enabled: boolean;
                                         showLogo: boolean;
@@ -41359,15 +41517,32 @@ export interface paths {
                                         }[];
                                         /** @enum {string} */
                                         line: "double" | "single" | "none";
+                                        /**
+                                         * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                         * @enum {string}
+                                         */
+                                        logoPosition: "left" | "right" | "top";
+                                        /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                        secondLogo: string | null;
+                                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                                        uppercase: boolean;
                                     };
-                                    /** @description Semua blok, berurutan dari atas ke bawah */
+                                    /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                     blocks: {
-                                        /** @enum {string} */
-                                        key: "title" | "identity" | "grades" | "signatures";
+                                        key: ("title" | "identity" | "grades" | "signatures") | string;
                                         visible: boolean;
                                         /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                         title: string | null;
                                     }[];
+                                    identity: {
+                                        columns: 1 | 2;
+                                        fields: {
+                                            /** @enum {string} */
+                                            key: "school" | "address" | "name" | "nisNisn" | "className" | "semester" | "academicYear";
+                                            visible: boolean;
+                                            label: string | null;
+                                        }[];
+                                    };
                                     /** @description Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2) */
                                     subjectWeight: number;
                                     /** @description Urutan penanda tangan dari kiri ke kanan */
@@ -41386,6 +41561,24 @@ export interface paths {
                                 paperSize: "A4" | "F4" | "Letter";
                                 marginMm: number;
                                 fontSizePt: number;
+                                /** @enum {string} */
+                                fontFamily: "Helvetica" | "Times-Roman" | "Courier";
+                                /** @description Judul dokumen dan judul bagian ditulis kapital */
+                                uppercaseTitles: boolean;
+                                /** @description Warna latar baris judul tabel */
+                                tableHeaderBg: string;
+                                /** @description Warna teks baris judul tabel */
+                                tableHeaderText: string;
+                                /** @description Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>` */
+                                customTables: {
+                                    id: string;
+                                    columns: {
+                                        heading: string;
+                                        /** @description Lebar relatif kolom, 1-10 */
+                                        weight: number;
+                                    }[];
+                                    rows: string[][];
+                                }[];
                                 kop: {
                                     enabled: boolean;
                                     showLogo: boolean;
@@ -41406,15 +41599,32 @@ export interface paths {
                                     }[];
                                     /** @enum {string} */
                                     line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
                                 };
-                                /** @description Semua blok, berurutan dari atas ke bawah */
+                                /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                 blocks: {
-                                    /** @enum {string} */
-                                    key: "title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures";
+                                    key: ("title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures") | string;
                                     visible: boolean;
                                     /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                     title: string | null;
                                 }[];
+                                identity: {
+                                    columns: 1 | 2;
+                                    fields: {
+                                        /** @enum {string} */
+                                        key: "name" | "nisNisn" | "className" | "semester" | "academicYear";
+                                        visible: boolean;
+                                        label: string | null;
+                                    }[];
+                                };
                                 grades: {
                                     showGroupHeadings: boolean;
                                     columns: {
@@ -41754,6 +41964,24 @@ export interface paths {
                                 paperSize: "A4" | "F4" | "Letter";
                                 marginMm: number;
                                 fontSizePt: number;
+                                /** @enum {string} */
+                                fontFamily: "Helvetica" | "Times-Roman" | "Courier";
+                                /** @description Judul dokumen dan judul bagian ditulis kapital */
+                                uppercaseTitles: boolean;
+                                /** @description Warna latar baris judul tabel */
+                                tableHeaderBg: string;
+                                /** @description Warna teks baris judul tabel */
+                                tableHeaderText: string;
+                                /** @description Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>` */
+                                customTables: {
+                                    id: string;
+                                    columns: {
+                                        heading: string;
+                                        /** @description Lebar relatif kolom, 1-10 */
+                                        weight: number;
+                                    }[];
+                                    rows: string[][];
+                                }[];
                                 kop: {
                                     enabled: boolean;
                                     showLogo: boolean;
@@ -41774,15 +42002,32 @@ export interface paths {
                                     }[];
                                     /** @enum {string} */
                                     line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
                                 };
-                                /** @description Semua blok, berurutan dari atas ke bawah */
+                                /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                 blocks: {
-                                    /** @enum {string} */
-                                    key: "title" | "identity" | "grades" | "signatures";
+                                    key: ("title" | "identity" | "grades" | "signatures") | string;
                                     visible: boolean;
                                     /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                     title: string | null;
                                 }[];
+                                identity: {
+                                    columns: 1 | 2;
+                                    fields: {
+                                        /** @enum {string} */
+                                        key: "school" | "address" | "name" | "nisNisn" | "className" | "semester" | "academicYear";
+                                        visible: boolean;
+                                        label: string | null;
+                                    }[];
+                                };
                                 /** @description Lebar relatif kolom mata pelajaran terhadap kolom nilai (masing-masing 2) */
                                 subjectWeight: number;
                                 /** @description Urutan penanda tangan dari kiri ke kanan */
@@ -81290,6 +81535,24 @@ export interface paths {
                                     paperSize: "A4" | "F4" | "Letter";
                                     marginMm: number;
                                     fontSizePt: number;
+                                    /** @enum {string} */
+                                    fontFamily: "Helvetica" | "Times-Roman" | "Courier";
+                                    /** @description Judul dokumen dan judul bagian ditulis kapital */
+                                    uppercaseTitles: boolean;
+                                    /** @description Warna latar baris judul tabel */
+                                    tableHeaderBg: string;
+                                    /** @description Warna teks baris judul tabel */
+                                    tableHeaderText: string;
+                                    /** @description Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>` */
+                                    customTables: {
+                                        id: string;
+                                        columns: {
+                                            heading: string;
+                                            /** @description Lebar relatif kolom, 1-10 */
+                                            weight: number;
+                                        }[];
+                                        rows: string[][];
+                                    }[];
                                     kop: {
                                         enabled: boolean;
                                         showLogo: boolean;
@@ -81310,15 +81573,32 @@ export interface paths {
                                         }[];
                                         /** @enum {string} */
                                         line: "double" | "single" | "none";
+                                        /**
+                                         * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                         * @enum {string}
+                                         */
+                                        logoPosition: "left" | "right" | "top";
+                                        /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                        secondLogo: string | null;
+                                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                                        uppercase: boolean;
                                     };
-                                    /** @description Semua blok, berurutan dari atas ke bawah */
+                                    /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                     blocks: {
-                                        /** @enum {string} */
-                                        key: "title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures";
+                                        key: ("title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures") | string;
                                         visible: boolean;
                                         /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                         title: string | null;
                                     }[];
+                                    identity: {
+                                        columns: 1 | 2;
+                                        fields: {
+                                            /** @enum {string} */
+                                            key: "name" | "nisNisn" | "className" | "semester" | "academicYear";
+                                            visible: boolean;
+                                            label: string | null;
+                                        }[];
+                                    };
                                     grades: {
                                         showGroupHeadings: boolean;
                                         columns: {

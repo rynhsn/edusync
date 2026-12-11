@@ -248,6 +248,8 @@ export async function reportCardRoutes(instance: FastifyInstance) {
     '/v1/report-cards/settings',
     {
       onRequest: [requirePermission('report_card:manage'), requireModule(MODULE)],
+      // Tata letak boleh memuat logo kedua (data URL sampai 400 KB) di kedua dokumen.
+      bodyLimit: 2 * 1024 * 1024,
       schema: {
         tags: tag,
         summary: 'Ubah pengaturan rapor',
@@ -262,7 +264,8 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           'snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor ' +
           'sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`. `reportLayout` (opsional, ' +
           'dihilangkan = tidak berubah, null = bawaan): tata letak PDF rapor dari designer (kertas, kop, urutan/judul blok, kolom ' +
-          'tabel nilai, penanda tangan).',
+          'tabel nilai, penanda tangan, huruf, warna judul tabel, baris identitas, logo kedua sebagai data URL PNG/JPEG sampai 400 KB, ' +
+          'dan tabel isian buatan sekolah `customTables` yang dirujuk blok `custom:<id>`). Body sampai 2 MB.',
         headers: schoolHeader,
         body: settingsBody,
         response: { 200: settingsSchema, 400: errorSchema, ...guarded },

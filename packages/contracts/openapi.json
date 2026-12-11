@@ -96722,6 +96722,85 @@
                               "minimum": 7,
                               "maximum": 12
                             },
+                            "fontFamily": {
+                              "type": "string",
+                              "enum": [
+                                "Helvetica",
+                                "Times-Roman",
+                                "Courier"
+                              ]
+                            },
+                            "uppercaseTitles": {
+                              "type": "boolean",
+                              "description": "Judul dokumen dan judul bagian ditulis kapital"
+                            },
+                            "tableHeaderBg": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$",
+                              "description": "Warna latar baris judul tabel"
+                            },
+                            "tableHeaderText": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$",
+                              "description": "Warna teks baris judul tabel"
+                            },
+                            "customTables": {
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9]{1,12}$"
+                                  },
+                                  "columns": {
+                                    "minItems": 1,
+                                    "maxItems": 6,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "heading": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "weight": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 10,
+                                          "description": "Lebar relatif kolom, 1-10"
+                                        }
+                                      },
+                                      "required": [
+                                        "heading",
+                                        "weight"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "rows": {
+                                    "maxItems": 30,
+                                    "type": "array",
+                                    "items": {
+                                      "maxItems": 6,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "columns",
+                                  "rows"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>`"
+                            },
                             "kop": {
                               "type": "object",
                               "properties": {
@@ -96808,6 +96887,26 @@
                                     "single",
                                     "none"
                                   ]
+                                },
+                                "logoPosition": {
+                                  "type": "string",
+                                  "enum": [
+                                    "left",
+                                    "right",
+                                    "top"
+                                  ],
+                                  "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                                },
+                                "secondLogo": {
+                                  "nullable": true,
+                                  "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                                  "type": "string",
+                                  "maxLength": 400000,
+                                  "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                                },
+                                "uppercase": {
+                                  "type": "boolean",
+                                  "description": "Nama sekolah dan baris kop ditulis kapital"
                                 }
                               },
                               "required": [
@@ -96817,24 +96916,34 @@
                                 "preLines",
                                 "show",
                                 "customLines",
-                                "line"
+                                "line",
+                                "logoPosition",
+                                "secondLogo",
+                                "uppercase"
                               ],
                               "additionalProperties": false
                             },
                             "blocks": {
-                              "minItems": 4,
-                              "maxItems": 4,
+                              "maxItems": 9,
                               "type": "array",
                               "items": {
                                 "type": "object",
                                 "properties": {
                                   "key": {
-                                    "type": "string",
-                                    "enum": [
-                                      "title",
-                                      "identity",
-                                      "grades",
-                                      "signatures"
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "title",
+                                          "identity",
+                                          "grades",
+                                          "signatures"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "pattern": "^custom:[a-z0-9]{1,12}$"
+                                      }
                                     ]
                                   },
                                   "visible": {
@@ -96854,7 +96963,69 @@
                                 ],
                                 "additionalProperties": false
                               },
-                              "description": "Semua blok, berurutan dari atas ke bawah"
+                              "description": "Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah"
+                            },
+                            "identity": {
+                              "type": "object",
+                              "properties": {
+                                "columns": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "enum": [
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "type": "number",
+                                      "enum": [
+                                        2
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "fields": {
+                                  "minItems": 7,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "enum": [
+                                          "school",
+                                          "address",
+                                          "name",
+                                          "nisNisn",
+                                          "className",
+                                          "semester",
+                                          "academicYear"
+                                        ]
+                                      },
+                                      "visible": {
+                                        "type": "boolean"
+                                      },
+                                      "label": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 40
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "visible",
+                                      "label"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "columns",
+                                "fields"
+                              ],
+                              "additionalProperties": false
                             },
                             "subjectWeight": {
                               "type": "integer",
@@ -96901,8 +97072,14 @@
                             "paperSize",
                             "marginMm",
                             "fontSizePt",
+                            "fontFamily",
+                            "uppercaseTitles",
+                            "tableHeaderBg",
+                            "tableHeaderText",
+                            "customTables",
                             "kop",
                             "blocks",
+                            "identity",
                             "subjectWeight",
                             "signatures"
                           ],
@@ -96937,6 +97114,85 @@
                           "type": "number",
                           "minimum": 7,
                           "maximum": 12
+                        },
+                        "fontFamily": {
+                          "type": "string",
+                          "enum": [
+                            "Helvetica",
+                            "Times-Roman",
+                            "Courier"
+                          ]
+                        },
+                        "uppercaseTitles": {
+                          "type": "boolean",
+                          "description": "Judul dokumen dan judul bagian ditulis kapital"
+                        },
+                        "tableHeaderBg": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "description": "Warna latar baris judul tabel"
+                        },
+                        "tableHeaderText": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "description": "Warna teks baris judul tabel"
+                        },
+                        "customTables": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]{1,12}$"
+                              },
+                              "columns": {
+                                "minItems": 1,
+                                "maxItems": 6,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "heading": {
+                                      "type": "string",
+                                      "maxLength": 60
+                                    },
+                                    "weight": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 10,
+                                      "description": "Lebar relatif kolom, 1-10"
+                                    }
+                                  },
+                                  "required": [
+                                    "heading",
+                                    "weight"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "rows": {
+                                "maxItems": 30,
+                                "type": "array",
+                                "items": {
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "columns",
+                              "rows"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>`"
                         },
                         "kop": {
                           "type": "object",
@@ -97024,6 +97280,26 @@
                                 "single",
                                 "none"
                               ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
                             }
                           },
                           "required": [
@@ -97033,32 +97309,42 @@
                             "preLines",
                             "show",
                             "customLines",
-                            "line"
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase"
                           ],
                           "additionalProperties": false
                         },
                         "blocks": {
-                          "minItems": 12,
-                          "maxItems": 12,
+                          "maxItems": 17,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "key": {
-                                "type": "string",
-                                "enum": [
-                                  "title",
-                                  "identity",
-                                  "grades",
-                                  "internship",
-                                  "ukk",
-                                  "extracurricular",
-                                  "cocurricular",
-                                  "attendance",
-                                  "homeroomNote",
-                                  "development",
-                                  "guardianResponse",
-                                  "signatures"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "title",
+                                      "identity",
+                                      "grades",
+                                      "internship",
+                                      "ukk",
+                                      "extracurricular",
+                                      "cocurricular",
+                                      "attendance",
+                                      "homeroomNote",
+                                      "development",
+                                      "guardianResponse",
+                                      "signatures"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^custom:[a-z0-9]{1,12}$"
+                                  }
                                 ]
                               },
                               "visible": {
@@ -97078,7 +97364,67 @@
                             ],
                             "additionalProperties": false
                           },
-                          "description": "Semua blok, berurutan dari atas ke bawah"
+                          "description": "Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah"
+                        },
+                        "identity": {
+                          "type": "object",
+                          "properties": {
+                            "columns": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    1
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    2
+                                  ]
+                                }
+                              ]
+                            },
+                            "fields": {
+                              "minItems": 5,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "name",
+                                      "nisNisn",
+                                      "className",
+                                      "semester",
+                                      "academicYear"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "label": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 40
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "columns",
+                            "fields"
+                          ],
+                          "additionalProperties": false
                         },
                         "grades": {
                           "type": "object",
@@ -97167,8 +97513,14 @@
                         "paperSize",
                         "marginMm",
                         "fontSizePt",
+                        "fontFamily",
+                        "uppercaseTitles",
+                        "tableHeaderBg",
+                        "tableHeaderText",
+                        "customTables",
                         "kop",
                         "blocks",
+                        "identity",
                         "grades",
                         "signatures"
                       ],
@@ -97276,7 +97628,7 @@
         "tags": [
           "Report cards"
         ],
-        "description": "Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`. `reportLayout` (opsional, dihilangkan = tidak berubah, null = bawaan): tata letak PDF rapor dari designer (kertas, kop, urutan/judul blok, kolom tabel nilai, penanda tangan).",
+        "description": "Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara, 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`. `reportLayout` (opsional, dihilangkan = tidak berubah, null = bawaan): tata letak PDF rapor dari designer (kertas, kop, urutan/judul blok, kolom tabel nilai, penanda tangan, huruf, warna judul tabel, baris identitas, logo kedua sebagai data URL PNG/JPEG sampai 400 KB, dan tabel isian buatan sekolah `customTables` yang dirujuk blok `custom:<id>`). Body sampai 2 MB.",
         "requestBody": {
           "required": true,
           "content": {
@@ -97470,6 +97822,83 @@
                             "minimum": 7,
                             "maximum": 12
                           },
+                          "fontFamily": {
+                            "type": "string",
+                            "enum": [
+                              "Helvetica",
+                              "Times-Roman",
+                              "Courier"
+                            ]
+                          },
+                          "uppercaseTitles": {
+                            "type": "boolean",
+                            "description": "Judul dokumen dan judul bagian ditulis kapital"
+                          },
+                          "tableHeaderBg": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "description": "Warna latar baris judul tabel"
+                          },
+                          "tableHeaderText": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "description": "Warna teks baris judul tabel"
+                          },
+                          "customTables": {
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]{1,12}$"
+                                },
+                                "columns": {
+                                  "minItems": 1,
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "heading": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                      },
+                                      "weight": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 10,
+                                        "description": "Lebar relatif kolom, 1-10"
+                                      }
+                                    },
+                                    "required": [
+                                      "heading",
+                                      "weight"
+                                    ]
+                                  }
+                                },
+                                "rows": {
+                                  "maxItems": 30,
+                                  "type": "array",
+                                  "items": {
+                                    "maxItems": 6,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 300
+                                    }
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "columns",
+                                "rows"
+                              ]
+                            },
+                            "description": "Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>`"
+                          },
                           "kop": {
                             "type": "object",
                             "properties": {
@@ -97554,6 +97983,26 @@
                                   "single",
                                   "none"
                                 ]
+                              },
+                              "logoPosition": {
+                                "type": "string",
+                                "enum": [
+                                  "left",
+                                  "right",
+                                  "top"
+                                ],
+                                "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                              },
+                              "secondLogo": {
+                                "nullable": true,
+                                "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                                "type": "string",
+                                "maxLength": 400000,
+                                "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                              },
+                              "uppercase": {
+                                "type": "boolean",
+                                "description": "Nama sekolah dan baris kop ditulis kapital"
                               }
                             },
                             "required": [
@@ -97563,23 +98012,33 @@
                               "preLines",
                               "show",
                               "customLines",
-                              "line"
+                              "line",
+                              "logoPosition",
+                              "secondLogo",
+                              "uppercase"
                             ]
                           },
                           "blocks": {
-                            "minItems": 4,
-                            "maxItems": 4,
+                            "maxItems": 9,
                             "type": "array",
                             "items": {
                               "type": "object",
                               "properties": {
                                 "key": {
-                                  "type": "string",
-                                  "enum": [
-                                    "title",
-                                    "identity",
-                                    "grades",
-                                    "signatures"
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "title",
+                                        "identity",
+                                        "grades",
+                                        "signatures"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^custom:[a-z0-9]{1,12}$"
+                                    }
                                   ]
                                 },
                                 "visible": {
@@ -97598,7 +98057,67 @@
                                 "title"
                               ]
                             },
-                            "description": "Semua blok, berurutan dari atas ke bawah"
+                            "description": "Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah"
+                          },
+                          "identity": {
+                            "type": "object",
+                            "properties": {
+                              "columns": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "enum": [
+                                      1
+                                    ]
+                                  },
+                                  {
+                                    "type": "number",
+                                    "enum": [
+                                      2
+                                    ]
+                                  }
+                                ]
+                              },
+                              "fields": {
+                                "minItems": 7,
+                                "maxItems": 7,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string",
+                                      "enum": [
+                                        "school",
+                                        "address",
+                                        "name",
+                                        "nisNisn",
+                                        "className",
+                                        "semester",
+                                        "academicYear"
+                                      ]
+                                    },
+                                    "visible": {
+                                      "type": "boolean"
+                                    },
+                                    "label": {
+                                      "nullable": true,
+                                      "type": "string",
+                                      "maxLength": 40
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "visible",
+                                    "label"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "columns",
+                              "fields"
+                            ]
                           },
                           "subjectWeight": {
                             "type": "integer",
@@ -97644,8 +98163,14 @@
                           "paperSize",
                           "marginMm",
                           "fontSizePt",
+                          "fontFamily",
+                          "uppercaseTitles",
+                          "tableHeaderBg",
+                          "tableHeaderText",
+                          "customTables",
                           "kop",
                           "blocks",
+                          "identity",
                           "subjectWeight",
                           "signatures"
                         ]
@@ -97680,6 +98205,83 @@
                         "type": "number",
                         "minimum": 7,
                         "maximum": 12
+                      },
+                      "fontFamily": {
+                        "type": "string",
+                        "enum": [
+                          "Helvetica",
+                          "Times-Roman",
+                          "Courier"
+                        ]
+                      },
+                      "uppercaseTitles": {
+                        "type": "boolean",
+                        "description": "Judul dokumen dan judul bagian ditulis kapital"
+                      },
+                      "tableHeaderBg": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Warna latar baris judul tabel"
+                      },
+                      "tableHeaderText": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Warna teks baris judul tabel"
+                      },
+                      "customTables": {
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]{1,12}$"
+                            },
+                            "columns": {
+                              "minItems": 1,
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "heading": {
+                                    "type": "string",
+                                    "maxLength": 60
+                                  },
+                                  "weight": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 10,
+                                    "description": "Lebar relatif kolom, 1-10"
+                                  }
+                                },
+                                "required": [
+                                  "heading",
+                                  "weight"
+                                ]
+                              }
+                            },
+                            "rows": {
+                              "maxItems": 30,
+                              "type": "array",
+                              "items": {
+                                "maxItems": 6,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 300
+                                }
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "columns",
+                            "rows"
+                          ]
+                        },
+                        "description": "Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>`"
                       },
                       "kop": {
                         "type": "object",
@@ -97765,6 +98367,26 @@
                               "single",
                               "none"
                             ]
+                          },
+                          "logoPosition": {
+                            "type": "string",
+                            "enum": [
+                              "left",
+                              "right",
+                              "top"
+                            ],
+                            "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                          },
+                          "secondLogo": {
+                            "nullable": true,
+                            "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                            "type": "string",
+                            "maxLength": 400000,
+                            "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                          },
+                          "uppercase": {
+                            "type": "boolean",
+                            "description": "Nama sekolah dan baris kop ditulis kapital"
                           }
                         },
                         "required": [
@@ -97774,31 +98396,41 @@
                           "preLines",
                           "show",
                           "customLines",
-                          "line"
+                          "line",
+                          "logoPosition",
+                          "secondLogo",
+                          "uppercase"
                         ]
                       },
                       "blocks": {
-                        "minItems": 12,
-                        "maxItems": 12,
+                        "maxItems": 17,
                         "type": "array",
                         "items": {
                           "type": "object",
                           "properties": {
                             "key": {
-                              "type": "string",
-                              "enum": [
-                                "title",
-                                "identity",
-                                "grades",
-                                "internship",
-                                "ukk",
-                                "extracurricular",
-                                "cocurricular",
-                                "attendance",
-                                "homeroomNote",
-                                "development",
-                                "guardianResponse",
-                                "signatures"
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "title",
+                                    "identity",
+                                    "grades",
+                                    "internship",
+                                    "ukk",
+                                    "extracurricular",
+                                    "cocurricular",
+                                    "attendance",
+                                    "homeroomNote",
+                                    "development",
+                                    "guardianResponse",
+                                    "signatures"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "pattern": "^custom:[a-z0-9]{1,12}$"
+                                }
                               ]
                             },
                             "visible": {
@@ -97817,7 +98449,65 @@
                             "title"
                           ]
                         },
-                        "description": "Semua blok, berurutan dari atas ke bawah"
+                        "description": "Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah"
+                      },
+                      "identity": {
+                        "type": "object",
+                        "properties": {
+                          "columns": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  1
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  2
+                                ]
+                              }
+                            ]
+                          },
+                          "fields": {
+                            "minItems": 5,
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "enum": [
+                                    "name",
+                                    "nisNisn",
+                                    "className",
+                                    "semester",
+                                    "academicYear"
+                                  ]
+                                },
+                                "visible": {
+                                  "type": "boolean"
+                                },
+                                "label": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 40
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "visible",
+                                "label"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "columns",
+                          "fields"
+                        ]
                       },
                       "grades": {
                         "type": "object",
@@ -97903,8 +98593,14 @@
                       "paperSize",
                       "marginMm",
                       "fontSizePt",
+                      "fontFamily",
+                      "uppercaseTitles",
+                      "tableHeaderBg",
+                      "tableHeaderText",
+                      "customTables",
                       "kop",
                       "blocks",
+                      "identity",
                       "grades",
                       "signatures"
                     ]
@@ -98128,6 +98824,85 @@
                               "minimum": 7,
                               "maximum": 12
                             },
+                            "fontFamily": {
+                              "type": "string",
+                              "enum": [
+                                "Helvetica",
+                                "Times-Roman",
+                                "Courier"
+                              ]
+                            },
+                            "uppercaseTitles": {
+                              "type": "boolean",
+                              "description": "Judul dokumen dan judul bagian ditulis kapital"
+                            },
+                            "tableHeaderBg": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$",
+                              "description": "Warna latar baris judul tabel"
+                            },
+                            "tableHeaderText": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$",
+                              "description": "Warna teks baris judul tabel"
+                            },
+                            "customTables": {
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9]{1,12}$"
+                                  },
+                                  "columns": {
+                                    "minItems": 1,
+                                    "maxItems": 6,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "heading": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "weight": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 10,
+                                          "description": "Lebar relatif kolom, 1-10"
+                                        }
+                                      },
+                                      "required": [
+                                        "heading",
+                                        "weight"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "rows": {
+                                    "maxItems": 30,
+                                    "type": "array",
+                                    "items": {
+                                      "maxItems": 6,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "columns",
+                                  "rows"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>`"
+                            },
                             "kop": {
                               "type": "object",
                               "properties": {
@@ -98214,6 +98989,26 @@
                                     "single",
                                     "none"
                                   ]
+                                },
+                                "logoPosition": {
+                                  "type": "string",
+                                  "enum": [
+                                    "left",
+                                    "right",
+                                    "top"
+                                  ],
+                                  "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                                },
+                                "secondLogo": {
+                                  "nullable": true,
+                                  "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                                  "type": "string",
+                                  "maxLength": 400000,
+                                  "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                                },
+                                "uppercase": {
+                                  "type": "boolean",
+                                  "description": "Nama sekolah dan baris kop ditulis kapital"
                                 }
                               },
                               "required": [
@@ -98223,24 +99018,34 @@
                                 "preLines",
                                 "show",
                                 "customLines",
-                                "line"
+                                "line",
+                                "logoPosition",
+                                "secondLogo",
+                                "uppercase"
                               ],
                               "additionalProperties": false
                             },
                             "blocks": {
-                              "minItems": 4,
-                              "maxItems": 4,
+                              "maxItems": 9,
                               "type": "array",
                               "items": {
                                 "type": "object",
                                 "properties": {
                                   "key": {
-                                    "type": "string",
-                                    "enum": [
-                                      "title",
-                                      "identity",
-                                      "grades",
-                                      "signatures"
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "title",
+                                          "identity",
+                                          "grades",
+                                          "signatures"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "pattern": "^custom:[a-z0-9]{1,12}$"
+                                      }
                                     ]
                                   },
                                   "visible": {
@@ -98260,7 +99065,69 @@
                                 ],
                                 "additionalProperties": false
                               },
-                              "description": "Semua blok, berurutan dari atas ke bawah"
+                              "description": "Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah"
+                            },
+                            "identity": {
+                              "type": "object",
+                              "properties": {
+                                "columns": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "enum": [
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "type": "number",
+                                      "enum": [
+                                        2
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "fields": {
+                                  "minItems": 7,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "enum": [
+                                          "school",
+                                          "address",
+                                          "name",
+                                          "nisNisn",
+                                          "className",
+                                          "semester",
+                                          "academicYear"
+                                        ]
+                                      },
+                                      "visible": {
+                                        "type": "boolean"
+                                      },
+                                      "label": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 40
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "visible",
+                                      "label"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "columns",
+                                "fields"
+                              ],
+                              "additionalProperties": false
                             },
                             "subjectWeight": {
                               "type": "integer",
@@ -98307,8 +99174,14 @@
                             "paperSize",
                             "marginMm",
                             "fontSizePt",
+                            "fontFamily",
+                            "uppercaseTitles",
+                            "tableHeaderBg",
+                            "tableHeaderText",
+                            "customTables",
                             "kop",
                             "blocks",
+                            "identity",
                             "subjectWeight",
                             "signatures"
                           ],
@@ -98343,6 +99216,85 @@
                           "type": "number",
                           "minimum": 7,
                           "maximum": 12
+                        },
+                        "fontFamily": {
+                          "type": "string",
+                          "enum": [
+                            "Helvetica",
+                            "Times-Roman",
+                            "Courier"
+                          ]
+                        },
+                        "uppercaseTitles": {
+                          "type": "boolean",
+                          "description": "Judul dokumen dan judul bagian ditulis kapital"
+                        },
+                        "tableHeaderBg": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "description": "Warna latar baris judul tabel"
+                        },
+                        "tableHeaderText": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "description": "Warna teks baris judul tabel"
+                        },
+                        "customTables": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]{1,12}$"
+                              },
+                              "columns": {
+                                "minItems": 1,
+                                "maxItems": 6,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "heading": {
+                                      "type": "string",
+                                      "maxLength": 60
+                                    },
+                                    "weight": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 10,
+                                      "description": "Lebar relatif kolom, 1-10"
+                                    }
+                                  },
+                                  "required": [
+                                    "heading",
+                                    "weight"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "rows": {
+                                "maxItems": 30,
+                                "type": "array",
+                                "items": {
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "columns",
+                              "rows"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>`"
                         },
                         "kop": {
                           "type": "object",
@@ -98430,6 +99382,26 @@
                                 "single",
                                 "none"
                               ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
                             }
                           },
                           "required": [
@@ -98439,32 +99411,42 @@
                             "preLines",
                             "show",
                             "customLines",
-                            "line"
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase"
                           ],
                           "additionalProperties": false
                         },
                         "blocks": {
-                          "minItems": 12,
-                          "maxItems": 12,
+                          "maxItems": 17,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "key": {
-                                "type": "string",
-                                "enum": [
-                                  "title",
-                                  "identity",
-                                  "grades",
-                                  "internship",
-                                  "ukk",
-                                  "extracurricular",
-                                  "cocurricular",
-                                  "attendance",
-                                  "homeroomNote",
-                                  "development",
-                                  "guardianResponse",
-                                  "signatures"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "title",
+                                      "identity",
+                                      "grades",
+                                      "internship",
+                                      "ukk",
+                                      "extracurricular",
+                                      "cocurricular",
+                                      "attendance",
+                                      "homeroomNote",
+                                      "development",
+                                      "guardianResponse",
+                                      "signatures"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^custom:[a-z0-9]{1,12}$"
+                                  }
                                 ]
                               },
                               "visible": {
@@ -98484,7 +99466,67 @@
                             ],
                             "additionalProperties": false
                           },
-                          "description": "Semua blok, berurutan dari atas ke bawah"
+                          "description": "Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah"
+                        },
+                        "identity": {
+                          "type": "object",
+                          "properties": {
+                            "columns": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    1
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    2
+                                  ]
+                                }
+                              ]
+                            },
+                            "fields": {
+                              "minItems": 5,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "name",
+                                      "nisNisn",
+                                      "className",
+                                      "semester",
+                                      "academicYear"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "label": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 40
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "columns",
+                            "fields"
+                          ],
+                          "additionalProperties": false
                         },
                         "grades": {
                           "type": "object",
@@ -98573,8 +99615,14 @@
                         "paperSize",
                         "marginMm",
                         "fontSizePt",
+                        "fontFamily",
+                        "uppercaseTitles",
+                        "tableHeaderBg",
+                        "tableHeaderText",
+                        "customTables",
                         "kop",
                         "blocks",
+                        "identity",
                         "grades",
                         "signatures"
                       ],
@@ -99287,6 +100335,85 @@
                           "minimum": 7,
                           "maximum": 12
                         },
+                        "fontFamily": {
+                          "type": "string",
+                          "enum": [
+                            "Helvetica",
+                            "Times-Roman",
+                            "Courier"
+                          ]
+                        },
+                        "uppercaseTitles": {
+                          "type": "boolean",
+                          "description": "Judul dokumen dan judul bagian ditulis kapital"
+                        },
+                        "tableHeaderBg": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "description": "Warna latar baris judul tabel"
+                        },
+                        "tableHeaderText": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "description": "Warna teks baris judul tabel"
+                        },
+                        "customTables": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]{1,12}$"
+                              },
+                              "columns": {
+                                "minItems": 1,
+                                "maxItems": 6,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "heading": {
+                                      "type": "string",
+                                      "maxLength": 60
+                                    },
+                                    "weight": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 10,
+                                      "description": "Lebar relatif kolom, 1-10"
+                                    }
+                                  },
+                                  "required": [
+                                    "heading",
+                                    "weight"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "rows": {
+                                "maxItems": 30,
+                                "type": "array",
+                                "items": {
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "columns",
+                              "rows"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>`"
+                        },
                         "kop": {
                           "type": "object",
                           "properties": {
@@ -99373,6 +100500,26 @@
                                 "single",
                                 "none"
                               ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
                             }
                           },
                           "required": [
@@ -99382,24 +100529,34 @@
                             "preLines",
                             "show",
                             "customLines",
-                            "line"
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase"
                           ],
                           "additionalProperties": false
                         },
                         "blocks": {
-                          "minItems": 4,
-                          "maxItems": 4,
+                          "maxItems": 9,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "key": {
-                                "type": "string",
-                                "enum": [
-                                  "title",
-                                  "identity",
-                                  "grades",
-                                  "signatures"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "title",
+                                      "identity",
+                                      "grades",
+                                      "signatures"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^custom:[a-z0-9]{1,12}$"
+                                  }
                                 ]
                               },
                               "visible": {
@@ -99419,7 +100576,69 @@
                             ],
                             "additionalProperties": false
                           },
-                          "description": "Semua blok, berurutan dari atas ke bawah"
+                          "description": "Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah"
+                        },
+                        "identity": {
+                          "type": "object",
+                          "properties": {
+                            "columns": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    1
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    2
+                                  ]
+                                }
+                              ]
+                            },
+                            "fields": {
+                              "minItems": 7,
+                              "maxItems": 7,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "school",
+                                      "address",
+                                      "name",
+                                      "nisNisn",
+                                      "className",
+                                      "semester",
+                                      "academicYear"
+                                    ]
+                                  },
+                                  "visible": {
+                                    "type": "boolean"
+                                  },
+                                  "label": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 40
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "visible",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "columns",
+                            "fields"
+                          ],
+                          "additionalProperties": false
                         },
                         "subjectWeight": {
                           "type": "integer",
@@ -99466,8 +100685,14 @@
                         "paperSize",
                         "marginMm",
                         "fontSizePt",
+                        "fontFamily",
+                        "uppercaseTitles",
+                        "tableHeaderBg",
+                        "tableHeaderText",
+                        "customTables",
                         "kop",
                         "blocks",
+                        "identity",
                         "subjectWeight",
                         "signatures"
                       ],
@@ -188649,6 +189874,85 @@
                               "minimum": 7,
                               "maximum": 12
                             },
+                            "fontFamily": {
+                              "type": "string",
+                              "enum": [
+                                "Helvetica",
+                                "Times-Roman",
+                                "Courier"
+                              ]
+                            },
+                            "uppercaseTitles": {
+                              "type": "boolean",
+                              "description": "Judul dokumen dan judul bagian ditulis kapital"
+                            },
+                            "tableHeaderBg": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$",
+                              "description": "Warna latar baris judul tabel"
+                            },
+                            "tableHeaderText": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$",
+                              "description": "Warna teks baris judul tabel"
+                            },
+                            "customTables": {
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9]{1,12}$"
+                                  },
+                                  "columns": {
+                                    "minItems": 1,
+                                    "maxItems": 6,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "heading": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "weight": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 10,
+                                          "description": "Lebar relatif kolom, 1-10"
+                                        }
+                                      },
+                                      "required": [
+                                        "heading",
+                                        "weight"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "rows": {
+                                    "maxItems": 30,
+                                    "type": "array",
+                                    "items": {
+                                      "maxItems": 6,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "columns",
+                                  "rows"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Tabel isian tetap buatan sekolah (sama untuk semua murid); judulnya di daftar blok `custom:<id>`"
+                            },
                             "kop": {
                               "type": "object",
                               "properties": {
@@ -188735,6 +190039,26 @@
                                     "single",
                                     "none"
                                   ]
+                                },
+                                "logoPosition": {
+                                  "type": "string",
+                                  "enum": [
+                                    "left",
+                                    "right",
+                                    "top"
+                                  ],
+                                  "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                                },
+                                "secondLogo": {
+                                  "nullable": true,
+                                  "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                                  "type": "string",
+                                  "maxLength": 400000,
+                                  "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                                },
+                                "uppercase": {
+                                  "type": "boolean",
+                                  "description": "Nama sekolah dan baris kop ditulis kapital"
                                 }
                               },
                               "required": [
@@ -188744,32 +190068,42 @@
                                 "preLines",
                                 "show",
                                 "customLines",
-                                "line"
+                                "line",
+                                "logoPosition",
+                                "secondLogo",
+                                "uppercase"
                               ],
                               "additionalProperties": false
                             },
                             "blocks": {
-                              "minItems": 12,
-                              "maxItems": 12,
+                              "maxItems": 17,
                               "type": "array",
                               "items": {
                                 "type": "object",
                                 "properties": {
                                   "key": {
-                                    "type": "string",
-                                    "enum": [
-                                      "title",
-                                      "identity",
-                                      "grades",
-                                      "internship",
-                                      "ukk",
-                                      "extracurricular",
-                                      "cocurricular",
-                                      "attendance",
-                                      "homeroomNote",
-                                      "development",
-                                      "guardianResponse",
-                                      "signatures"
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "title",
+                                          "identity",
+                                          "grades",
+                                          "internship",
+                                          "ukk",
+                                          "extracurricular",
+                                          "cocurricular",
+                                          "attendance",
+                                          "homeroomNote",
+                                          "development",
+                                          "guardianResponse",
+                                          "signatures"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "pattern": "^custom:[a-z0-9]{1,12}$"
+                                      }
                                     ]
                                   },
                                   "visible": {
@@ -188789,7 +190123,67 @@
                                 ],
                                 "additionalProperties": false
                               },
-                              "description": "Semua blok, berurutan dari atas ke bawah"
+                              "description": "Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah"
+                            },
+                            "identity": {
+                              "type": "object",
+                              "properties": {
+                                "columns": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "enum": [
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "type": "number",
+                                      "enum": [
+                                        2
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "fields": {
+                                  "minItems": 5,
+                                  "maxItems": 5,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "enum": [
+                                          "name",
+                                          "nisNisn",
+                                          "className",
+                                          "semester",
+                                          "academicYear"
+                                        ]
+                                      },
+                                      "visible": {
+                                        "type": "boolean"
+                                      },
+                                      "label": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 40
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "visible",
+                                      "label"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "columns",
+                                "fields"
+                              ],
+                              "additionalProperties": false
                             },
                             "grades": {
                               "type": "object",
@@ -188878,8 +190272,14 @@
                             "paperSize",
                             "marginMm",
                             "fontSizePt",
+                            "fontFamily",
+                            "uppercaseTitles",
+                            "tableHeaderBg",
+                            "tableHeaderText",
+                            "customTables",
                             "kop",
                             "blocks",
+                            "identity",
                             "grades",
                             "signatures"
                           ],
