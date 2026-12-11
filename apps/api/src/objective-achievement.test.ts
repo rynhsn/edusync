@@ -1558,3 +1558,34 @@ describe('ambang nilai penuh aturan e-Rapor', () => {
     expect((await set(90, w.teacherMat)).statusCode).toBe(403);
   });
 });
+
+describe('kunci nilai penilaian', () => {
+  let w: World;
+  beforeAll(async () => {
+    w = await makeWorld('lock');
+  }, 120_000);
+
+  it('terkunci menolak skor/ubah/hapus; buka wajib password; bukan pengampu 403', async () => {
+    const id = await makeAssessment(w, { classId: w.c7, subjectId: w.mat });
+    const scores = () =>
+      call(w, 'PUT', `/v1/assessments/${id}/scores`, { records: [{ studentId: w.s.c7![0], value: 80 }] });
+
+    expect((await call(w, 'POST', `/v1/assessments/${id}/lock`, undefined, w.teacherOther)).statusCode).toBe(
+      403,
+    );
+    const locked = await call(w, 'POST', `/v1/assessments/${id}/lock`);
+    expect(locked.json().locked).toBe(true);
+
+    expect((await scores()).json().error.code).toBe('assessment_locked');
+    expect((await call(w, 'DELETE', `/v1/assessments/${id}`)).json().error.code).toBe('assessment_locked');
+
+    const wrong = await call(w, 'POST', `/v1/assessments/${id}/unlock`, { password: 'salah-total' });
+    expect(wrong.statusCode).toBe(400);
+    expect(wrong.json().error.code).toBe('invalid_password');
+    expect((await scores()).statusCode).toBe(409);
+
+    const open = await call(w, 'POST', `/v1/assessments/${id}/unlock`, { password });
+    expect(open.json().locked).toBe(false);
+    expect((await scores()).statusCode).toBe(200);
+  });
+});

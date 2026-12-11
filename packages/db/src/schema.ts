@@ -2284,6 +2284,9 @@ export const assessment = pgTable(
     twinKey: uuid('twin_key'),
     /** Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer"; NULL = tanpa bagian. Hanya label. */
     partLabel: text('part_label'),
+    /** Kunci nilai (0140): terisi = skor dan data penilaian tidak bisa diubah sampai dibuka dengan password. */
+    lockedAt: timestamp('locked_at', { withTimezone: true }),
+    lockedBy: text('locked_by'),
     createdAt: createdAt(),
   },
   (t) => [

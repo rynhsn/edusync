@@ -8,6 +8,8 @@ import {
   Eye,
   Layers,
   ListChecks,
+  Lock,
+  LockOpen,
   Pencil,
   PenLine,
   Plus,
@@ -129,6 +131,10 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, classLev
   // null = dialog tertutup, '' = penilaian baru, selain itu id penilaian yang diubah.
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<{ id: string; title: string } | null>(null);
+  const [locking, setLocking] = useState<{ id: string; title: string } | null>(null);
+  const [unlocking, setUnlocking] = useState<{ id: string; title: string } | null>(null);
+  const [password, setPassword] = useState('');
+  const [unlockError, setUnlockError] = useState<string | null>(null);
   const [form, setForm] = useState<Form>(emptyForm());
   const [formError, setFormError] = useState<React.ReactNode>(null);
   const validation = useFormValidation<AssessmentField>({
@@ -268,6 +274,31 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, classLev
       invalidate();
     },
     onError: (e) => toast.error(te(errorKey(e))),
+  });
+
+  const lock = useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(await api.POST('/v1/assessments/{id}/lock', { params: { ...header, path: { id } } })),
+    onSuccess: () => {
+      toast.success(t('lockDone'));
+      invalidate();
+    },
+    onError: (e) => toast.error(te(errorKey(e))),
+  });
+  const unlock = useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(
+        await api.POST('/v1/assessments/{id}/unlock', {
+          params: { ...header, path: { id } },
+          body: { password },
+        }),
+      ),
+    onSuccess: () => {
+      toast.success(t('unlockDone'));
+      setUnlocking(null);
+      invalidate();
+    },
+    onError: (e) => setUnlockError(te(errorKey(e))),
   });
 
   function openDialog(id: string, init: Form) {
@@ -423,6 +454,12 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, classLev
                   </div>
                   <div className="col-span-2 col-start-1 flex flex-wrap items-center gap-x-3 gap-y-2 md:contents">
                     <span className="flex flex-wrap items-center gap-1.5 max-md:basis-full md:order-none">
+                      {a.locked && (
+                        <ToneBadge tone="slate" dot={false}>
+                          <Lock className="size-3" aria-hidden />
+                          {t('lockedBadge')}
+                        </ToneBadge>
+                      )}
                       <ToneBadge tone={ct}>{componentName(a.componentId)}</ToneBadge>
                       {a.category === 'formative' && (
                         <ToneBadge tone="slate" dot={false}>
@@ -495,11 +532,36 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, classLev
                     </span>
                   </div>
                   <div className="col-start-2 row-start-1 flex items-center justify-end gap-1 md:col-start-auto md:row-start-auto md:w-28">
-                    <Button size="sm" variant={done ? 'outline' : 'default'} onClick={() => setOpen(a.id)}>
-                      {canInput ? <PenLine className="size-3.5" /> : <Eye className="size-3.5" />}
-                      {canInput ? t('fill') : t('view')}
+                    <Button
+                      size="sm"
+                      variant={done || a.locked ? 'outline' : 'default'}
+                      onClick={() => setOpen(a.id)}
+                    >
+                      {canInput && !a.locked ? (
+                        <PenLine className="size-3.5" />
+                      ) : (
+                        <Eye className="size-3.5" />
+                      )}
+                      {canInput && !a.locked ? t('fill') : t('view')}
                     </Button>
-                    {canInput && (
+                    {canInput && a.locked && (
+                      <RowMenu
+                        label={`${t('rowActions')}: ${a.title}`}
+                        items={[
+                          {
+                            key: 'unlock',
+                            label: t('unlock'),
+                            icon: LockOpen,
+                            onSelect: () => {
+                              setPassword('');
+                              setUnlockError(null);
+                              setUnlocking({ id: a.id, title: a.title });
+                            },
+                          },
+                        ]}
+                      />
+                    )}
+                    {canInput && !a.locked && (
                       <RowMenu
                         label={`${t('rowActions')}: ${a.title}`}
                         items={[
@@ -523,6 +585,12 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, classLev
                                 applyToTwins: false,
                                 twinCount: a.twinKey ? (a.twinCount ?? 0) : 0,
                               }),
+                          },
+                          {
+                            key: 'lock',
+                            label: t('lock'),
+                            icon: Lock,
+                            onSelect: () => setLocking({ id: a.id, title: a.title }),
                           },
                           {
                             key: 'delete',
@@ -554,6 +622,45 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, classLev
         pending={remove.isPending}
         onConfirm={() => (deleting ? remove.mutateAsync(deleting.id) : Promise.resolve())}
       />
+
+      <ConfirmDialog
+        open={locking !== null}
+        onOpenChange={(o) => {
+          if (!o) setLocking(null);
+        }}
+        title={t('lock')}
+        description={locking ? t('lockConfirm', { title: locking.title }) : undefined}
+        confirmLabel={t('lock')}
+        pending={lock.isPending}
+        onConfirm={() => (locking ? lock.mutateAsync(locking.id) : Promise.resolve())}
+      />
+
+      <FormDialog
+        open={unlocking !== null}
+        onOpenChange={(o) => {
+          if (!o) setUnlocking(null);
+        }}
+        title={t('unlock')}
+        description={unlocking ? t('unlockDesc', { title: unlocking.title }) : undefined}
+        submitLabel={t('unlock')}
+        error={unlockError}
+        onSubmit={() =>
+          unlocking ? unlock.mutateAsync(unlocking.id).then(() => undefined) : Promise.resolve()
+        }
+      >
+        <div className="grid gap-2">
+          <Label htmlFor="assessment-unlock-password">{t('unlockPassword')}</Label>
+          <Input
+            id="assessment-unlock-password"
+            type="password"
+            autoComplete="current-password"
+            className={TOUCH_INPUT}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <p className="text-muted-foreground text-xs">{t('unlockHint')}</p>
+        </div>
+      </FormDialog>
 
       <FormDialog
         open={editing !== null}

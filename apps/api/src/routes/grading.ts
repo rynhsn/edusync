@@ -46,6 +46,7 @@ import {
   teachingAssignmentCoTeacher,
   withTenant,
 } from '@edusync/db';
+import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -452,6 +453,11 @@ const assessmentSchema = z.object({
     .int()
     .describe('Jumlah murid aktif dan lulusan yang terdaftar di kelas (tahun ajaran kelas itu)'),
   canInput: z.boolean().describe('Pengguna ini boleh mengubah penilaian dan skornya'),
+  locked: z
+    .boolean()
+    .describe(
+      'Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka',
+    ),
 });
 
 const assessmentBody = z.object({
@@ -612,6 +618,15 @@ export async function gradingRoutes(instance: FastifyInstance) {
     const [a] = await tx.select().from(assessment).where(eq(assessment.id, id));
     if (!a) throw notFound('Penilaian');
     return a;
+  }
+
+  function assertUnlocked(a: { lockedAt: Date | null }) {
+    if (a.lockedAt)
+      throw new HttpError(
+        409,
+        'assessment_locked',
+        'Nilai penilaian ini dikunci. Buka kunci dulu untuk mengubahnya.',
+      );
   }
 
   /* ---------- Tampilan penilaian ---------- */
@@ -796,6 +811,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
       filled: narrowed.get(r.a.id)?.filled ?? filled.find((f) => f.assessmentId === r.a.id)?.n ?? 0,
       total: narrowed.get(r.a.id)?.total ?? totals.find((t) => t.classId === r.a.classId)?.n ?? 0,
       canInput: configure || (input && teaches(mine, r.a.classId, r.a.subjectId)),
+      locked: r.a.lockedAt !== null,
     }));
   }
 
@@ -1481,7 +1497,8 @@ export async function gradingRoutes(instance: FastifyInstance) {
           'dihilangkan = tetap, null = kosongkan; tanda diperiksa terhadap kategori komponen: 400 `initial_requires_formative`, ' +
           '`scope_requires_summative`). Skor maksimum tidak boleh di bawah ' +
           'skor yang sudah diisi (409 `score_exceeds_max`). Komponen harus milik sekolah ini (400 `invalid_reference`). ' +
-          'Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final. Mengganti komponen ditolak 409 ' +
+          'Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final, atau 409 `assessment_locked` bila nilainya ' +
+          'dikunci. Mengganti komponen ditolak 409 ' +
           '`component_not_in_semester` bila semester itu beku dan komponen baru tidak ada di salinan beku (komponen yang tidak ' +
           'diganti tidak diperiksa ulang). `objectiveIds` (TP yang dikaitkan): dihilangkan = tetap, larik = ganti himpunan ' +
           '(aturan dan galat sama dengan membuat penilaian; TP yang sudah terkait boleh tetap walau sudah nonaktif). ' +
@@ -1510,6 +1527,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
         const applyOne = async (current: typeof first, via?: string) => {
           if (!(await canInputPair(tx, ctx, current.classId, current.subjectId))) throw notAllowed();
           await assertClassReportNotFinal(tx, current.semesterId, current.classId);
+          assertUnlocked(current);
           await requireComponent(tx, b.componentId);
           const links =
             objectiveIds === undefined
@@ -1597,7 +1615,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
         description:
           'Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel penilaian itu (selain ' +
           'itu 403). Seluruh skor, percobaan remedial, dan kaitan TP penilaian itu ikut terhapus. Ditolak 409 `report_final` bila rapor kelas pada ' +
-          'semester itu sudah final. Tidak menyebar: penilaian kembar di rombel lain tidak ikut terhapus (grup menyusut).',
+          'semester itu sudah final, atau 409 `assessment_locked` bila nilainya dikunci. Tidak menyebar: penilaian kembar di rombel lain tidak ikut terhapus (grup menyusut).',
         headers: schoolHeader,
         params: idParams,
         response: { 200: ok, 404: errorSchema, 409: errorSchema, ...guarded },
@@ -1609,6 +1627,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
         const current = await loadAssessment(tx, request.params.id);
         if (!(await canInputPair(tx, ctx, current.classId, current.subjectId))) throw notAllowed();
         await assertClassReportNotFinal(tx, current.semesterId, current.classId);
+        assertUnlocked(current);
         await tx.delete(score).where(eq(score.assessmentId, current.id));
         // Percobaan remedial ikut terhapus secara eksplisit (FK NO ACTION hanya jaring pengaman); jumlahnya masuk audit.
         const removedAttempts = await tx
@@ -1623,6 +1642,84 @@ export async function gradingRoutes(instance: FastifyInstance) {
           ...(removedAttempts.length > 0 ? { remedialAttempts: removedAttempts.length } : {}),
         });
         return { ok: true as const };
+      });
+    },
+  );
+
+  /* ---------- Kunci nilai ---------- */
+
+  app.post(
+    '/v1/assessments/:id/lock',
+    {
+      onRequest: inputGate,
+      schema: {
+        tags: tag,
+        summary: 'Kunci (finalisasi) nilai penilaian',
+        description:
+          'Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel (selain itu 403). Selama terkunci, ' +
+          'menyimpan skor, mengubah atau menghapus penilaian, dan mendorong ulang hasil ujian ke penilaian itu ditolak 409 ' +
+          '`assessment_locked`. Mengunci penilaian yang sudah terkunci tidak mengubah apa pun.',
+        headers: schoolHeader,
+        params: idParams,
+        response: { 200: assessmentSchema, 404: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      return tenant(request, async (tx) => {
+        const current = await loadAssessment(tx, request.params.id);
+        if (!(await canInputPair(tx, ctx, current.classId, current.subjectId))) throw notAllowed();
+        if (!current.lockedAt) {
+          await tx
+            .update(assessment)
+            .set({ lockedAt: new Date(), lockedBy: ctx.userId })
+            .where(eq(assessment.id, current.id));
+          await audit(tx, ctx, 'assessment.lock', 'assessment', current.id, { title: current.title });
+        }
+        return (await assessmentViews(tx, ctx, { id: current.id }))[0]!;
+      });
+    },
+  );
+
+  app.post(
+    '/v1/assessments/:id/unlock',
+    {
+      onRequest: inputGate,
+      schema: {
+        tags: tag,
+        summary: 'Buka kunci nilai penilaian',
+        description:
+          'Izin dan pengampu sama dengan mengunci. Wajib `password` akun pengguna yang sedang masuk; salah atau akun tanpa ' +
+          'password: 400 `invalid_password` (kunci tetap). Membuka penilaian yang tidak terkunci tidak mengubah apa pun.',
+        headers: schoolHeader,
+        params: idParams,
+        body: z.object({ password: z.string().min(1).max(200) }),
+        response: { 200: assessmentSchema, 400: errorSchema, 404: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const valid = await request.server.auth.api
+        .verifyPassword({
+          body: { password: request.body.password },
+          headers: fromNodeHeaders(request.headers),
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+      return tenant(request, async (tx) => {
+        const current = await loadAssessment(tx, request.params.id);
+        if (!(await canInputPair(tx, ctx, current.classId, current.subjectId))) throw notAllowed();
+        if (!valid) throw new HttpError(400, 'invalid_password', 'Password salah.');
+        if (current.lockedAt) {
+          await tx
+            .update(assessment)
+            .set({ lockedAt: null, lockedBy: null })
+            .where(eq(assessment.id, current.id));
+          await audit(tx, ctx, 'assessment.unlock', 'assessment', current.id, { title: current.title });
+        }
+        return (await assessmentViews(tx, ctx, { id: current.id }))[0]!;
       });
     },
   );
@@ -1703,7 +1800,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
           '`value` 0..skor maksimum penilaian (400 `invalid_score`) atau null untuk mengosongkan; murid harus anggota ' +
           'aktif kelas (400 `invalid_reference`) dan, bila rombel menandai mapel ini hanya diikuti murid yang memilih, harus ' +
           'mengambil mapel itu pada semester penilaian (400 `student_not_taking_subject`; tanpa penanda tidak pernah terjadi). ' +
-          'Mengirim ulang murid yang sama menimpa skor sebelumnya.',
+          'Mengirim ulang murid yang sama menimpa skor sebelumnya. Ditolak 409 `assessment_locked` bila nilai penilaian dikunci.',
         headers: schoolHeader,
         params: idParams,
         body: z.object({
@@ -1733,6 +1830,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
         const current = await loadAssessment(tx, request.params.id);
         if (!(await canInputPair(tx, ctx, current.classId, current.subjectId))) throw notAllowed();
         await assertClassReportNotFinal(tx, current.semesterId, current.classId);
+        assertUnlocked(current);
         const { rows } = await rosterOf(tx, current.classId);
         const allowed = new Set(rows.map((s) => s.id));
         // Siswa yang dikirim dua kali: yang terakhir berlaku.

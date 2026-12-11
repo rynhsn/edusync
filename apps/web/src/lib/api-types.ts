@@ -37765,6 +37765,8 @@ export interface paths {
                             total: number;
                             /** @description Pengguna ini boleh mengubah penilaian dan skornya */
                             canInput: boolean;
+                            /** @description Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka */
+                            locked: boolean;
                         }[];
                     };
                 };
@@ -37923,6 +37925,8 @@ export interface paths {
                             total: number;
                             /** @description Pengguna ini boleh mengubah penilaian dan skornya */
                             canInput: boolean;
+                            /** @description Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka */
+                            locked: boolean;
                             /** @description Penilaian kembar di rombel tambahan (urut `alsoClassIds`); ada hanya bila `alsoClassIds` dikirim. */
                             twins?: {
                                 /** Format: uuid */
@@ -38008,7 +38012,7 @@ export interface paths {
         get?: never;
         /**
          * Ubah penilaian
-         * @description Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel penilaian itu (selain itu 403). Yang bisa diubah: komponen, judul, tanggal, skor maksimum, dan tanda (`purpose`, `summativeScope`, `technique`; dihilangkan = tetap, null = kosongkan; tanda diperiksa terhadap kategori komponen: 400 `initial_requires_formative`, `scope_requires_summative`). Skor maksimum tidak boleh di bawah skor yang sudah diisi (409 `score_exceeds_max`). Komponen harus milik sekolah ini (400 `invalid_reference`). Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final. Mengganti komponen ditolak 409 `component_not_in_semester` bila semester itu beku dan komponen baru tidak ada di salinan beku (komponen yang tidak diganti tidak diperiksa ulang). `objectiveIds` (TP yang dikaitkan): dihilangkan = tetap, larik = ganti himpunan (aturan dan galat sama dengan membuat penilaian; TP yang sudah terkait boleh tetap walau sudah nonaktif). `applyToTwins` (bawaan false) menyebarkan perubahan yang sama ke semua penilaian kembar (grup `twinKey`); tiap kembar diperiksa dengan aturan yang sama (izin dan pengampu rombelnya, `report_final`, komponen, skor maksimum, tanda, TP). Bila ada kembar yang diblokir, SELURUHNYA ditolak (tidak ada yang berubah) 409 `twin_blocked` dengan `error.blocked` (`classId`, `className`, `reason`); ubah satu per satu tanpa `applyToTwins`. Menghapus penilaian tidak pernah menyebar ke kembar.
+         * @description Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel penilaian itu (selain itu 403). Yang bisa diubah: komponen, judul, tanggal, skor maksimum, dan tanda (`purpose`, `summativeScope`, `technique`; dihilangkan = tetap, null = kosongkan; tanda diperiksa terhadap kategori komponen: 400 `initial_requires_formative`, `scope_requires_summative`). Skor maksimum tidak boleh di bawah skor yang sudah diisi (409 `score_exceeds_max`). Komponen harus milik sekolah ini (400 `invalid_reference`). Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final, atau 409 `assessment_locked` bila nilainya dikunci. Mengganti komponen ditolak 409 `component_not_in_semester` bila semester itu beku dan komponen baru tidak ada di salinan beku (komponen yang tidak diganti tidak diperiksa ulang). `objectiveIds` (TP yang dikaitkan): dihilangkan = tetap, larik = ganti himpunan (aturan dan galat sama dengan membuat penilaian; TP yang sudah terkait boleh tetap walau sudah nonaktif). `applyToTwins` (bawaan false) menyebarkan perubahan yang sama ke semua penilaian kembar (grup `twinKey`); tiap kembar diperiksa dengan aturan yang sama (izin dan pengampu rombelnya, `report_final`, komponen, skor maksimum, tanda, TP). Bila ada kembar yang diblokir, SELURUHNYA ditolak (tidak ada yang berubah) 409 `twin_blocked` dengan `error.blocked` (`classId`, `className`, `reason`); ubah satu per satu tanpa `applyToTwins`. Menghapus penilaian tidak pernah menyebar ke kembar.
          */
         put: {
             parameters: {
@@ -38126,6 +38130,8 @@ export interface paths {
                             total: number;
                             /** @description Pengguna ini boleh mengubah penilaian dan skornya */
                             canInput: boolean;
+                            /** @description Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka */
+                            locked: boolean;
                         };
                     };
                 };
@@ -38212,7 +38218,7 @@ export interface paths {
         post?: never;
         /**
          * Hapus penilaian
-         * @description Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel penilaian itu (selain itu 403). Seluruh skor, percobaan remedial, dan kaitan TP penilaian itu ikut terhapus. Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final. Tidak menyebar: penilaian kembar di rombel lain tidak ikut terhapus (grup menyusut).
+         * @description Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel penilaian itu (selain itu 403). Seluruh skor, percobaan remedial, dan kaitan TP penilaian itu ikut terhapus. Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final, atau 409 `assessment_locked` bila nilainya dikunci. Tidak menyebar: penilaian kembar di rombel lain tidak ikut terhapus (grup menyusut).
          */
         delete: {
             parameters: {
@@ -38298,6 +38304,328 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessments/{id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kunci (finalisasi) nilai penilaian
+         * @description Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel (selain itu 403). Selama terkunci, menyimpan skor, mengubah atau menghapus penilaian, dan mendorong ulang hasil ujian ke penilaian itu ditolak 409 `assessment_locked`. Mengunci penilaian yang sudah terkunci tidak mengubah apa pun.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            semesterId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            className: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            /** Format: uuid */
+                            componentId: string;
+                            componentName: string;
+                            /**
+                             * @description Kategori diturunkan dari komponen (konfigurasi efektif semester), tidak disimpan di penilaian.
+                             * @enum {string}
+                             */
+                            category?: "formative" | "summative";
+                            /** @description Komponen penilaian ini ikut nilai akhir (diturunkan). */
+                            includeInFinal?: boolean;
+                            /**
+                             * @description `initial` = asesmen awal (diagnostik); hanya pada komponen formatif; tidak pernah masuk nilai akhir. null = biasa.
+                             * @enum {string|null}
+                             */
+                            purpose?: "initial" | null;
+                            /**
+                             * @description Lingkup sumatif (`material` atau `end_of_semester`); hanya pada komponen sumatif. null = tidak ditandai.
+                             * @enum {string|null}
+                             */
+                            summativeScope?: "material" | "end_of_semester" | null;
+                            /** @description Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat. */
+                            technique?: string | null;
+                            /** @description Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer". Ada hanya bila diisi; hanya label. */
+                            partLabel?: string;
+                            /** @description Tujuan pembelajaran (TP) yang dikaitkan; satu skor penilaian berlaku untuk semuanya. Kosong = tanpa kaitan. */
+                            objectives: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string | null;
+                                description: string;
+                                /** @description false = TP sudah diganti versi baru atau dinonaktifkan */
+                                active: boolean;
+                            }[];
+                            /** Format: uuid */
+                            teacherId: string | null;
+                            teacherName: string | null;
+                            title: string;
+                            date: string;
+                            maxScore: number;
+                            /**
+                             * Format: uuid
+                             * @description Penanda grup penilaian kembar lintas rombel (3B.5): penilaian dengan `twinKey` sama dibuat serentak, satu per rombel. Ada hanya pada penilaian yang punya grup; dihilangkan = penilaian biasa.
+                             */
+                            twinKey?: string;
+                            /** @description Jumlah anggota grup kembar (termasuk penilaian ini); ada bersama `twinKey`. 1 = grup sudah menyusut. */
+                            twinCount?: number;
+                            /** @description Jumlah murid aktif atau lulusan kelas yang sudah punya skor */
+                            filled: number;
+                            /** @description Jumlah murid aktif dan lulusan yang terdaftar di kelas (tahun ajaran kelas itu) */
+                            total: number;
+                            /** @description Pengguna ini boleh mengubah penilaian dan skornya */
+                            canInput: boolean;
+                            /** @description Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka */
+                            locked: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessments/{id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buka kunci nilai penilaian
+         * @description Izin dan pengampu sama dengan mengunci. Wajib `password` akun pengguna yang sedang masuk; salah atau akun tanpa password: 400 `invalid_password` (kunci tetap). Membuka penilaian yang tidak terkunci tidak mengubah apa pun.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            semesterId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            className: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            /** Format: uuid */
+                            componentId: string;
+                            componentName: string;
+                            /**
+                             * @description Kategori diturunkan dari komponen (konfigurasi efektif semester), tidak disimpan di penilaian.
+                             * @enum {string}
+                             */
+                            category?: "formative" | "summative";
+                            /** @description Komponen penilaian ini ikut nilai akhir (diturunkan). */
+                            includeInFinal?: boolean;
+                            /**
+                             * @description `initial` = asesmen awal (diagnostik); hanya pada komponen formatif; tidak pernah masuk nilai akhir. null = biasa.
+                             * @enum {string|null}
+                             */
+                            purpose?: "initial" | null;
+                            /**
+                             * @description Lingkup sumatif (`material` atau `end_of_semester`); hanya pada komponen sumatif. null = tidak ditandai.
+                             * @enum {string|null}
+                             */
+                            summativeScope?: "material" | "end_of_semester" | null;
+                            /** @description Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat. */
+                            technique?: string | null;
+                            /** @description Bagian mapel yang dinilai (pengampu bersama), mis. "Sistem Komputer". Ada hanya bila diisi; hanya label. */
+                            partLabel?: string;
+                            /** @description Tujuan pembelajaran (TP) yang dikaitkan; satu skor penilaian berlaku untuk semuanya. Kosong = tanpa kaitan. */
+                            objectives: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string | null;
+                                description: string;
+                                /** @description false = TP sudah diganti versi baru atau dinonaktifkan */
+                                active: boolean;
+                            }[];
+                            /** Format: uuid */
+                            teacherId: string | null;
+                            teacherName: string | null;
+                            title: string;
+                            date: string;
+                            maxScore: number;
+                            /**
+                             * Format: uuid
+                             * @description Penanda grup penilaian kembar lintas rombel (3B.5): penilaian dengan `twinKey` sama dibuat serentak, satu per rombel. Ada hanya pada penilaian yang punya grup; dihilangkan = penilaian biasa.
+                             */
+                            twinKey?: string;
+                            /** @description Jumlah anggota grup kembar (termasuk penilaian ini); ada bersama `twinKey`. 1 = grup sudah menyusut. */
+                            twinCount?: number;
+                            /** @description Jumlah murid aktif atau lulusan kelas yang sudah punya skor */
+                            filled: number;
+                            /** @description Jumlah murid aktif dan lulusan yang terdaftar di kelas (tahun ajaran kelas itu) */
+                            total: number;
+                            /** @description Pengguna ini boleh mengubah penilaian dan skornya */
+                            canInput: boolean;
+                            /** @description Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka */
+                            locked: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -38398,6 +38726,8 @@ export interface paths {
                                 total: number;
                                 /** @description Pengguna ini boleh mengubah penilaian dan skornya */
                                 canInput: boolean;
+                                /** @description Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka */
+                                locked: boolean;
                             };
                             canInput: boolean;
                             students: {
@@ -38457,7 +38787,7 @@ export interface paths {
         };
         /**
          * Simpan skor
-         * @description Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel (selain itu 403). `value` 0..skor maksimum penilaian (400 `invalid_score`) atau null untuk mengosongkan; murid harus anggota aktif kelas (400 `invalid_reference`) dan, bila rombel menandai mapel ini hanya diikuti murid yang memilih, harus mengambil mapel itu pada semester penilaian (400 `student_not_taking_subject`; tanpa penanda tidak pernah terjadi). Mengirim ulang murid yang sama menimpa skor sebelumnya.
+         * @description Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel (selain itu 403). `value` 0..skor maksimum penilaian (400 `invalid_score`) atau null untuk mengosongkan; murid harus anggota aktif kelas (400 `invalid_reference`) dan, bila rombel menandai mapel ini hanya diikuti murid yang memilih, harus mengambil mapel itu pada semester penilaian (400 `student_not_taking_subject`; tanpa penanda tidak pernah terjadi). Mengirim ulang murid yang sama menimpa skor sebelumnya. Ditolak 409 `assessment_locked` bila nilai penilaian dikunci.
          */
         put: {
             parameters: {
@@ -38981,6 +39311,8 @@ export interface paths {
                             total: number;
                             /** @description Pengguna ini boleh mengubah penilaian dan skornya */
                             canInput: boolean;
+                            /** @description Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka */
+                            locked: boolean;
                         };
                     };
                 };
@@ -69630,7 +69962,7 @@ export interface paths {
         put?: never;
         /**
          * Kirim hasil ujian ke buku nilai
-         * @description Izin: `exam:author`; modul `exams` dan `grades`; guru hanya untuk mapel yang ia ampu (403). Membuat atau memperbarui satu penilaian per kelas peserta pada komponen `componentId` (skala 100 = jumlah skor / total poin x 100, dua desimal) dan mengisi skor murid yang sudah punya data; murid tidak hadir diberi skor kosong. Bila rombel menandai mapel ujian ini hanya diikuti murid yang memilih, hanya murid yang mengambil mapel itu pada semester ujian yang diberi skor; yang lain dilewati dan jumlahnya ada di `skippedNotTaking` (hanya bila ada). Dipanggil ulang menimpa penilaian yang sama (tidak ganda). Ujian tanpa soal: 400 `no_questions`; komponen tidak ada: 400 `invalid_reference`. Bila ada murid hadir dengan esai yang belum dinilai, ditolak 409 `essay_pending` kecuali `allowPending` = true (esai itu dihitung 0). Ditolak 409 `report_final` bila rapor salah satu kelas peserta pada semester ujian sudah final. Ditolak 409 `component_not_in_semester` bila konfigurasi nilai semester ujian sudah dibekukan dan komponennya tidak ada di salinan beku. Kategori komponen menentukan kategori penilaian: dorong ke komponen formatif membuat penilaian formatif yang TIDAK masuk nilai akhir. `technique` (bawaan `test`) dipakai hanya saat penilaian pertama kali dibuat; dorong ulang tidak menyentuh `technique`, `purpose`, `summativeScope`, atau kaitan tujuan pembelajaran (TP, `PUT /v1/assessments/{id}/objectives`) yang sudah diatur guru; kaitan TP bertahan walau nilai didorong ulang. Dorong ulang hanya mengubah skor ASLI; percobaan remedial (`POST /v1/assessments/{id}/remedial-attempts`) tidak tersentuh, dan audit mencatat jumlah skor yang berubah (`scoresChanged`) serta percobaan yang dipertahankan (`remedialAttemptsKept`). Bila komponen diganti ke kategori yang tidak cocok dengan tanda penilaian (mis. `purpose` `initial` ke komponen sumatif) ditolak 400 `initial_requires_formative` atau `scope_requires_summative`.
+         * @description Izin: `exam:author`; modul `exams` dan `grades`; guru hanya untuk mapel yang ia ampu (403). Membuat atau memperbarui satu penilaian per kelas peserta pada komponen `componentId` (skala 100 = jumlah skor / total poin x 100, dua desimal) dan mengisi skor murid yang sudah punya data; murid tidak hadir diberi skor kosong. Bila rombel menandai mapel ujian ini hanya diikuti murid yang memilih, hanya murid yang mengambil mapel itu pada semester ujian yang diberi skor; yang lain dilewati dan jumlahnya ada di `skippedNotTaking` (hanya bila ada). Dipanggil ulang menimpa penilaian yang sama (tidak ganda). Ujian tanpa soal: 400 `no_questions`; komponen tidak ada: 400 `invalid_reference`. Bila ada murid hadir dengan esai yang belum dinilai, ditolak 409 `essay_pending` kecuali `allowPending` = true (esai itu dihitung 0). Ditolak 409 `assessment_locked` bila penilaian hasil ujian ini di salah satu kelas sudah dikunci. Ditolak 409 `report_final` bila rapor salah satu kelas peserta pada semester ujian sudah final. Ditolak 409 `component_not_in_semester` bila konfigurasi nilai semester ujian sudah dibekukan dan komponennya tidak ada di salinan beku. Kategori komponen menentukan kategori penilaian: dorong ke komponen formatif membuat penilaian formatif yang TIDAK masuk nilai akhir. `technique` (bawaan `test`) dipakai hanya saat penilaian pertama kali dibuat; dorong ulang tidak menyentuh `technique`, `purpose`, `summativeScope`, atau kaitan tujuan pembelajaran (TP, `PUT /v1/assessments/{id}/objectives`) yang sudah diatur guru; kaitan TP bertahan walau nilai didorong ulang. Dorong ulang hanya mengubah skor ASLI; percobaan remedial (`POST /v1/assessments/{id}/remedial-attempts`) tidak tersentuh, dan audit mencatat jumlah skor yang berubah (`scoresChanged`) serta percobaan yang dipertahankan (`remedialAttemptsKept`). Bila komponen diganti ke kategori yang tidak cocok dengan tanda penilaian (mis. `purpose` `initial` ke komponen sumatif) ditolak 400 `initial_requires_formative` atau `scope_requires_summative`.
          */
         post: {
             parameters: {

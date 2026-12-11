@@ -89151,6 +89151,10 @@
                       "canInput": {
                         "type": "boolean",
                         "description": "Pengguna ini boleh mengubah penilaian dan skornya"
+                      },
+                      "locked": {
+                        "type": "boolean",
+                        "description": "Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka"
                       }
                     },
                     "required": [
@@ -89170,7 +89174,8 @@
                       "maxScore",
                       "filled",
                       "total",
-                      "canInput"
+                      "canInput",
+                      "locked"
                     ],
                     "additionalProperties": false
                   }
@@ -89540,6 +89545,10 @@
                       "type": "boolean",
                       "description": "Pengguna ini boleh mengubah penilaian dan skornya"
                     },
+                    "locked": {
+                      "type": "boolean",
+                      "description": "Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka"
+                    },
                     "twins": {
                       "description": "Penilaian kembar di rombel tambahan (urut `alsoClassIds`); ada hanya bila `alsoClassIds` dikirim.",
                       "type": "array",
@@ -89586,7 +89595,8 @@
                     "maxScore",
                     "filled",
                     "total",
-                    "canInput"
+                    "canInput",
+                    "locked"
                   ],
                   "additionalProperties": false
                 }
@@ -89730,7 +89740,7 @@
         "tags": [
           "Grading"
         ],
-        "description": "Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel penilaian itu (selain itu 403). Yang bisa diubah: komponen, judul, tanggal, skor maksimum, dan tanda (`purpose`, `summativeScope`, `technique`; dihilangkan = tetap, null = kosongkan; tanda diperiksa terhadap kategori komponen: 400 `initial_requires_formative`, `scope_requires_summative`). Skor maksimum tidak boleh di bawah skor yang sudah diisi (409 `score_exceeds_max`). Komponen harus milik sekolah ini (400 `invalid_reference`). Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final. Mengganti komponen ditolak 409 `component_not_in_semester` bila semester itu beku dan komponen baru tidak ada di salinan beku (komponen yang tidak diganti tidak diperiksa ulang). `objectiveIds` (TP yang dikaitkan): dihilangkan = tetap, larik = ganti himpunan (aturan dan galat sama dengan membuat penilaian; TP yang sudah terkait boleh tetap walau sudah nonaktif). `applyToTwins` (bawaan false) menyebarkan perubahan yang sama ke semua penilaian kembar (grup `twinKey`); tiap kembar diperiksa dengan aturan yang sama (izin dan pengampu rombelnya, `report_final`, komponen, skor maksimum, tanda, TP). Bila ada kembar yang diblokir, SELURUHNYA ditolak (tidak ada yang berubah) 409 `twin_blocked` dengan `error.blocked` (`classId`, `className`, `reason`); ubah satu per satu tanpa `applyToTwins`. Menghapus penilaian tidak pernah menyebar ke kembar.",
+        "description": "Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel penilaian itu (selain itu 403). Yang bisa diubah: komponen, judul, tanggal, skor maksimum, dan tanda (`purpose`, `summativeScope`, `technique`; dihilangkan = tetap, null = kosongkan; tanda diperiksa terhadap kategori komponen: 400 `initial_requires_formative`, `scope_requires_summative`). Skor maksimum tidak boleh di bawah skor yang sudah diisi (409 `score_exceeds_max`). Komponen harus milik sekolah ini (400 `invalid_reference`). Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final, atau 409 `assessment_locked` bila nilainya dikunci. Mengganti komponen ditolak 409 `component_not_in_semester` bila semester itu beku dan komponen baru tidak ada di salinan beku (komponen yang tidak diganti tidak diperiksa ulang). `objectiveIds` (TP yang dikaitkan): dihilangkan = tetap, larik = ganti himpunan (aturan dan galat sama dengan membuat penilaian; TP yang sudah terkait boleh tetap walau sudah nonaktif). `applyToTwins` (bawaan false) menyebarkan perubahan yang sama ke semua penilaian kembar (grup `twinKey`); tiap kembar diperiksa dengan aturan yang sama (izin dan pengampu rombelnya, `report_final`, komponen, skor maksimum, tanda, TP). Bila ada kembar yang diblokir, SELURUHNYA ditolak (tidak ada yang berubah) 409 `twin_blocked` dengan `error.blocked` (`classId`, `className`, `reason`); ubah satu per satu tanpa `applyToTwins`. Menghapus penilaian tidak pernah menyebar ke kembar.",
         "requestBody": {
           "required": true,
           "content": {
@@ -90006,6 +90016,10 @@
                     "canInput": {
                       "type": "boolean",
                       "description": "Pengguna ini boleh mengubah penilaian dan skornya"
+                    },
+                    "locked": {
+                      "type": "boolean",
+                      "description": "Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka"
                     }
                   },
                   "required": [
@@ -90025,7 +90039,8 @@
                     "maxScore",
                     "filled",
                     "total",
-                    "canInput"
+                    "canInput",
+                    "locked"
                   ],
                   "additionalProperties": false
                 }
@@ -90226,7 +90241,7 @@
         "tags": [
           "Grading"
         ],
-        "description": "Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel penilaian itu (selain itu 403). Seluruh skor, percobaan remedial, dan kaitan TP penilaian itu ikut terhapus. Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final. Tidak menyebar: penilaian kembar di rombel lain tidak ikut terhapus (grup menyusut).",
+        "description": "Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel penilaian itu (selain itu 403). Seluruh skor, percobaan remedial, dan kaitan TP penilaian itu ikut terhapus. Ditolak 409 `report_final` bila rapor kelas pada semester itu sudah final, atau 409 `assessment_locked` bila nilainya dikunci. Tidak menyebar: penilaian kembar di rombel lain tidak ikut terhapus (grup menyusut).",
         "parameters": [
           {
             "schema": {
@@ -90370,6 +90385,698 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assessments/{id}/lock": {
+      "post": {
+        "summary": "Kunci (finalisasi) nilai penilaian",
+        "tags": [
+          "Grading"
+        ],
+        "description": "Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel (selain itu 403). Selama terkunci, menyimpan skor, mengubah atau menghapus penilaian, dan mendorong ulang hasil ujian ke penilaian itu ditolak 409 `assessment_locked`. Mengunci penilaian yang sudah terkunci tidak mengubah apa pun.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "semesterId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "className": {
+                      "type": "string"
+                    },
+                    "subjectId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "subjectName": {
+                      "type": "string"
+                    },
+                    "componentId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "componentName": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "description": "Kategori diturunkan dari komponen (konfigurasi efektif semester), tidak disimpan di penilaian.",
+                      "type": "string",
+                      "enum": [
+                        "formative",
+                        "summative"
+                      ]
+                    },
+                    "includeInFinal": {
+                      "description": "Komponen penilaian ini ikut nilai akhir (diturunkan).",
+                      "type": "boolean"
+                    },
+                    "purpose": {
+                      "description": "`initial` = asesmen awal (diagnostik); hanya pada komponen formatif; tidak pernah masuk nilai akhir. null = biasa.",
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "initial"
+                      ]
+                    },
+                    "summativeScope": {
+                      "description": "Lingkup sumatif (`material` atau `end_of_semester`); hanya pada komponen sumatif. null = tidak ditandai.",
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "material",
+                        "end_of_semester"
+                      ]
+                    },
+                    "technique": {
+                      "description": "Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat.",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "partLabel": {
+                      "description": "Bagian mapel yang dinilai (pengampu bersama), mis. \"Sistem Komputer\". Ada hanya bila diisi; hanya label.",
+                      "type": "string"
+                    },
+                    "objectives": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "code": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean",
+                            "description": "false = TP sudah diganti versi baru atau dinonaktifkan"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "code",
+                          "description",
+                          "active"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Tujuan pembelajaran (TP) yang dikaitkan; satu skor penilaian berlaku untuk semuanya. Kosong = tanpa kaitan."
+                    },
+                    "teacherId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "teacherName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "date": {
+                      "type": "string"
+                    },
+                    "maxScore": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "twinKey": {
+                      "description": "Penanda grup penilaian kembar lintas rombel (3B.5): penilaian dengan `twinKey` sama dibuat serentak, satu per rombel. Ada hanya pada penilaian yang punya grup; dihilangkan = penilaian biasa.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "twinCount": {
+                      "description": "Jumlah anggota grup kembar (termasuk penilaian ini); ada bersama `twinKey`. 1 = grup sudah menyusut.",
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "filled": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Jumlah murid aktif atau lulusan kelas yang sudah punya skor"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Jumlah murid aktif dan lulusan yang terdaftar di kelas (tahun ajaran kelas itu)"
+                    },
+                    "canInput": {
+                      "type": "boolean",
+                      "description": "Pengguna ini boleh mengubah penilaian dan skornya"
+                    },
+                    "locked": {
+                      "type": "boolean",
+                      "description": "Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "semesterId",
+                    "classId",
+                    "className",
+                    "subjectId",
+                    "subjectName",
+                    "componentId",
+                    "componentName",
+                    "objectives",
+                    "teacherId",
+                    "teacherName",
+                    "title",
+                    "date",
+                    "maxScore",
+                    "filled",
+                    "total",
+                    "canInput",
+                    "locked"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assessments/{id}/unlock": {
+      "post": {
+        "summary": "Buka kunci nilai penilaian",
+        "tags": [
+          "Grading"
+        ],
+        "description": "Izin dan pengampu sama dengan mengunci. Wajib `password` akun pengguna yang sedang masuk; salah atau akun tanpa password: 400 `invalid_password` (kunci tetap). Membuka penilaian yang tidak terkunci tidak mengubah apa pun.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "semesterId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "className": {
+                      "type": "string"
+                    },
+                    "subjectId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "subjectName": {
+                      "type": "string"
+                    },
+                    "componentId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "componentName": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "description": "Kategori diturunkan dari komponen (konfigurasi efektif semester), tidak disimpan di penilaian.",
+                      "type": "string",
+                      "enum": [
+                        "formative",
+                        "summative"
+                      ]
+                    },
+                    "includeInFinal": {
+                      "description": "Komponen penilaian ini ikut nilai akhir (diturunkan).",
+                      "type": "boolean"
+                    },
+                    "purpose": {
+                      "description": "`initial` = asesmen awal (diagnostik); hanya pada komponen formatif; tidak pernah masuk nilai akhir. null = biasa.",
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "initial"
+                      ]
+                    },
+                    "summativeScope": {
+                      "description": "Lingkup sumatif (`material` atau `end_of_semester`); hanya pada komponen sumatif. null = tidak ditandai.",
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "material",
+                        "end_of_semester"
+                      ]
+                    },
+                    "technique": {
+                      "description": "Teknik asesmen (test, observation, performance, practice, product, project, portfolio, assignment, other); null = tidak dicatat.",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "partLabel": {
+                      "description": "Bagian mapel yang dinilai (pengampu bersama), mis. \"Sistem Komputer\". Ada hanya bila diisi; hanya label.",
+                      "type": "string"
+                    },
+                    "objectives": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "code": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean",
+                            "description": "false = TP sudah diganti versi baru atau dinonaktifkan"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "code",
+                          "description",
+                          "active"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Tujuan pembelajaran (TP) yang dikaitkan; satu skor penilaian berlaku untuk semuanya. Kosong = tanpa kaitan."
+                    },
+                    "teacherId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "teacherName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "date": {
+                      "type": "string"
+                    },
+                    "maxScore": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "twinKey": {
+                      "description": "Penanda grup penilaian kembar lintas rombel (3B.5): penilaian dengan `twinKey` sama dibuat serentak, satu per rombel. Ada hanya pada penilaian yang punya grup; dihilangkan = penilaian biasa.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "twinCount": {
+                      "description": "Jumlah anggota grup kembar (termasuk penilaian ini); ada bersama `twinKey`. 1 = grup sudah menyusut.",
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "filled": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Jumlah murid aktif atau lulusan kelas yang sudah punya skor"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Jumlah murid aktif dan lulusan yang terdaftar di kelas (tahun ajaran kelas itu)"
+                    },
+                    "canInput": {
+                      "type": "boolean",
+                      "description": "Pengguna ini boleh mengubah penilaian dan skornya"
+                    },
+                    "locked": {
+                      "type": "boolean",
+                      "description": "Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "semesterId",
+                    "classId",
+                    "className",
+                    "subjectId",
+                    "subjectName",
+                    "componentId",
+                    "componentName",
+                    "objectives",
+                    "teacherId",
+                    "teacherName",
+                    "title",
+                    "date",
+                    "maxScore",
+                    "filled",
+                    "total",
+                    "canInput",
+                    "locked"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -90597,6 +91304,10 @@
                         "canInput": {
                           "type": "boolean",
                           "description": "Pengguna ini boleh mengubah penilaian dan skornya"
+                        },
+                        "locked": {
+                          "type": "boolean",
+                          "description": "Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka"
                         }
                       },
                       "required": [
@@ -90616,7 +91327,8 @@
                         "maxScore",
                         "filled",
                         "total",
-                        "canInput"
+                        "canInput",
+                        "locked"
                       ],
                       "additionalProperties": false
                     },
@@ -90773,7 +91485,7 @@
         "tags": [
           "Grading"
         ],
-        "description": "Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel (selain itu 403). `value` 0..skor maksimum penilaian (400 `invalid_score`) atau null untuk mengosongkan; murid harus anggota aktif kelas (400 `invalid_reference`) dan, bila rombel menandai mapel ini hanya diikuti murid yang memilih, harus mengambil mapel itu pada semester penilaian (400 `student_not_taking_subject`; tanpa penanda tidak pernah terjadi). Mengirim ulang murid yang sama menimpa skor sebelumnya.",
+        "description": "Izin: `grade:input`, dan pemegang `grade:configure` atau guru pengampu kelas+mapel (selain itu 403). `value` 0..skor maksimum penilaian (400 `invalid_score`) atau null untuk mengosongkan; murid harus anggota aktif kelas (400 `invalid_reference`) dan, bila rombel menandai mapel ini hanya diikuti murid yang memilih, harus mengambil mapel itu pada semester penilaian (400 `student_not_taking_subject`; tanpa penanda tidak pernah terjadi). Mengirim ulang murid yang sama menimpa skor sebelumnya. Ditolak 409 `assessment_locked` bila nilai penilaian dikunci.",
         "requestBody": {
           "required": true,
           "content": {
@@ -91957,6 +92669,10 @@
                     "canInput": {
                       "type": "boolean",
                       "description": "Pengguna ini boleh mengubah penilaian dan skornya"
+                    },
+                    "locked": {
+                      "type": "boolean",
+                      "description": "Nilai dikunci (difinalisasi): skor dan data penilaian ditolak 409 `assessment_locked` sampai dibuka"
                     }
                   },
                   "required": [
@@ -91976,7 +92692,8 @@
                     "maxScore",
                     "filled",
                     "total",
-                    "canInput"
+                    "canInput",
+                    "locked"
                   ],
                   "additionalProperties": false
                 }
@@ -161058,7 +161775,7 @@
         "tags": [
           "Exams"
         ],
-        "description": "Izin: `exam:author`; modul `exams` dan `grades`; guru hanya untuk mapel yang ia ampu (403). Membuat atau memperbarui satu penilaian per kelas peserta pada komponen `componentId` (skala 100 = jumlah skor / total poin x 100, dua desimal) dan mengisi skor murid yang sudah punya data; murid tidak hadir diberi skor kosong. Bila rombel menandai mapel ujian ini hanya diikuti murid yang memilih, hanya murid yang mengambil mapel itu pada semester ujian yang diberi skor; yang lain dilewati dan jumlahnya ada di `skippedNotTaking` (hanya bila ada). Dipanggil ulang menimpa penilaian yang sama (tidak ganda). Ujian tanpa soal: 400 `no_questions`; komponen tidak ada: 400 `invalid_reference`. Bila ada murid hadir dengan esai yang belum dinilai, ditolak 409 `essay_pending` kecuali `allowPending` = true (esai itu dihitung 0). Ditolak 409 `report_final` bila rapor salah satu kelas peserta pada semester ujian sudah final. Ditolak 409 `component_not_in_semester` bila konfigurasi nilai semester ujian sudah dibekukan dan komponennya tidak ada di salinan beku. Kategori komponen menentukan kategori penilaian: dorong ke komponen formatif membuat penilaian formatif yang TIDAK masuk nilai akhir. `technique` (bawaan `test`) dipakai hanya saat penilaian pertama kali dibuat; dorong ulang tidak menyentuh `technique`, `purpose`, `summativeScope`, atau kaitan tujuan pembelajaran (TP, `PUT /v1/assessments/{id}/objectives`) yang sudah diatur guru; kaitan TP bertahan walau nilai didorong ulang. Dorong ulang hanya mengubah skor ASLI; percobaan remedial (`POST /v1/assessments/{id}/remedial-attempts`) tidak tersentuh, dan audit mencatat jumlah skor yang berubah (`scoresChanged`) serta percobaan yang dipertahankan (`remedialAttemptsKept`). Bila komponen diganti ke kategori yang tidak cocok dengan tanda penilaian (mis. `purpose` `initial` ke komponen sumatif) ditolak 400 `initial_requires_formative` atau `scope_requires_summative`.",
+        "description": "Izin: `exam:author`; modul `exams` dan `grades`; guru hanya untuk mapel yang ia ampu (403). Membuat atau memperbarui satu penilaian per kelas peserta pada komponen `componentId` (skala 100 = jumlah skor / total poin x 100, dua desimal) dan mengisi skor murid yang sudah punya data; murid tidak hadir diberi skor kosong. Bila rombel menandai mapel ujian ini hanya diikuti murid yang memilih, hanya murid yang mengambil mapel itu pada semester ujian yang diberi skor; yang lain dilewati dan jumlahnya ada di `skippedNotTaking` (hanya bila ada). Dipanggil ulang menimpa penilaian yang sama (tidak ganda). Ujian tanpa soal: 400 `no_questions`; komponen tidak ada: 400 `invalid_reference`. Bila ada murid hadir dengan esai yang belum dinilai, ditolak 409 `essay_pending` kecuali `allowPending` = true (esai itu dihitung 0). Ditolak 409 `assessment_locked` bila penilaian hasil ujian ini di salah satu kelas sudah dikunci. Ditolak 409 `report_final` bila rapor salah satu kelas peserta pada semester ujian sudah final. Ditolak 409 `component_not_in_semester` bila konfigurasi nilai semester ujian sudah dibekukan dan komponennya tidak ada di salinan beku. Kategori komponen menentukan kategori penilaian: dorong ke komponen formatif membuat penilaian formatif yang TIDAK masuk nilai akhir. `technique` (bawaan `test`) dipakai hanya saat penilaian pertama kali dibuat; dorong ulang tidak menyentuh `technique`, `purpose`, `summativeScope`, atau kaitan tujuan pembelajaran (TP, `PUT /v1/assessments/{id}/objectives`) yang sudah diatur guru; kaitan TP bertahan walau nilai didorong ulang. Dorong ulang hanya mengubah skor ASLI; percobaan remedial (`POST /v1/assessments/{id}/remedial-attempts`) tidak tersentuh, dan audit mencatat jumlah skor yang berubah (`scoresChanged`) serta percobaan yang dipertahankan (`remedialAttemptsKept`). Bila komponen diganti ke kategori yang tidak cocok dengan tanda penilaian (mis. `purpose` `initial` ke komponen sumatif) ditolak 400 `initial_requires_formative` atau `scope_requires_summative`.",
         "requestBody": {
           "required": true,
           "content": {

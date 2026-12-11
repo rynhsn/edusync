@@ -71,6 +71,8 @@ const KNOWN = [
   'score_exceeds_max',
   'invalid_score',
   'report_final',
+  'assessment_locked',
+  'invalid_password',
   'report_not_final',
   'response_closed',
   'not_guardian',

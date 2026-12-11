@@ -350,7 +350,7 @@ export async function examScoreRoutes(instance: FastifyInstance) {
           'semester ujian yang diberi skor; yang lain dilewati dan jumlahnya ada di `skippedNotTaking` (hanya bila ada). ' +
           'Dipanggil ulang menimpa penilaian yang sama (tidak ganda). Ujian tanpa soal: 400 `no_questions`; ' +
           'komponen tidak ada: 400 `invalid_reference`. Bila ada murid hadir dengan esai yang belum dinilai, ditolak 409 ' +
-          '`essay_pending` kecuali `allowPending` = true (esai itu dihitung 0). Ditolak 409 `report_final` bila rapor ' +
+          '`essay_pending` kecuali `allowPending` = true (esai itu dihitung 0). Ditolak 409 `assessment_locked` bila penilaian hasil ujian ini di salah satu kelas sudah dikunci. Ditolak 409 `report_final` bila rapor ' +
           'salah satu kelas peserta pada semester ujian sudah final. Ditolak 409 `component_not_in_semester` bila konfigurasi nilai ' +
           'semester ujian sudah dibekukan dan komponennya tidak ada di salinan beku. Kategori komponen menentukan kategori penilaian: ' +
           'dorong ke komponen formatif membuat penilaian formatif yang TIDAK masuk nilai akhir. `technique` (bawaan `test`) dipakai ' +
@@ -434,9 +434,17 @@ export async function examScoreRoutes(instance: FastifyInstance) {
               id: assessment.id,
               purpose: assessment.purpose,
               summativeScope: assessment.summativeScope,
+              lockedAt: assessment.lockedAt,
             })
             .from(assessment)
             .where(and(eq(assessment.examId, ex.id), eq(assessment.classId, classId)));
+          if (existing?.lockedAt) {
+            throw new HttpError(
+              409,
+              'assessment_locked',
+              'Nilai penilaian hasil ujian ini dikunci. Buka kunci dulu untuk mengirim ulang.',
+            );
+          }
           if (existing) {
             // Tanda yang sudah diatur guru dipertahankan; komponen baru tidak boleh bertentangan dengannya.
             const eff = await effectiveComponent(tx, ex.semesterId, comp.id);

@@ -981,6 +981,13 @@
       "when": 1800322200000,
       "tag": "0139_erapor_full_score",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1800325800000,
+      "tag": "0140_assessment_lock",
+      "breakpoints": true
     }
   ]
 }

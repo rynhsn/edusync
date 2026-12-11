@@ -100,7 +100,9 @@ export function ScoreSheet({ assessmentId, onClose }: { assessmentId: string; on
         <AlertDescription>{te(errorKey(sheet.error))}</AlertDescription>
       </Alert>
     );
-  const { assessment, canInput, students } = sheet.data;
+  const { assessment, students } = sheet.data;
+  // Nilai terkunci: lembar hanya-baca sampai dibuka dari daftar penilaian.
+  const canInput = sheet.data.canInput && !assessment.locked;
 
   const patch = (id: string, p: Partial<Row>) => {
     setRows((r) => ({ ...r, [id]: { ...(r[id] ?? { value: '', note: '' }), ...p } }));
@@ -177,7 +179,7 @@ export function ScoreSheet({ assessmentId, onClose }: { assessmentId: string; on
       </div>
       {!canInput && (
         <Alert>
-          <AlertDescription>{t('readOnly')}</AlertDescription>
+          <AlertDescription>{t(assessment.locked ? 'lockedReadOnly' : 'readOnly')}</AlertDescription>
         </Alert>
       )}
       {students.length === 0 ? (
