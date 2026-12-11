@@ -5,9 +5,12 @@ import {
   renderSignatureSlots,
   sectionShown,
 } from '@edusync/contracts';
+
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import type { KopSource } from '@/lib/kop';
 import type { GraduationStudent, PrintMeta, SklLabels } from '../../../../../lib/graduation';
 import { sklVars } from '../../../../../lib/graduation';
+import { PdfKop } from '../../../report-cards/pdf/layout-pdf';
 
 const INK = '#111111';
 const MUTED = '#555555';
@@ -26,7 +29,7 @@ const styles = StyleSheet.create({
   signs: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 28 },
   slot: { flex: 1, alignItems: 'center' },
   one: { justifyContent: 'flex-end' },
-  oneSlot: { flex: 0, width: '50%' },
+  oneSlot: { flexGrow: 0, flexShrink: 0, flexBasis: '50%' },
   space: { height: 52 },
   name: { fontFamily: 'Helvetica-Bold', textDecoration: 'underline', textAlign: 'center' },
   blank: { borderBottomWidth: 0.8, borderBottomColor: INK, width: '75%', height: 12 },
@@ -41,11 +44,14 @@ export function SklDocument({
   labels: l,
   meta: m,
   template = null,
+  kop = null,
 }: {
   student: GraduationStudent;
   labels: SklLabels;
   meta: PrintMeta;
   template?: DocumentTemplateConfig | null;
+  /** Sumber kop sekolah; tanpa ini kop hanya nama, alamat, dan NPSN. */
+  kop?: KopSource | null;
 }) {
   const c = template ?? DEFAULT_DOCUMENT_TEMPLATE;
   const vars = sklVars(s, l, m);
@@ -67,14 +73,22 @@ export function SklDocument({
   return (
     <Document title={`${l.title} - ${s.name}`} author={sch.name} creator="Edusync" producer="Edusync">
       <Page size="A4" style={styles.page}>
-        {shown('letterhead') && (
-          <>
-            <Text style={[styles.h1, { fontSize: 16 }]}>{sch.name}</Text>
-            <Text style={styles.sub}>
-              {[sch.address, sch.city].filter(Boolean).join(', ') || '-'}
-              {sch.npsn ? ` | ${l.npsn} ${sch.npsn}` : ''}
-            </Text>
-          </>
+        {shown('letterhead') && kop ? (
+          <PdfKop
+            kop={c.kop ?? { ...kop.schoolKop, useSchool: true }}
+            src={kop}
+            extra={sch.npsn ? [`${l.npsn} ${sch.npsn}`] : []}
+          />
+        ) : (
+          shown('letterhead') && (
+            <>
+              <Text style={[styles.h1, { fontSize: 16 }]}>{sch.name}</Text>
+              <Text style={styles.sub}>
+                {[sch.address, sch.city].filter(Boolean).join(', ') || '-'}
+                {sch.npsn ? ` | ${l.npsn} ${sch.npsn}` : ''}
+              </Text>
+            </>
+          )
         )}
         <Text style={[styles.h1, { marginTop: 16 }]}>{custom(c.title, l.title)}</Text>
         {shown('number') && (

@@ -1,12 +1,14 @@
 'use client';
 
 import { SAMPLE_DOCUMENT_VARS } from '@edusync/contracts';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSchool } from '@/components/app-shell';
 import { DocumentTemplateCard } from '@/components/document-template-card';
 import type { Locale } from '@/i18n/config';
 import { formatCalendarDate } from '@/lib/format-date';
 import type { GraduationStudent, PrintMeta, SklLabels } from '@/lib/graduation';
+import { loadSchoolKop } from '../../report-cards/pdf/print';
 
 /** Templat SKL di halaman kelulusan; pratinjau = PDF SKL contoh dengan data fiktif. */
 export function TemplateCard() {
@@ -14,6 +16,7 @@ export function TemplateCard() {
   const tr = useTranslations('graduation.results');
   const locale = useLocale() as Locale;
   const { school, can } = useSchool();
+  const queryClient = useQueryClient();
   const v = SAMPLE_DOCUMENT_VARS.skl;
   const name = school.schoolName;
 
@@ -81,7 +84,13 @@ export function TemplateCard() {
           },
         };
         const { downloadSklPdf } = await import('./pdf/download');
-        await downloadSklPdf(student, labels, meta, config);
+        await downloadSklPdf(
+          student,
+          labels,
+          meta,
+          config,
+          await loadSchoolKop(queryClient, school.schoolId),
+        );
       }}
     />
   );

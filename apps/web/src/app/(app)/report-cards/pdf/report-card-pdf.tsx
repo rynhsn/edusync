@@ -1,5 +1,6 @@
 import {
   DEFAULT_REPORT_LAYOUT,
+  DEFAULT_SCHOOL_KOP,
   type ReportBlockKey,
   type ReportGradeColumn,
   type ReportLayout,
@@ -176,6 +177,7 @@ export function ReportCardPage({
     email: null,
     website: null,
     logo: null,
+    schoolKop: DEFAULT_SCHOOL_KOP,
   };
   const kopExtra = [
     ...(doc.schoolNsm ? [`${labels.nsm} ${doc.schoolNsm}`] : []),

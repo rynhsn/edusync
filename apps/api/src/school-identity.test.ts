@@ -185,6 +185,34 @@ describe('identitas sekolah', () => {
     expect((await call('DELETE', '/v1/school/identity/logo', adminCookie)).statusCode).toBe(200);
     expect((await call('GET', '/v1/school/identity', adminCookie)).json().logoUrl).toBeNull();
   });
+
+  it('kop sekolah: bawaan, disimpan admin, guru ditolak, logo kedua bukan gambar ditolak', async () => {
+    const before = (await call('GET', '/v1/school/identity', adminCookie)).json().kop;
+    expect(before).toMatchObject({ enabled: true, source: 'identity', line: 'single', secondLogo: null });
+    const kop = {
+      ...before,
+      preLines: ['YAYASAN UJI'],
+      line: 'double',
+      logoPosition: 'top',
+      uppercase: true,
+    };
+    expect((await call('PUT', '/v1/school/kop', teacherCookie, kop)).statusCode).toBe(403);
+    const bad = await call('PUT', '/v1/school/kop', adminCookie, {
+      ...kop,
+      secondLogo: 'data:text/html;base64,AA==',
+    });
+    expect(bad.statusCode).toBe(400);
+    const saved = await call('PUT', '/v1/school/kop', adminCookie, {
+      ...kop,
+      secondLogo: `data:image/png;base64,${PNG}`,
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().kop).toMatchObject({
+      preLines: ['YAYASAN UJI'],
+      line: 'double',
+      logoPosition: 'top',
+    });
+  });
 });
 
 describe('situs publik mengikuti sumber kontak', () => {

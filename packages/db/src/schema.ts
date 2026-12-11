@@ -3926,6 +3926,8 @@ export const schoolIdentity = pgTable('school_identity', {
   fax: text('fax'),
   email: text('email'),
   website: text('website'),
+  /** Kop sekolah bersama (`schoolKopSchema`); null = bawaan. */
+  kop: jsonb('kop'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

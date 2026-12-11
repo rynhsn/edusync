@@ -7,6 +7,7 @@ import {
   type DocumentTemplateKind,
   MAX_SIGNATURE_SLOTS,
 } from '@edusync/contracts';
+
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Eye, FileSignature, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -17,6 +18,7 @@ import { useSchool } from '@/components/app-shell';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormDialog } from '@/components/form-dialog';
 import { TOUCH_INPUT } from '@/components/form-field-error';
+import { KopEditor } from '@/components/kop-editor';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -270,6 +272,19 @@ export function DocumentTemplateCard({
                   ))}
                 </div>
               </fieldset>
+
+              {kind === 'skl' && draft.sections.letterhead !== false && (
+                <fieldset className="grid gap-3 border-0 p-0">
+                  <legend className="mb-1 text-sm font-medium">{t('kopTitle')}</legend>
+                  <KopEditor
+                    value={{ ...draft.kop, enabled: true }}
+                    onChange={(kop) => setDraft({ ...draft, kop })}
+                    idPrefix={`dt-${kind}`}
+                    hasLogo
+                    toggle={false}
+                  />
+                </fieldset>
+              )}
 
               <fieldset className="grid gap-3 border-0 p-0">
                 <legend className="mb-1 text-sm font-medium">{t('signaturesTitle')}</legend>

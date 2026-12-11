@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildYearPlanner } from '@edusync/contracts';
+import { buildYearPlanner, DEFAULT_DOCUMENT_KOP, DEFAULT_SCHOOL_KOP } from '@edusync/contracts';
 import { renderToBuffer } from '@react-pdf/renderer';
 import QRCode from 'qrcode';
 import type { ReactElement } from 'react';
@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.setConfig({ testTimeout: 60_000 });
 
 import type { GraduationStudent, PrintMeta, SklLabels } from '@/lib/graduation';
+import type { KopSource } from '@/lib/kop';
 import { ReportPdf } from './attendance/report-pdf';
 import { CalendarPdf } from './calendar/year/calendar-pdf';
 import { ReceiptDocument } from './finance/pdf/receipt-pdf';
@@ -49,6 +50,22 @@ async function render(name: string, el: ReactElement): Promise<Buffer> {
 
 const PNG_PIXEL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+const receiptForKop: ReceiptDoc = {
+  id: 'p2',
+  receiptNo: 'KW/2026/10/0002',
+  paidAt: '2026-10-30T03:15:00.000Z',
+  method: 'cash',
+  methodLabel: 'Tunai',
+  total: 500_000,
+  note: null,
+  voided: false,
+  voidReason: null,
+  cashierName: 'Siti Aisyah, S.Pd.',
+  school: { name: SCHOOL, address: ADDRESS },
+  student: { id: 's1', name: LONG_NAME, nis: '2026001', className: 'VII-A' },
+  items: [{ invoiceId: 'i1', title: 'SPP Oktober 2026', amount: 500_000 }],
+};
 
 describe('PDF kwitansi', () => {
   const base: ReceiptDoc = {
@@ -324,6 +341,42 @@ describe('PDF SKL', () => {
     },
   } as unknown as GraduationStudent;
   const empty = { title: null, subtitle: null, intro: null, body: null, sections: {}, signatures: null };
+
+  it('kop sekolah dan kop sendiri: SKL tetap satu halaman', async () => {
+    const kop: KopSource = {
+      name: SCHOOL,
+      address: ADDRESS,
+      phone: '022-1234567',
+      fax: null,
+      email: 'tu@contoh.sch.id',
+      website: null,
+      logo: PNG_PIXEL,
+      schoolKop: { ...DEFAULT_SCHOOL_KOP, preLines: ['YAYASAN PENDIDIKAN CONTOH'] },
+    };
+    expect(
+      pageCount(
+        await render(
+          'skl-kop-sekolah',
+          <SklDocument student={student} labels={labels} meta={meta} kop={kop} />,
+        ),
+      ),
+    ).toBe(1);
+    const own = {
+      ...empty,
+      kop: { ...DEFAULT_DOCUMENT_KOP, useSchool: false, uppercase: true, logoPosition: 'top' as const },
+    };
+    expect(
+      pageCount(
+        await render(
+          'skl-kop-sendiri',
+          <SklDocument student={student} labels={labels} meta={meta} template={own} kop={kop} />,
+        ),
+      ),
+    ).toBe(1);
+    expect(
+      pageCount(await render('kwitansi-kop', <ReceiptDocument receipt={receiptForKop} kop={kop} />)),
+    ).toBe(1);
+  });
 
   it('bawaan: SKL satu halaman', async () => {
     expect(

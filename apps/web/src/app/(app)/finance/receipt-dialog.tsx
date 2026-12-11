@@ -1,14 +1,17 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Ban, CircleCheck, Download, Plus, ReceiptText } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useSchool } from '@/components/app-shell';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { IconTile, ToneBadge, UserAvatar } from '@/components/ui-kit';
 import type { Locale } from '@/i18n/config';
 import { formatCalendarDate } from '@/lib/format-date';
+import { loadSchoolKop } from '../report-cards/pdf/print';
 import { downloadReceiptPdf } from './pdf/download';
 import type { ReceiptDoc } from './pdf/types';
 import { localDate } from './shared';
@@ -28,13 +31,15 @@ export function ReceiptDialog({
 }) {
   const t = useTranslations('finance');
   const locale = useLocale() as Locale;
+  const { school } = useSchool();
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
 
   async function download() {
     if (!receipt) return;
     setBusy(true);
     try {
-      await downloadReceiptPdf(receipt);
+      await downloadReceiptPdf(receipt, await loadSchoolKop(queryClient, school.schoolId));
     } catch {
       toast.error(t('pdfError'));
     } finally {

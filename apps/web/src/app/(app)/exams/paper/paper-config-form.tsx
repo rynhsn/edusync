@@ -3,16 +3,15 @@
 import { EXAM_PAPER_SIZES, EXAM_PLACEHOLDERS, type ExamPaperConfig } from '@edusync/contracts';
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { KopEditor } from '@/components/kop-editor';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
-import { cn } from '@/lib/utils';
 
 type Cfg = ExamPaperConfig;
 const STUDENT_FIELDS = ['name', 'number', 'class'] as const;
-const SHOW = ['address', 'phone', 'fax', 'email', 'website'] as const;
 
 /** Pindahkan item daftar ke atas/bawah (`dir`), tanpa mengubah daftar asli. */
 function move<T>(list: T[], i: number, dir: -1 | 1): T[] {
@@ -140,15 +139,17 @@ export function PaperConfigForm({
   value,
   onChange,
   disabled,
+  hasLogo = true,
 }: {
   value: Cfg;
   onChange: (next: Cfg) => void;
   disabled?: boolean;
+  /** Logo sekolah sudah diunggah (untuk label sakelar logo). */
+  hasLogo?: boolean;
 }) {
   const t = useTranslations('examPaper');
   const set = (patch: Partial<Cfg>) => onChange({ ...value, ...patch });
   const kop = value.kop;
-  const setKop = (patch: Partial<Cfg['kop']>) => set({ kop: { ...kop, ...patch } });
   const info = value.info;
   const ins = value.instructions;
   const num = (v: string, fallback: number) => (v === '' || Number.isNaN(Number(v)) ? fallback : Number(v));
@@ -201,143 +202,9 @@ export function PaperConfigForm({
       </Section>
 
       <Section title={t('secKop')} hint={t('secKopHint')}>
-        <Toggle
-          id="pp-kop"
-          label={t('kopEnabled')}
-          checked={kop.enabled}
-          disabled={disabled}
-          onChange={(v) => setKop({ enabled: v })}
-        />
-        {kop.enabled && (
-          <>
-            <Toggle
-              id="pp-logo"
-              label={t('showLogo')}
-              checked={kop.showLogo}
-              disabled={disabled}
-              onChange={(v) => setKop({ showLogo: v })}
-            />
-            <div className="grid content-start gap-2">
-              <Label>{t('preLines')}</Label>
-              <p className="text-muted-foreground text-xs">{t('preLinesHint')}</p>
-              <TextList
-                idPrefix="pp-pre"
-                items={kop.preLines}
-                max={3}
-                disabled={disabled}
-                addLabel={t('addLine')}
-                itemLabel={(n) => t('preLineN', { n })}
-                onChange={(preLines) => setKop({ preLines })}
-              />
-            </div>
-            {/* biome-ignore lint/a11y/useSemanticElements: dua tombol pilihan, bukan isian formulir. */}
-            <div role="group" aria-label={t('kopSource')} className="grid content-start gap-2 sm:grid-cols-2">
-              {(['identity', 'custom'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={kop.source === k}
-                  onClick={() => setKop({ source: k })}
-                  className={cn(
-                    'focus-visible:ring-ring/50 rounded-xl border p-3 text-left outline-none focus-visible:ring-3 disabled:opacity-60',
-                    kop.source === k ? 'border-primary bg-primary/5' : 'hover:bg-muted/50',
-                  )}
-                >
-                  <span className="font-heading block text-sm font-semibold">{t(`source.${k}`)}</span>
-                  <span className="text-muted-foreground block text-xs">{t(`source.${k}Hint`)}</span>
-                </button>
-              ))}
-            </div>
-            {kop.source === 'identity' ? (
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
-                {SHOW.map((k) => (
-                  <Toggle
-                    key={k}
-                    id={`pp-show-${k}`}
-                    label={t(`show.${k}`)}
-                    checked={kop.show[k]}
-                    disabled={disabled}
-                    onChange={(v) => setKop({ show: { ...kop.show, [k]: v } })}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="grid content-start gap-2">
-                <Label>{t('customLines')}</Label>
-                {kop.customLines.map((l, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: baris diedit langsung, posisinya adalah identitasnya.
-                  <div key={i} className="flex flex-wrap items-center gap-1.5">
-                    <Input
-                      className="min-w-48 flex-1"
-                      aria-label={t('customLineN', { n: i + 1 })}
-                      disabled={disabled}
-                      maxLength={160}
-                      value={l.text}
-                      onChange={(e) =>
-                        setKop({
-                          customLines: kop.customLines.map((x, j) =>
-                            j === i ? { ...x, text: e.target.value } : x,
-                          ),
-                        })
-                      }
-                    />
-                    <Input
-                      className="w-20"
-                      type="number"
-                      min={8}
-                      max={20}
-                      aria-label={t('lineSize')}
-                      disabled={disabled}
-                      value={l.sizePt}
-                      onChange={(e) =>
-                        setKop({
-                          customLines: kop.customLines.map((x, j) =>
-                            j === i ? { ...x, sizePt: num(e.target.value, 12) } : x,
-                          ),
-                        })
-                      }
-                    />
-                    <Toggle
-                      id={`pp-bold-${i}`}
-                      label={t('bold')}
-                      checked={l.bold}
-                      disabled={disabled}
-                      onChange={(v) =>
-                        setKop({
-                          customLines: kop.customLines.map((x, j) => (j === i ? { ...x, bold: v } : x)),
-                        })
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      disabled={disabled}
-                      aria-label={t('remove')}
-                      onClick={() => setKop({ customLines: kop.customLines.filter((_, j) => j !== i) })}
-                    >
-                      <X />
-                    </Button>
-                  </div>
-                ))}
-                <div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={disabled || kop.customLines.length >= 6}
-                    onClick={() =>
-                      setKop({ customLines: [...kop.customLines, { text: '', bold: false, sizePt: 12 }] })
-                    }
-                  >
-                    <Plus /> {t('addLine')}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
+        <fieldset disabled={disabled} className="grid gap-3">
+          <KopEditor value={kop} onChange={(k) => set({ kop: k })} idPrefix="pp" hasLogo={hasLogo} />
+        </fieldset>
       </Section>
 
       <Section title={t('secTitle')} hint={t('placeholderHint')}>

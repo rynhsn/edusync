@@ -259,6 +259,7 @@
     }
   },
   "documentTemplate": {
+    "kopTitle": "Letterhead",
     "title": "Document template: {kind}",
     "kind": {
       "skl": "Graduation certificate (SKL)",
@@ -4864,6 +4865,11 @@
     "noSubjects": "This class has no assessments in this semester yet, so there are no subject columns."
   },
   "reportCards": {
+    "tabGeneral": "General",
+    "tabDescriptions": "Descriptions",
+    "tabReport": "Report card",
+    "tabInterim": "Interim report",
+    "tabSmk": "Vocational",
     "readiness": {
       "title": "Report card readiness checklist",
       "hint": "Things that leave a subject off the report card or keep its scores out.",
@@ -8795,9 +8801,19 @@
     "subtitle": "Time zone, working days, semesters, lesson times, and the list of grade levels for this unit.",
     "tabsLabel": "School settings sections",
     "tabIdentity": "Identity",
+    "tabKop": "Letterhead",
     "tabGeneral": "General",
     "tabLevels": "Levels",
     "tabModules": "Modules",
+    "kop": {
+      "title": "School letterhead",
+      "subtitle": "Set once and used by report cards, interim reports, exam papers, letters, receipts, and graduation letters. Name, address, contacts, and logo come from the Identity tab.",
+      "save": "Save letterhead",
+      "saved": "School letterhead saved.",
+      "preview": "Preview",
+      "off": "The letterhead is hidden.",
+      "usedBy": "Report cards, exam papers, and graduation letters can choose their own letterhead in their own settings; letters and receipts always use the school letterhead."
+    },
     "identity": {
       "title": "School identity",
       "body": "Official logo, full address, and contacts for this unit. Used on exam sheet and letter letterheads, and optionally on the school website.",
@@ -9913,6 +9929,7 @@
     "reportSaved": "Vocational report settings saved."
   },
   "reportDesigner": {
+    "interimNeedsColumns": "Add at least one grade column so the interim template is saved.",
     "title": "Report card designer",
     "subtitle": "Set the report card PDF layout: paper, letterhead, section order, table columns, and signatures. The preview uses a sample student.",
     "docReport": "Report card",
@@ -9927,6 +9944,11 @@
     "paperSize": "Paper size",
     "margin": "Margin",
     "fontSize": "Font size",
+    "kopMode": "Letterhead to use",
+    "kopMode_school": "School letterhead",
+    "kopMode_custom": "Own letterhead for this document",
+    "kopSchoolHint": "The letterhead follows the school letterhead.",
+    "kopSchoolLink": "Set up the school letterhead",
     "fontFamily": "Font",
     "fontHelvetica": "Sans (Helvetica)",
     "fontTimes": "Serif (Times New Roman)",

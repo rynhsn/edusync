@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, LayoutTemplate, ListChecks, PenLine, Settings2, Signature } from 'lucide-react';
+import { ListChecks, PenLine, Settings2, Signature } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs } from '@/components/ui/tabs';
 import { IconTile, MODULE_TONE, ToneBadge } from '@/components/ui-kit';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
@@ -34,13 +35,13 @@ import {
 } from '@/lib/report-narrative';
 import { parseWindowDays } from '@/lib/report-v2';
 import { predicateTone } from '../../grades/grade-ui';
+import { ReportDesignerView } from '../designer/designer-view';
 import {
   REPORT_SETTINGS_ORDER,
   type ReportSettingsField,
   validateReportSettings,
 } from '../report-card-validation';
 import { Textarea } from '../textarea';
-import { InterimTemplateCard } from './interim-card';
 import { VocationalReportCard } from './vocational-card';
 
 const TEXT_KEYS = ['principalName', 'principalNip', 'city', 'address'] as const;
@@ -90,12 +91,19 @@ export function ReportCardSettingsView() {
   const t = useTranslations('reportCards');
   const tv = useTranslations('formValidation');
   const te = useTranslations();
-  const { school, can } = useSchool();
+  const { school, can, hasModule } = useSchool();
   const queryClient = useQueryClient();
   const header = { header: schoolHeader(school.schoolId) };
   const [form, setForm] = useState<Form>(EMPTY);
   const [dirty, setDirty] = useState(false);
+  const [tab, setTab] = useState('general');
   const manage = can('report_card:manage');
+  const vocational = school.educationProfile?.vocational === true && hasModule('internship');
+  // ?tab= dari tautan lama designer atau petunjuk lain (dibaca setelah hidrasi).
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('tab');
+    if (q && ['general', 'descriptions', 'report', 'interim', 'smk'].includes(q)) setTab(q);
+  }, []);
   const validation = useFormValidation<ReportSettingsField>({
     errors: validateReportSettings(form),
     order: REPORT_SETTINGS_ORDER,
@@ -184,16 +192,7 @@ export function ReportCardSettingsView() {
         tone={MODULE_TONE.academic}
         title={t('settingsTitle')}
         description={t('settingsSubtitle')}
-        actions={
-          <>
-            {manage && (
-              <Button variant="outline" nativeButton={false} render={<Link href="/report-cards/designer" />}>
-                <LayoutTemplate className="size-4" /> {t('designerOpen')}
-              </Button>
-            )}
-            <BackLink href="/report-cards" />
-          </>
-        }
+        actions={<BackLink href="/report-cards" />}
       />
 
       {settings.isPending && manage && <Skeleton className="h-64 w-full rounded-2xl" />}
@@ -203,7 +202,26 @@ export function ReportCardSettingsView() {
         </Alert>
       )}
 
-      {settings.data && (
+      {manage && (
+        <Tabs
+          idPrefix="rc-set"
+          label={t('settingsTitle')}
+          value={tab}
+          onValueChange={setTab}
+          tabs={[
+            { id: 'general', label: t('tabGeneral') },
+            { id: 'descriptions', label: t('tabDescriptions') },
+            { id: 'report', label: t('tabReport') },
+            { id: 'interim', label: t('tabInterim') },
+            ...(vocational ? [{ id: 'smk', label: t('tabSmk') }] : []),
+          ]}
+        />
+      )}
+
+      {(tab === 'report' || tab === 'interim') && <ReportDesignerView doc={tab} />}
+      {tab === 'smk' && <VocationalReportCard />}
+
+      {settings.data && (tab === 'general' || tab === 'descriptions') && (
         <form
           noValidate
           className="grid gap-6"
@@ -212,217 +230,178 @@ export function ReportCardSettingsView() {
             if (validation.attempt()) save.mutate();
           }}
         >
-          <Card className="gap-4 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-            <div className="flex items-start gap-3">
-              <IconTile icon={Signature} tone={MODULE_TONE.academic} />
-              <div>
-                <h2 className="font-heading text-lg font-semibold">{t('signerTitle')}</h2>
-                <p className="text-muted-foreground text-sm">{t('signerHint')}</p>
-              </div>
-            </div>
-            {signerPrincipal ? (
-              <Alert>
-                <AlertDescription className="grid gap-1">
-                  <span>
-                    {t('principalFromSigner', {
-                      name: signerPrincipal.name,
-                      nip: signerPrincipal.nip ?? '-',
-                    })}
-                  </span>
-                  <span className="text-muted-foreground">{t('principalFallbackNote')}</span>
-                  {signersLink}
-                </AlertDescription>
-              </Alert>
-            ) : (
-              <p className="text-muted-foreground text-sm">
-                {t('principalSetInSigners')} {signersLink}
-              </p>
-            )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              {TEXT_KEYS.map((k) => (
-                <div
-                  key={k}
-                  className={
-                    k === 'address' ? 'grid content-start gap-2 sm:col-span-2' : 'grid content-start gap-2'
-                  }
-                >
-                  <Label htmlFor={validation.idOf(k)}>{t(`field_${k}`)}</Label>
-                  <Input
-                    {...validation.fieldProps(k)}
-                    className={TOUCH_INPUT}
-                    autoComplete="off"
-                    maxLength={k === 'address' ? 200 : 100}
-                    disabled={!!signerPrincipal && (k === 'principalName' || k === 'principalNip')}
-                    value={form[k]}
-                    onChange={(e) => patch({ [k]: e.target.value })}
-                  />
-                  <FieldError id={validation.idOf(k)} issue={validation.issue(k)} />
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card className="gap-4 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-            <div className="flex items-start gap-3">
-              <IconTile icon={PenLine} tone="amber" />
-              <div>
-                <h2 className="font-heading text-lg font-semibold">{t('descTitle')}</h2>
-                <p className="text-muted-foreground text-sm">{t('descHint')}</p>
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {DESC_KEYS.map((k) => (
-                <div key={k} className="grid content-start gap-2">
-                  <Label htmlFor={validation.idOf(k)} className="gap-2">
-                    <ToneBadge
-                      tone={predicateTone(k.slice(-1))}
-                      dot={false}
-                      className="font-heading font-semibold"
-                    >
-                      {k.slice(-1)}
-                    </ToneBadge>
-                    {t(`field_${k}`)}
-                  </Label>
-                  <Textarea
-                    {...validation.fieldProps(k)}
-                    aria-required="true"
-                    rows={3}
-                    maxLength={300}
-                    value={form[k]}
-                    onChange={(e) => patch({ [k]: e.target.value })}
-                  />
-                  <FieldError id={validation.idOf(k)} issue={validation.issue(k)} />
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card className="gap-3 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="rc-showRank"
-                checked={form.showRank}
-                onCheckedChange={(v) => patch({ showRank: v === true })}
-              />
-              <div className="grid gap-0.5">
-                <Label htmlFor="rc-showRank">{t('showRank')}</Label>
-                <p className="text-muted-foreground text-sm">{t('showRankHint')}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="gap-4 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-            <div className="flex items-start gap-3">
-              <IconTile icon={FileText} tone="sky" />
-              <div>
-                <h2 className="font-heading text-lg font-semibold">{t('extraTitle')}</h2>
-                <p className="text-muted-foreground text-sm">{t('extraHint')}</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="rc-showCocurricular"
-                checked={form.showCocurricular}
-                onCheckedChange={(v) => patch({ showCocurricular: v === true })}
-              />
-              <div className="grid gap-0.5">
-                <Label htmlFor="rc-showCocurricular">{t('showCocurricular')}</Label>
-                <p className="text-muted-foreground text-sm">{t('showCocurricularHint')}</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="rc-showGuardianResponse"
-                checked={form.showGuardianResponse}
-                onCheckedChange={(v) => patch({ showGuardianResponse: v === true })}
-              />
-              <div className="grid gap-0.5">
-                <Label htmlFor="rc-showGuardianResponse">{t('showGuardianResponse')}</Label>
-                <p className="text-muted-foreground text-sm">{t('showGuardianResponseHint')}</p>
-              </div>
-            </div>
-            <div className="grid max-w-xs content-start gap-2">
-              <Label htmlFor={validation.idOf('responseWindowDays')}>{t('responseWindowDays')}</Label>
-              <Input
-                {...validation.fieldProps('responseWindowDays')}
-                className={TOUCH_INPUT}
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={3}
-                placeholder={t('responseWindowPlaceholder')}
-                value={form.responseWindowDays}
-                onChange={(e) => patch({ responseWindowDays: e.target.value })}
-              />
-              <FieldError
-                id={validation.idOf('responseWindowDays')}
-                issue={validation.issue('responseWindowDays')}
-              />
-              <p className="text-muted-foreground text-sm">{t('responseWindowHint')}</p>
-            </div>
-          </Card>
-
-          <Card className="gap-4 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-            <div className="flex items-start gap-3">
-              <IconTile icon={ListChecks} tone="emerald" />
-              <div>
-                <h2 className="font-heading text-lg font-semibold">{t('tpDescTitle')}</h2>
-                <p className="text-muted-foreground text-sm">{t('tpDescHint')}</p>
-              </div>
-            </div>
-            <div className="grid max-w-xs content-start gap-2">
-              <Label htmlFor="rc-narrativeMaxItems">{t('narrativeMaxItems')}</Label>
-              <SelectField
-                id="rc-narrativeMaxItems"
-                value={form.narrativeMaxItems}
-                onChange={(e) => patch({ narrativeMaxItems: e.target.value })}
-              >
-                {Array.from({ length: NARRATIVE_MAX_ITEMS_LIMIT }, (_, i) => String(i + 1)).map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </SelectField>
-              <p className="text-muted-foreground text-sm">{t('narrativeMaxItemsHint')}</p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {(['high', 'low'] as const).map((side) => {
-                const k = side === 'high' ? 'narrativeHighTemplate' : 'narrativeLowTemplate';
-                return (
-                  <div key={side} className="grid content-start gap-2">
-                    <Label htmlFor={validation.idOf(k)}>{t(`${k}Label`)}</Label>
-                    <Textarea
-                      {...validation.fieldProps(k)}
-                      rows={3}
-                      placeholder={defaultTemplate(side)}
-                      value={form[k]}
-                      onChange={(e) => patch({ [k]: e.target.value })}
-                    />
-                    <FieldError id={validation.idOf(k)} issue={validation.issue(k)} />
-                    <p className="text-muted-foreground text-xs">
-                      {t('templateCounter', { count: form[k].length, max: NARRATIVE_TEMPLATE_MAX_LENGTH })}
-                    </p>
-                    <p className="bg-muted/50 rounded-lg border p-2 text-sm" aria-live="polite">
-                      <span className="text-muted-foreground block text-xs">{t('templateExample')}</span>
-                      {exampleSentence(form[k], side, t('templateSampleTp'))}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-11 w-fit md:h-8"
-                      disabled={form[k] === ''}
-                      onClick={() => patch({ [k]: '' })}
-                    >
-                      {t('templateUseDefault')}
-                    </Button>
+          {tab === 'general' && (
+            <>
+              <Card className="gap-4 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+                <div className="flex items-start gap-3">
+                  <IconTile icon={Signature} tone={MODULE_TONE.academic} />
+                  <div>
+                    <h2 className="font-heading text-lg font-semibold">{t('signerTitle')}</h2>
+                    <p className="text-muted-foreground text-sm">{t('signerHint')}</p>
                   </div>
-                );
-              })}
-            </div>
-            <p className="text-muted-foreground text-sm">
-              {t('templateTpHint', { tp: NARRATIVE_TP_PLACEHOLDER })}
-            </p>
-          </Card>
+                </div>
+                {signerPrincipal ? (
+                  <Alert>
+                    <AlertDescription className="grid gap-1">
+                      <span>
+                        {t('principalFromSigner', {
+                          name: signerPrincipal.name,
+                          nip: signerPrincipal.nip ?? '-',
+                        })}
+                      </span>
+                      <span className="text-muted-foreground">{t('principalFallbackNote')}</span>
+                      {signersLink}
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <p className="text-muted-foreground text-sm">
+                    {t('principalSetInSigners')} {signersLink}
+                  </p>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {TEXT_KEYS.map((k) => (
+                    <div
+                      key={k}
+                      className={
+                        k === 'address'
+                          ? 'grid content-start gap-2 sm:col-span-2'
+                          : 'grid content-start gap-2'
+                      }
+                    >
+                      <Label htmlFor={validation.idOf(k)}>{t(`field_${k}`)}</Label>
+                      <Input
+                        {...validation.fieldProps(k)}
+                        className={TOUCH_INPUT}
+                        autoComplete="off"
+                        maxLength={k === 'address' ? 200 : 100}
+                        disabled={!!signerPrincipal && (k === 'principalName' || k === 'principalNip')}
+                        value={form[k]}
+                        onChange={(e) => patch({ [k]: e.target.value })}
+                      />
+                      <FieldError id={validation.idOf(k)} issue={validation.issue(k)} />
+                    </div>
+                  ))}
+                </div>
+              </Card>
 
+              <Card className="gap-3 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id="rc-showRank"
+                    checked={form.showRank}
+                    onCheckedChange={(v) => patch({ showRank: v === true })}
+                  />
+                  <div className="grid gap-0.5">
+                    <Label htmlFor="rc-showRank">{t('showRank')}</Label>
+                    <p className="text-muted-foreground text-sm">{t('showRankHint')}</p>
+                  </div>
+                </div>
+              </Card>
+            </>
+          )}
+          {tab === 'descriptions' && (
+            <>
+              <Card className="gap-4 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+                <div className="flex items-start gap-3">
+                  <IconTile icon={PenLine} tone="amber" />
+                  <div>
+                    <h2 className="font-heading text-lg font-semibold">{t('descTitle')}</h2>
+                    <p className="text-muted-foreground text-sm">{t('descHint')}</p>
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {DESC_KEYS.map((k) => (
+                    <div key={k} className="grid content-start gap-2">
+                      <Label htmlFor={validation.idOf(k)} className="gap-2">
+                        <ToneBadge
+                          tone={predicateTone(k.slice(-1))}
+                          dot={false}
+                          className="font-heading font-semibold"
+                        >
+                          {k.slice(-1)}
+                        </ToneBadge>
+                        {t(`field_${k}`)}
+                      </Label>
+                      <Textarea
+                        {...validation.fieldProps(k)}
+                        aria-required="true"
+                        rows={3}
+                        maxLength={300}
+                        value={form[k]}
+                        onChange={(e) => patch({ [k]: e.target.value })}
+                      />
+                      <FieldError id={validation.idOf(k)} issue={validation.issue(k)} />
+                    </div>
+                  ))}
+                </div>
+              </Card>
+
+              <Card className="gap-4 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+                <div className="flex items-start gap-3">
+                  <IconTile icon={ListChecks} tone="emerald" />
+                  <div>
+                    <h2 className="font-heading text-lg font-semibold">{t('tpDescTitle')}</h2>
+                    <p className="text-muted-foreground text-sm">{t('tpDescHint')}</p>
+                  </div>
+                </div>
+                <div className="grid max-w-xs content-start gap-2">
+                  <Label htmlFor="rc-narrativeMaxItems">{t('narrativeMaxItems')}</Label>
+                  <SelectField
+                    id="rc-narrativeMaxItems"
+                    value={form.narrativeMaxItems}
+                    onChange={(e) => patch({ narrativeMaxItems: e.target.value })}
+                  >
+                    {Array.from({ length: NARRATIVE_MAX_ITEMS_LIMIT }, (_, i) => String(i + 1)).map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <p className="text-muted-foreground text-sm">{t('narrativeMaxItemsHint')}</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {(['high', 'low'] as const).map((side) => {
+                    const k = side === 'high' ? 'narrativeHighTemplate' : 'narrativeLowTemplate';
+                    return (
+                      <div key={side} className="grid content-start gap-2">
+                        <Label htmlFor={validation.idOf(k)}>{t(`${k}Label`)}</Label>
+                        <Textarea
+                          {...validation.fieldProps(k)}
+                          rows={3}
+                          placeholder={defaultTemplate(side)}
+                          value={form[k]}
+                          onChange={(e) => patch({ [k]: e.target.value })}
+                        />
+                        <FieldError id={validation.idOf(k)} issue={validation.issue(k)} />
+                        <p className="text-muted-foreground text-xs">
+                          {t('templateCounter', {
+                            count: form[k].length,
+                            max: NARRATIVE_TEMPLATE_MAX_LENGTH,
+                          })}
+                        </p>
+                        <p className="bg-muted/50 rounded-lg border p-2 text-sm" aria-live="polite">
+                          <span className="text-muted-foreground block text-xs">{t('templateExample')}</span>
+                          {exampleSentence(form[k], side, t('templateSampleTp'))}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-11 w-fit md:h-8"
+                          disabled={form[k] === ''}
+                          onClick={() => patch({ [k]: '' })}
+                        >
+                          {t('templateUseDefault')}
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="text-muted-foreground text-sm">
+                  {t('templateTpHint', { tp: NARRATIVE_TP_PLACEHOLDER })}
+                </p>
+              </Card>
+            </>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" className="h-10 md:h-8" disabled={!dirty || save.isPending}>
               {t('save')}
@@ -435,8 +414,6 @@ export function ReportCardSettingsView() {
           </div>
         </form>
       )}
-      <InterimTemplateCard />
-      <VocationalReportCard />
     </PageBody>
   );
 }

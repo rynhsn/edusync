@@ -8,24 +8,19 @@ import {
 } from '@edusync/contracts';
 import type { DocumentProps } from '@react-pdf/renderer';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LayoutTemplate, RotateCcw } from 'lucide-react';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createElement, type ReactElement, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
-import { BackLink } from '@/components/back-link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { PageBody, PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TabPanel, Tabs } from '@/components/ui/tabs';
-import { MODULE_TONE } from '@/components/ui-kit';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { useUnsavedGuard } from '../../cards/editor/use-unsaved-guard';
@@ -33,10 +28,15 @@ import type { KopSource } from '../pdf/layout-pdf';
 import { kopFromIdentity } from '../pdf/print';
 import { useSignLabels } from '../pdf/use-sign-labels';
 import { reportSettingsKey } from '../report-data';
+import {
+  InterimTemplateCard,
+  type InterimTemplateForm,
+  interimFormOf,
+  interimTemplateBody,
+} from '../settings/interim-card';
 import { LayoutEditor, OrderList, Section } from './layout-editor';
 import { sampleInterim, sampleReportDoc } from './sample';
 
-type Doc = 'report' | 'interim';
 const WEIGHTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /** PDF contoh dirender ulang (ditunda sebentar) tiap tata letak berubah, lalu ditampilkan di iframe. */
@@ -98,19 +98,29 @@ function Preview({
   );
 }
 
-export function ReportDesignerView() {
+export type Doc = 'report' | 'interim';
+
+/**
+ * Isi dan desain satu dokumen rapor (tab di Pengaturan rapor): pengaturan isi, tata letak, dan pratinjau PDF, disimpan
+ * sekali lewat PUT pengaturan rapor. Rapor sementara: templat kolom/judul ikut disimpan bersama tata letaknya.
+ */
+export function ReportDesignerView({ doc }: { doc: Doc }) {
   const t = useTranslations('reportDesigner');
   const tr = useTranslations('reportCards');
   const te = useTranslations();
   const { school, can } = useSchool();
   const manage = can('report_card:manage');
   const queryClient = useQueryClient();
-  const params = useSearchParams();
   const header = { header: schoolHeader(school.schoolId) };
   const signLabels = useSignLabels();
-  const [doc, setDoc] = useState<Doc>(params.get('doc') === 'interim' ? 'interim' : 'report');
   const [report, setReport] = useState<ReportLayout>(DEFAULT_REPORT_LAYOUT);
   const [interim, setInterim] = useState<InterimLayout>(DEFAULT_INTERIM_LAYOUT);
+  const [tplForm, setTplForm] = useState<InterimTemplateForm>(interimFormOf(null));
+  const [content, setContent] = useState({
+    showCocurricular: false,
+    showGuardianResponse: false,
+    window: '',
+  });
   const [dirty, setDirty] = useState(false);
   const [kop, setKop] = useState<KopSource | null>(null);
   const guard = useUnsavedGuard(dirty);
@@ -127,9 +137,16 @@ export function ReportDesignerView() {
   });
 
   useEffect(() => {
-    if (!settings.data) return;
-    setReport(settings.data.reportLayout);
-    if (settings.data.interimTemplate?.layout) setInterim(settings.data.interimTemplate.layout);
+    const d = settings.data;
+    if (!d) return;
+    setReport(d.reportLayout);
+    setInterim(d.interimTemplate?.layout ?? DEFAULT_INTERIM_LAYOUT);
+    setTplForm(interimFormOf(d.interimTemplate));
+    setContent({
+      showCocurricular: d.showCocurricular,
+      showGuardianResponse: d.showGuardianResponse,
+      window: d.responseWindowDays === null ? '' : String(d.responseWindowDays),
+    });
     setDirty(false);
   }, [settings.data]);
 
@@ -142,23 +159,34 @@ export function ReportDesignerView() {
     };
   }, [identity.data, settings.data?.address, school.schoolId]);
 
+  const windowDays = content.window.trim() === '' ? null : Number(content.window);
+  const windowValid =
+    windowDays === null || (Number.isInteger(windowDays) && windowDays >= 1 && windowDays <= 365);
+
   const save = useMutation({
     mutationFn: async () => {
       if (!settings.data) throw new Error('settings');
-      const { signerPrincipal: _s, interimTemplate: tpl, reportLayout: _r, ...rest } = settings.data;
+      const { signerPrincipal: _s, interimTemplate: _t, reportLayout: _r, ...rest } = settings.data;
       return unwrap(
         await api.PUT('/v1/report-cards/settings', {
           params: header,
           body: {
             ...rest,
+            showCocurricular: content.showCocurricular,
+            showGuardianResponse: content.showGuardianResponse,
+            responseWindowDays: windowDays,
             reportLayout: report,
-            ...(tpl ? { interimTemplate: { ...tpl, layout: interim } } : {}),
+            // Templat tanpa kolom belum bisa dipakai: yang tersimpan dibiarkan.
+            ...(tplForm.columns.length
+              ? { interimTemplate: { ...interimTemplateBody(tplForm), layout: interim } }
+              : {}),
           },
         }),
       );
     },
     onSuccess: (data) => {
       queryClient.setQueryData(reportSettingsKey(school.schoolId), data);
+      queryClient.invalidateQueries({ queryKey: ['report-card', school.schoolId] });
       setDirty(false);
       toast.success(t('saved'));
     },
@@ -167,13 +195,19 @@ export function ReportDesignerView() {
 
   if (!manage) {
     return (
-      <PageBody>
-        <Alert>
-          <AlertDescription>{t('noAccess')}</AlertDescription>
-        </Alert>
-      </PageBody>
+      <Alert>
+        <AlertDescription>{t('noAccess')}</AlertDescription>
+      </Alert>
     );
   }
+  if (settings.isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{te(errorKey(settings.error))}</AlertDescription>
+      </Alert>
+    );
+  }
+  if (!settings.data) return <Skeleton className="h-96 w-full rounded-2xl" />;
 
   const changeReport = (l: ReportLayout) => {
     setReport(l);
@@ -183,24 +217,30 @@ export function ReportDesignerView() {
     setInterim(l);
     setDirty(true);
   };
-  const tpl = settings.data?.interimTemplate ?? null;
-  const city = settings.data?.city ?? null;
+  const changeContent = (p: Partial<typeof content>) => {
+    setContent((c) => ({ ...c, ...p }));
+    setDirty(true);
+  };
+  const city = settings.data.city ?? null;
   const flagHint = (key: string) =>
-    (key === 'cocurricular' && !settings.data?.showCocurricular) ||
-    (key === 'guardianResponse' && !settings.data?.showGuardianResponse)
+    (key === 'cocurricular' && !content.showCocurricular) ||
+    (key === 'guardianResponse' && !content.showGuardianResponse)
       ? t('blockFlagHint')
       : key === 'internship' || key === 'ukk'
         ? t('blockSmkHint')
         : undefined;
 
   const reportPreview = () =>
-    kop && settings.data
+    kop
       ? import('../pdf/report-card-pdf').then(
           ({ ReportCardDocument }) =>
             createElement(ReportCardDocument, {
               docs: [sampleReportDoc({ name: kop.name, city })],
               labels: signLabels,
-              display: { showCocurricular: true, showGuardianResponse: true },
+              display: {
+                showCocurricular: content.showCocurricular,
+                showGuardianResponse: content.showGuardianResponse,
+              },
               layout: report,
               kop,
             }) as unknown as ReactElement<DocumentProps>,
@@ -208,7 +248,7 @@ export function ReportDesignerView() {
       : null;
 
   const interimPreview = () =>
-    kop && tpl
+    kop
       ? import('../pdf/interim-pdf').then(
           ({ InterimDocument }) =>
             createElement(InterimDocument, {
@@ -216,15 +256,15 @@ export function ReportDesignerView() {
                 { name: kop.name, address: kop.address, city },
                 {
                   layout: interim,
-                  titles: tpl.titles.map((x) =>
+                  titles: tplForm.titles.map((x) =>
                     x.replaceAll('{tahun}', '2026/2027').replaceAll('{semester}', 'Ganjil'),
                   ),
-                  showGroupHeadings: tpl.showGroupHeadings,
-                  place: tpl.place || city,
-                  columns: tpl.columns.map((c, i) => ({
-                    componentId: c.componentId,
-                    heading: c.heading || `Nilai ${i + 1}`,
-                  })),
+                  showGroupHeadings: tplForm.showGroupHeadings,
+                  place: tplForm.place.trim() || city,
+                  columns: (tplForm.columns.length
+                    ? tplForm.columns
+                    : [{ componentId: 'contoh', heading: '' }]
+                  ).map((c, i) => ({ componentId: c.componentId, heading: c.heading || `Nilai ${i + 1}` })),
                 },
               ),
               date: new Date().toLocaleDateString('sv-SE'),
@@ -237,159 +277,123 @@ export function ReportDesignerView() {
   const colLabel = (k: string) => t(`col_${k}` as 'col_no');
 
   return (
-    <PageBody>
-      <PageHeader
-        icon={LayoutTemplate}
-        tone={MODULE_TONE.academic}
-        title={t('title')}
-        description={t('subtitle')}
-        actions={
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                if (doc === 'report') changeReport(DEFAULT_REPORT_LAYOUT);
-                else changeInterim(DEFAULT_INTERIM_LAYOUT);
-              }}
-            >
-              <RotateCcw className="size-4" /> {t('reset')}
-            </Button>
-            <Button
-              type="button"
-              disabled={!dirty || save.isPending || !settings.data}
-              onClick={() => save.mutate()}
-            >
-              {t('save')}
-            </Button>
-            <BackLink href="/report-cards/settings" />
-          </>
-        }
-      />
+    <div className="grid gap-4">
+      <div className="bg-background/95 sticky top-0 z-10 flex flex-wrap items-center gap-2 py-2 backdrop-blur">
+        <Button
+          type="button"
+          disabled={!dirty || save.isPending || !windowValid}
+          onClick={() => save.mutate()}
+        >
+          {tr('save')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() =>
+            doc === 'report' ? changeReport(DEFAULT_REPORT_LAYOUT) : changeInterim(DEFAULT_INTERIM_LAYOUT)
+          }
+        >
+          <RotateCcw className="size-4" /> {t('reset')}
+        </Button>
+        {doc === 'interim' && tplForm.columns.length === 0 && (
+          <span className="text-muted-foreground text-sm">{t('interimNeedsColumns')}</span>
+        )}
+      </div>
 
-      {settings.isError && (
-        <Alert variant="destructive">
-          <AlertDescription>{te(errorKey(settings.error))}</AlertDescription>
-        </Alert>
-      )}
-
-      <Tabs
-        idPrefix="designer"
-        label={t('title')}
-        value={doc}
-        onValueChange={(v) => setDoc(v as Doc)}
-        tabs={[
-          { id: 'report', label: t('docReport') },
-          { id: 'interim', label: t('docInterim') },
-        ]}
-      />
-
-      {!settings.data ? (
-        <Skeleton className="h-96 w-full rounded-2xl" />
-      ) : (
-        <>
-          <TabPanel
-            idPrefix="designer"
-            id="report"
-            value={doc}
-            className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
-          >
-            <LayoutEditor
-              idPrefix="lhb"
-              value={report}
-              onChange={changeReport}
-              hasLogo={hasLogo}
-              blockHint={flagHint}
-              extra={
-                <Section title={t('table')} hint={t('tableHint')}>
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="lhb-groups"
-                      checked={report.grades.showGroupHeadings}
-                      onCheckedChange={(v) =>
-                        changeReport({
-                          ...report,
-                          grades: { ...report.grades, showGroupHeadings: v === true },
-                        })
-                      }
-                    />
-                    <Label htmlFor="lhb-groups">{t('groupHeadings')}</Label>
-                  </div>
-                  <OrderList
-                    items={report.grades.columns}
-                    label={(c) => colLabel(c.key)}
-                    onChange={(columns) => changeReport({ ...report, grades: { ...report.grades, columns } })}
-                    render={(c, i) => {
-                      const patch = (p: Partial<typeof c>) =>
-                        changeReport({
-                          ...report,
-                          grades: {
-                            ...report.grades,
-                            columns: report.grades.columns.map((x, j) => (j === i ? { ...x, ...p } : x)),
-                          },
-                        });
-                      return (
-                        <div className="flex flex-wrap items-center gap-3">
-                          <div className="flex min-w-40 flex-1 items-center gap-2">
-                            <Checkbox
-                              id={`lhb-col-${c.key}`}
-                              checked={c.visible}
-                              disabled={c.key === 'subject'}
-                              onCheckedChange={(v) => patch({ visible: v === true })}
-                            />
-                            <Label htmlFor={`lhb-col-${c.key}`}>{colLabel(c.key)}</Label>
-                          </div>
-                          <SelectField
-                            aria-label={t('colWidth', { name: colLabel(c.key) })}
-                            className="w-28"
-                            value={String(c.weight)}
-                            onChange={(e) => patch({ weight: Number(e.target.value) })}
-                          >
-                            {WEIGHTS.map((w) => (
-                              <option key={w} value={w}>
-                                {t('widthOption', { n: w })}
-                              </option>
-                            ))}
-                          </SelectField>
-                        </div>
-                      );
-                    }}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        {doc === 'report' ? (
+          <LayoutEditor
+            idPrefix="lhb"
+            value={report}
+            onChange={changeReport}
+            hasLogo={hasLogo}
+            blockHint={flagHint}
+            before={
+              <Section title={tr('extraTitle')} hint={tr('extraHint')}>
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id="rc-showCocurricular"
+                    checked={content.showCocurricular}
+                    onCheckedChange={(v) => changeContent({ showCocurricular: v === true })}
                   />
-                </Section>
-              }
-            />
-            <Preview
-              active={doc === 'report'}
-              build={reportPreview}
-              layout={report}
-              kop={kop}
-              source={settings.data}
-            />
-          </TabPanel>
-
-          <TabPanel
-            idPrefix="designer"
-            id="interim"
-            value={doc}
-            className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
-          >
-            {tpl ? (
-              <>
-                <LayoutEditor
-                  idPrefix="interim"
-                  value={interim}
-                  onChange={changeInterim}
-                  hasLogo={hasLogo}
-                  extra={
-                    <Section title={t('table')} hint={t('interimTableHint')}>
-                      <div className="grid max-w-xs gap-1.5">
-                        <Label htmlFor="interim-subject-w">{t('subjectWidth')}</Label>
+                  <div className="grid gap-0.5">
+                    <Label htmlFor="rc-showCocurricular">{tr('showCocurricular')}</Label>
+                    <p className="text-muted-foreground text-sm">{tr('showCocurricularHint')}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id="rc-showGuardianResponse"
+                    checked={content.showGuardianResponse}
+                    onCheckedChange={(v) => changeContent({ showGuardianResponse: v === true })}
+                  />
+                  <div className="grid gap-0.5">
+                    <Label htmlFor="rc-showGuardianResponse">{tr('showGuardianResponse')}</Label>
+                    <p className="text-muted-foreground text-sm">{tr('showGuardianResponseHint')}</p>
+                  </div>
+                </div>
+                <div className="grid max-w-xs content-start gap-2">
+                  <Label htmlFor="rc-responseWindowDays">{tr('responseWindowDays')}</Label>
+                  <Input
+                    id="rc-responseWindowDays"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={3}
+                    aria-invalid={!windowValid}
+                    placeholder={tr('responseWindowPlaceholder')}
+                    value={content.window}
+                    onChange={(e) => changeContent({ window: e.target.value })}
+                  />
+                  <p className={windowValid ? 'text-muted-foreground text-sm' : 'text-destructive text-sm'}>
+                    {tr('responseWindowHint')}
+                  </p>
+                </div>
+              </Section>
+            }
+            extra={
+              <Section title={t('table')} hint={t('tableHint')}>
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="lhb-groups"
+                    checked={report.grades.showGroupHeadings}
+                    onCheckedChange={(v) =>
+                      changeReport({
+                        ...report,
+                        grades: { ...report.grades, showGroupHeadings: v === true },
+                      })
+                    }
+                  />
+                  <Label htmlFor="lhb-groups">{t('groupHeadings')}</Label>
+                </div>
+                <OrderList
+                  items={report.grades.columns}
+                  label={(c) => colLabel(c.key)}
+                  onChange={(columns) => changeReport({ ...report, grades: { ...report.grades, columns } })}
+                  render={(c, i) => {
+                    const patch = (p: Partial<typeof c>) =>
+                      changeReport({
+                        ...report,
+                        grades: {
+                          ...report.grades,
+                          columns: report.grades.columns.map((x, j) => (j === i ? { ...x, ...p } : x)),
+                        },
+                      });
+                    return (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex min-w-40 flex-1 items-center gap-2">
+                          <Checkbox
+                            id={`lhb-col-${c.key}`}
+                            checked={c.visible}
+                            disabled={c.key === 'subject'}
+                            onCheckedChange={(v) => patch({ visible: v === true })}
+                          />
+                          <Label htmlFor={`lhb-col-${c.key}`}>{colLabel(c.key)}</Label>
+                        </div>
                         <SelectField
-                          id="interim-subject-w"
-                          value={String(interim.subjectWeight)}
-                          onChange={(e) =>
-                            changeInterim({ ...interim, subjectWeight: Number(e.target.value) })
-                          }
+                          aria-label={t('colWidth', { name: colLabel(c.key) })}
+                          className="w-28"
+                          value={String(c.weight)}
+                          onChange={(e) => patch({ weight: Number(e.target.value) })}
                         >
                           {WEIGHTS.map((w) => (
                             <option key={w} value={w}>
@@ -397,35 +401,57 @@ export function ReportDesignerView() {
                             </option>
                           ))}
                         </SelectField>
-                        <p className="text-muted-foreground text-xs">{t('subjectWidthHint')}</p>
                       </div>
-                    </Section>
-                  }
+                    );
+                  }}
                 />
-                <Preview
-                  active={doc === 'interim'}
-                  build={interimPreview}
-                  layout={interim}
-                  kop={kop}
-                  source={tpl}
-                />
-              </>
-            ) : (
-              <Alert className="lg:col-span-2">
-                <AlertDescription>
-                  {tr('interimMissing')}{' '}
-                  <Link
-                    href="/report-cards/settings"
-                    className="text-primary font-medium underline underline-offset-2"
+              </Section>
+            }
+          />
+        ) : (
+          <LayoutEditor
+            idPrefix="interim"
+            value={interim}
+            onChange={changeInterim}
+            hasLogo={hasLogo}
+            before={
+              <InterimTemplateCard
+                form={tplForm}
+                onChange={(f) => {
+                  setTplForm(f);
+                  setDirty(true);
+                }}
+              />
+            }
+            extra={
+              <Section title={t('table')} hint={t('interimTableHint')}>
+                <div className="grid max-w-xs gap-1.5">
+                  <Label htmlFor="interim-subject-w">{t('subjectWidth')}</Label>
+                  <SelectField
+                    id="interim-subject-w"
+                    value={String(interim.subjectWeight)}
+                    onChange={(e) => changeInterim({ ...interim, subjectWeight: Number(e.target.value) })}
                   >
-                    {tr('interimMissingLink')}
-                  </Link>
-                </AlertDescription>
-              </Alert>
-            )}
-          </TabPanel>
-        </>
-      )}
+                    {WEIGHTS.map((w) => (
+                      <option key={w} value={w}>
+                        {t('widthOption', { n: w })}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <p className="text-muted-foreground text-xs">{t('subjectWidthHint')}</p>
+                </div>
+              </Section>
+            }
+          />
+        )}
+        <Preview
+          active
+          build={doc === 'report' ? reportPreview : interimPreview}
+          layout={doc === 'report' ? [report, content] : [interim, tplForm]}
+          kop={kop}
+          source={doc}
+        />
+      </div>
 
       <ConfirmDialog
         open={!!guard.pending}
@@ -436,6 +462,6 @@ export function ReportDesignerView() {
         destructive
         onConfirm={async () => guard.leave()}
       />
-    </PageBody>
+    </div>
   );
 }

@@ -1,28 +1,21 @@
 import {
+  type DocumentKop,
   type IdentityField,
   PAPER_PT,
-  type ReportKop,
   type ReportLayout,
   type ReportSigner,
+  type SchoolKop,
 } from '@edusync/contracts';
 import { Image, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { type KopSource, kopContent } from '../../../../lib/kop';
+
+export type { KopSource } from '../../../../lib/kop';
 
 /** Bagian PDF rapor yang diatur designer dan dipakai bersama rapor hasil belajar serta rapor sementara. */
 
 const INK = '#111111';
 const MUTED = '#555555';
 const MM = 72 / 25.4;
-
-/** Data kop: identitas sekolah (bila ada) dengan cadangan nama/alamat dokumen. `logo` = data URL. */
-export interface KopSource {
-  name: string;
-  address: string | null;
-  phone: string | null;
-  fax: string | null;
-  email: string | null;
-  website: string | null;
-  logo: string | null;
-}
 
 type Page = Pick<ReportLayout, 'paperSize' | 'marginMm' | 'fontSizePt' | 'fontFamily'>;
 type Style = Pick<ReportLayout, 'uppercaseTitles' | 'tableHeaderBg' | 'tableHeaderText'>;
@@ -62,7 +55,7 @@ const styles = StyleSheet.create({
   nip: { fontSize: 7.5, color: MUTED, marginTop: 2 },
 });
 
-const KOP_BORDER: Record<ReportKop['line'], { borderBottomWidth?: number; borderBottomColor?: string }> = {
+const KOP_BORDER: Record<SchoolKop['line'], { borderBottomWidth?: number; borderBottomColor?: string }> = {
   single: { borderBottomWidth: 1.5, borderBottomColor: INK },
   // react-pdf tidak punya border ganda; dua garis dibuat dari border bawah + garis tipis tambahan.
   double: { borderBottomWidth: 2.5, borderBottomColor: INK },
@@ -70,63 +63,56 @@ const KOP_BORDER: Record<ReportKop['line'], { borderBottomWidth?: number; border
 };
 
 /** Kop sekolah. `extra` = baris tambahan khas dokumen (mis. NSM, bidang keahlian) di bawah alamat. */
-export function PdfKop({ kop, src, extra = [] }: { kop: ReportKop; src: KopSource; extra?: string[] }) {
-  if (!kop.enabled) return null;
-  const logo = kop.showLogo && src.logo ? src.logo : null;
-  const second = kop.secondLogo;
-  const caps = kop.uppercase ? { textTransform: 'uppercase' as const } : {};
+export function PdfKop({
+  kop,
+  src,
+  extra = [],
+}: {
+  kop: DocumentKop | SchoolKop;
+  src: KopSource;
+  extra?: string[];
+}) {
+  const c = kopContent(kop, src);
+  if (!c) return null;
+  const caps = c.kop.uppercase ? { textTransform: 'uppercase' as const } : {};
   const img = (s: string | null) => (s ? <Image src={s} style={styles.logo} /> : null);
-  // Logo sekolah di sisi pilihan, logo kedua di seberangnya; sisi kosong diberi penyeimbang agar teks tetap di tengah.
-  const sides = kop.logoPosition === 'right' ? [second, logo] : [logo, second];
-  const side = (s: string | null) => img(s) ?? (logo || second ? <View style={{ width: 56 }} /> : null);
-  const top = kop.logoPosition === 'top';
-  const contact = [
-    kop.show.phone && src.phone ? `Telp. ${src.phone}` : '',
-    kop.show.fax && src.fax ? `Fax ${src.fax}` : '',
-    kop.show.email && src.email ? `Email: ${src.email}` : '',
-    kop.show.website && src.website ? `Web: ${src.website}` : '',
-  ].filter(Boolean);
+  // Sisi tanpa logo diberi penyeimbang agar teks tetap di tengah.
+  const side = (s: string | null) => img(s) ?? (c.logo || c.second ? <View style={{ width: 56 }} /> : null);
   return (
     <View>
-      <View style={[styles.kop, KOP_BORDER[kop.line], top ? { flexDirection: 'column' } : {}]}>
-        {top ? (
-          logo || second ? (
+      <View style={[styles.kop, KOP_BORDER[c.kop.line], c.top ? { flexDirection: 'column' } : {}]}>
+        {c.top ? (
+          c.logo || c.second ? (
             <View style={{ flexDirection: 'row', gap: 12, marginBottom: 4 }}>
-              {img(logo)}
-              {img(second)}
+              {img(c.logo)}
+              {img(c.second)}
             </View>
           ) : null
         ) : (
-          side(sides[0] ?? null)
+          side(c.left)
         )}
-        <View style={[top ? { alignItems: 'center', alignSelf: 'stretch' } : styles.kopText, caps]}>
-          {kop.preLines.filter(Boolean).map((l) => (
+        <View style={[c.top ? { alignItems: 'center', alignSelf: 'stretch' } : styles.kopText, caps]}>
+          {c.preLines.map((l) => (
             <Text key={l} style={styles.pre}>
               {l.toUpperCase()}
             </Text>
           ))}
-          {kop.source === 'identity' ? (
+          {c.kop.source === 'identity' ? (
             <>
               <Text style={styles.school}>{src.name}</Text>
-              {kop.show.address && src.address ? <Text style={styles.line}>{src.address}</Text> : null}
-              {contact.length ? <Text style={styles.line}>{contact.join(' · ')}</Text> : null}
+              {c.address ? <Text style={styles.line}>{c.address}</Text> : null}
+              {c.contact.length ? <Text style={styles.line}>{c.contact.join(' · ')}</Text> : null}
             </>
           ) : (
-            kop.customLines
-              .filter((l) => l.text.trim())
-              .map((l, i) => (
-                <Text
-                  // biome-ignore lint/suspicious/noArrayIndexKey: baris kop boleh kembar, urutan adalah identitasnya.
-                  key={i}
-                  style={{
-                    fontSize: l.sizePt,
-                    textAlign: 'center',
-                    fontWeight: l.bold ? 'bold' : 'normal',
-                  }}
-                >
-                  {l.text}
-                </Text>
-              ))
+            c.customLines.map((l, i) => (
+              <Text
+                // biome-ignore lint/suspicious/noArrayIndexKey: baris kop boleh kembar, urutan adalah identitasnya.
+                key={i}
+                style={{ fontSize: l.sizePt, textAlign: 'center', fontWeight: l.bold ? 'bold' : 'normal' }}
+              >
+                {l.text}
+              </Text>
+            ))
           )}
           {extra.map((l) => (
             <Text key={l} style={styles.line}>
@@ -134,9 +120,9 @@ export function PdfKop({ kop, src, extra = [] }: { kop: ReportKop; src: KopSourc
             </Text>
           ))}
         </View>
-        {top ? null : side(sides[1] ?? null)}
+        {c.top ? null : side(c.right)}
       </View>
-      {kop.line === 'double' ? (
+      {c.kop.line === 'double' ? (
         <View style={{ borderBottomWidth: 0.75, borderBottomColor: INK, marginTop: -8, marginBottom: 10 }} />
       ) : null}
     </View>

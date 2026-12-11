@@ -1,11 +1,8 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, FileText, Plus, X } from 'lucide-react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -17,7 +14,6 @@ import { SelectField } from '@/components/ui/select-field';
 import { IconTile } from '@/components/ui-kit';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
-import { reportSettingsKey } from '../report-data';
 
 const MAX_COLUMNS = 6;
 const DEFAULT_TITLES = ['RAPOR SEMENTARA', 'ASESMEN SUMATIF TENGAH SEMESTER', 'TAHUN AJARAN {tahun}'];
@@ -26,67 +22,63 @@ interface Column {
   componentId: string;
   heading: string;
 }
-interface TemplateForm {
+export interface InterimTemplateForm {
   columns: Column[];
   titles: string[];
   showGroupHeadings: boolean;
   place: string;
 }
 
-const EMPTY: TemplateForm = {
-  columns: [],
-  titles: DEFAULT_TITLES,
-  showGroupHeadings: true,
-  place: '',
-};
+type Stored = {
+  columns: { componentId: string; heading: string | null }[];
+  titles: string[];
+  showGroupHeadings: boolean;
+  place: string | null;
+} | null;
+
+/** Isian dari templat tersimpan (null = belum diatur). */
+export function interimFormOf(d: Stored | undefined): InterimTemplateForm {
+  return d
+    ? {
+        columns: d.columns.map((c) => ({ componentId: c.componentId, heading: c.heading ?? '' })),
+        titles: [...d.titles],
+        showGroupHeadings: d.showGroupHeadings,
+        place: d.place ?? '',
+      }
+    : { columns: [], titles: DEFAULT_TITLES, showGroupHeadings: true, place: '' };
+}
+
+/** Bentuk simpan templat (tanpa tata letak). */
+export function interimTemplateBody(form: InterimTemplateForm) {
+  return {
+    columns: form.columns.map((c) => ({ componentId: c.componentId, heading: c.heading.trim() || null })),
+    titles: [form.titles[0] ?? '', form.titles[1] ?? '', form.titles[2] ?? ''] as [string, string, string],
+    showGroupHeadings: form.showGroupHeadings,
+    place: form.place.trim() || null,
+  };
+}
 
 /**
- * Templat rapor sementara: kolom nilai (komponen + judul), tiga baris judul, judul kelompok, penanda tangan, dan tempat.
- * Disimpan lewat PUT pengaturan rapor (isi pengaturan lain dikirim ulang apa adanya; `interimTemplate` saja yang berubah).
+ * Isi templat rapor sementara: kolom nilai (komponen + judul), tiga baris judul, judul kelompok, dan tempat. Dikendalikan
+ * designer (disimpan bersama tata letaknya).
  */
-export function InterimTemplateCard() {
+export function InterimTemplateCard({
+  form,
+  onChange,
+}: {
+  form: InterimTemplateForm;
+  onChange: (next: InterimTemplateForm) => void;
+}) {
   const t = useTranslations('reportCards');
   const te = useTranslations();
-  const { school, can } = useSchool();
-  const queryClient = useQueryClient();
+  const { school } = useSchool();
   const header = { header: schoolHeader(school.schoolId) };
-  const manage = can('report_card:manage');
-  const [form, setForm] = useState<TemplateForm>(EMPTY);
-  const [dirty, setDirty] = useState(false);
-
-  const key = reportSettingsKey(school.schoolId);
-  const settings = useQuery({
-    queryKey: key,
-    enabled: manage,
-    queryFn: async () => unwrap(await api.GET('/v1/report-cards/settings', { params: header })),
-  });
   const components = useQuery({
     queryKey: ['grading-components', school.schoolId],
-    enabled: manage,
     queryFn: async () => unwrap(await api.GET('/v1/grading/components', { params: header })),
   });
   const nameOf = (id: string) => components.data?.find((c) => c.id === id)?.name ?? '';
-
-  useEffect(() => {
-    const d = settings.data?.interimTemplate;
-    if (!settings.data) return;
-    setForm(
-      d
-        ? {
-            columns: d.columns.map((c) => ({ componentId: c.componentId, heading: c.heading ?? '' })),
-            titles: [...d.titles],
-            showGroupHeadings: d.showGroupHeadings,
-            place: d.place ?? '',
-          }
-        : EMPTY,
-    );
-    setDirty(false);
-  }, [settings.data]);
-
-  function patch(next: Partial<TemplateForm>) {
-    setForm((f) => ({ ...f, ...next }));
-    setDirty(true);
-  }
+  const patch = (next: Partial<InterimTemplateForm>) => onChange({ ...form, ...next });
   function move(i: number, by: -1 | 1) {
     const cols = [...form.columns];
     const [col] = cols.splice(i, 1);
@@ -94,40 +86,6 @@ export function InterimTemplateCard() {
     cols.splice(i + by, 0, col);
     patch({ columns: cols });
   }
-
-  const save = useMutation({
-    mutationFn: async () => {
-      if (!settings.data) throw new Error('settings');
-      const { signerPrincipal: _signer, interimTemplate: _old, ...rest } = settings.data;
-      return unwrap(
-        await api.PUT('/v1/report-cards/settings', {
-          params: header,
-          body: {
-            ...rest,
-            interimTemplate: {
-              columns: form.columns.map((c) => ({
-                componentId: c.componentId,
-                heading: c.heading.trim() || null,
-              })),
-              titles: [form.titles[0] ?? '', form.titles[1] ?? '', form.titles[2] ?? ''],
-              showGroupHeadings: form.showGroupHeadings,
-              place: form.place.trim() || null,
-              // Tata letak (kertas, kop, blok, penanda tangan) diatur di designer; dibawa apa adanya.
-              layout: settings.data.interimTemplate?.layout,
-            },
-          },
-        }),
-      );
-    },
-    onSuccess: () => {
-      toast.success(t('interimSaved'));
-      setDirty(false);
-      queryClient.invalidateQueries({ queryKey: key });
-    },
-    onError: (e) => toast.error(te(errorKey(e))),
-  });
-
-  if (!manage || !settings.data) return null;
   const unused = (components.data ?? []).filter((c) => !form.columns.some((x) => x.componentId === c.id));
 
   return (
@@ -248,16 +206,6 @@ export function InterimTemplateCard() {
         <Label htmlFor="interim-groups">{t('interimShowGroups')}</Label>
       </div>
 
-      <p className="text-muted-foreground text-sm">
-        {t('interimLayoutHint')}{' '}
-        <Link
-          href="/report-cards/designer?doc=interim"
-          className="text-primary font-medium underline underline-offset-2"
-        >
-          {t('designerOpen')}
-        </Link>
-      </p>
-
       <div className="grid max-w-sm gap-2">
         <Label htmlFor="interim-place">{t('interimPlace')}</Label>
         <Input
@@ -267,32 +215,6 @@ export function InterimTemplateCard() {
           onChange={(e) => patch({ place: e.target.value })}
         />
         <p className="text-muted-foreground text-sm">{t('interimPlaceHint')}</p>
-      </div>
-
-      {form.columns.length > 0 && (
-        <div className="grid gap-1">
-          <span className="text-muted-foreground text-xs">{t('interimPreview')}</span>
-          <div className="flex overflow-x-auto rounded-lg border bg-muted/50 text-xs font-semibold">
-            <span className="w-10 border-r p-2 text-center">{t('interimPreviewNo')}</span>
-            <span className="min-w-40 flex-1 border-r p-2">{t('interimPreviewSubject')}</span>
-            {form.columns.map((c) => (
-              <span key={c.componentId} className="min-w-24 border-r p-2 text-center last:border-r-0">
-                {c.heading.trim() || nameOf(c.componentId)}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div>
-        <Button
-          type="button"
-          className="h-10 md:h-8"
-          disabled={!dirty || form.columns.length === 0 || save.isPending}
-          onClick={() => save.mutate()}
-        >
-          {t('save')}
-        </Button>
       </div>
     </Card>
   );

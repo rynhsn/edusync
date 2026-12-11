@@ -1689,7 +1689,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
         tags: tag,
         summary: 'Buka kunci nilai penilaian',
         description:
-          'Izin dan pengampu sama dengan mengunci. Wajib `password` akun pengguna yang sedang masuk; salah atau akun tanpa ' +
+          'Izin: `grade:input` dan pengampu, sama dengan mengunci. Wajib `password` akun pengguna yang sedang masuk; salah atau akun tanpa ' +
           'password: 400 `invalid_password` (kunci tetap). Membuka penilaian yang tidak terkunci tidak mengubah apa pun.',
         headers: schoolHeader,
         params: idParams,

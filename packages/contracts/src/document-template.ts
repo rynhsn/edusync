@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { documentKopSchema } from './school-kop';
 import { placeholdersIn, renderTemplate } from './messaging';
 
 /**
@@ -77,6 +78,8 @@ export const documentTemplateConfigSchema = z.object({
   body: text(2000),
   sections: z.record(z.string(), z.boolean()),
   signatures: z.array(signatureSlotSchema).max(MAX_SIGNATURE_SLOTS).nullable(),
+  /** Kop sendiri (SKL); null atau tidak ada = kop sekolah. */
+  kop: documentKopSchema.nullable().optional(),
 });
 export type DocumentTemplateConfig = z.infer<typeof documentTemplateConfigSchema>;
 

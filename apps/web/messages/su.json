@@ -259,6 +259,7 @@
     }
   },
   "documentTemplate": {
+    "kopTitle": "Kop",
     "title": "Citakan dokumén: {kind}",
     "kind": {
       "skl": "SKL",
@@ -4864,6 +4865,11 @@
     "noSubjects": "Kelas ieu can boga penilaian dina semester ieu, jadi can aya kolom mata pelajaran."
   },
   "reportCards": {
+    "tabGeneral": "Umum",
+    "tabDescriptions": "Déskripsi",
+    "tabReport": "Rapor",
+    "tabInterim": "Rapor samentawis",
+    "tabSmk": "SMK",
     "readiness": {
       "title": "Daptar cék kasiapan rapor",
       "hint": "Hal nu ngajadikeun mapel leungit tina rapor atawa peunteunna can asup.",
@@ -8795,9 +8801,19 @@
     "subtitle": "Zona waktu, poé éféktif, semester, jam pelajaran, jeung daptar tingkat kelas pikeun unit ieu.",
     "tabsLabel": "Bagian setélan sakola",
     "tabIdentity": "Identitas",
+    "tabKop": "Kop",
     "tabGeneral": "Umum",
     "tabLevels": "Jenjang",
     "tabModules": "Modul",
+    "kop": {
+      "title": "Kop sakola",
+      "subtitle": "Diatur sakali sarta dipaké ku rapor, rapor samentara, lambaran ujian, surat, kuitansi, jeung SKL. Ngaran, alamat, kontak, jeung logo dicandak tina tab Idéntitas.",
+      "save": "Simpen kop",
+      "saved": "Kop sakola disimpen.",
+      "preview": "Pratinjau",
+      "off": "Kop teu ditémbongkeun.",
+      "usedBy": "Rapor, lambaran ujian, jeung SKL tiasa milih kop sorangan dina setélanana; surat jeung kuitansi salawasna maké kop sakola."
+    },
     "identity": {
       "title": "Idéntitas sakola",
       "body": "Logo, alamat lengkep, jeung kontak resmi unit ieu. Dipaké dina kop lambaran ujian jeung surat, sarta bisa dipaké dina situs sakola.",
@@ -9913,6 +9929,7 @@
     "reportSaved": "Setélan rapor kejuruan disimpen."
   },
   "reportDesigner": {
+    "interimNeedsColumns": "Tambihan sahenteuna hiji kolom peunteun supados citakan rapor samentawis kasimpen.",
     "title": "Designer rapor",
     "subtitle": "Atur tata perenah PDF rapor: kertas, kop, runtuyan bagian, kolom tabel, jeung tanda tangan. Pratinjau make conto murid.",
     "docReport": "Rapor hasil diajar",
@@ -9927,6 +9944,11 @@
     "paperSize": "Ukuran kertas",
     "margin": "Margin",
     "fontSize": "Ukuran hurup",
+    "kopMode": "Kop nu dipaké",
+    "kopMode_school": "Kop sakola",
+    "kopMode_custom": "Jieun kop sorangan pikeun dokumén ieu",
+    "kopSchoolHint": "Eusi kop nuturkeun kop sakola.",
+    "kopSchoolLink": "Atur kop sakola",
     "fontFamily": "Jinis hurup",
     "fontHelvetica": "Sans (Helvetica)",
     "fontTimes": "Serif (Times New Roman)",

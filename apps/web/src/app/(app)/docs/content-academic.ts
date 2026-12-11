@@ -568,22 +568,35 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             href: '/report-cards',
           },
           {
+            heading: 'Kop sekolah',
+            body: 'Kop sekolah diatur sekali di Pengaturan sekolah, tab Kop, lalu dipakai rapor, rapor sementara, lembar ujian, surat, kwitansi, dan SKL. Nama, alamat, kontak, dan logo diambil dari tab Identitas; di tab Kop Anda mengatur baris di atas nama sekolah (mis. nama yayasan), isi kop dari identitas atau baris sendiri, posisi logo, logo kedua, huruf kapital, dan garis bawah. Rapor, rapor sementara, lembar ujian, dan SKL bisa memilih Kop sekolah atau Kop sendiri di pengaturannya masing-masing; surat dan kwitansi selalu memakai kop sekolah.',
+            steps: [
+              'Buka Pengaturan sekolah, lalu tab Kop.',
+              'Atur isi kop sambil melihat pratinjau, lalu klik Simpan kop.',
+              'Di pengaturan dokumen (rapor, lembar ujian, atau templat SKL), pilih Kop sekolah atau Kop sendiri.',
+            ],
+            href: '/school-settings?tab=kop',
+            warning:
+              'Surat yang sudah ditandatangani lalu dicetak ulang setelah kop diubah akan berbeda dari salinan yang terdaftar.',
+          },
+          {
             heading: 'Designer rapor',
             body: 'Designer rapor mengatur tampilan PDF rapor hasil belajar dan rapor sementara tanpa mengubah isinya. Yang bisa diatur: ukuran kertas (A4, F4, Letter), margin, ukuran huruf, kop sekolah (logo, baris di atas nama sekolah seperti nama yayasan, isi dari identitas sekolah atau baris buatan sendiri, dan garis bawah tunggal, ganda, atau tanpa garis), urutan dan judul setiap bagian (bagian bisa disembunyikan), kolom tabel nilai beserta lebarnya, urutan dan judul penanda tangan, jenis huruf, warna judul tabel, judul kapital, posisi logo dan logo kedua (mis. logo yayasan), baris identitas murid (urutan, sembunyikan, judul, satu atau dua kolom), serta tabel buatan sendiri berisi teks tetap seperti keterangan predikat. Pratinjau PDF di sebelah kanan memakai contoh murid dan langsung berubah mengikuti pengaturan. Tata letak yang sama dipakai saat staf mengunduh rapor dan saat orang tua mengunduh rapor dari portal.',
             steps: [
-              'Buka Pengaturan rapor, lalu klik Designer rapor.',
-              'Pilih tab Rapor hasil belajar atau Rapor sementara.',
-              'Ubah pengaturan sambil melihat pratinjau, lalu klik Simpan tata letak.',
+              'Buka Pengaturan rapor, lalu pilih tab Rapor atau Rapor sementara.',
+              'Di tab Rapor sementara, atur juga kolom nilai, tiga baris judul, dan tempat; di tab Rapor, atur kokurikuler dan tanggapan orang tua.',
+              'Pilih kop: kop sekolah (diatur di tab Kop pada Pengaturan sekolah, dipakai juga oleh lembar ujian, surat, kwitansi, dan SKL) atau kop sendiri.',
+              'Ubah pengaturan sambil melihat pratinjau, lalu klik Simpan.',
             ],
-            href: '/report-cards/designer',
+            href: '/report-cards/settings?tab=report',
             warning:
               'Bagian Kokurikuler dan Tanggapan orang tua/wali juga harus dinyalakan di Pengaturan rapor agar tercetak. Logo diunggah di Identitas sekolah.',
           },
           {
             heading: 'Rapor sementara',
-            body: 'Rapor sementara adalah cetakan nilai tengah semester per murid, satu halaman per murid, dengan kop sekolah, identitas murid, dan tabel mata pelajaran yang dikelompokkan menurut kelompok mapel. Kolom nilainya diatur sekolah di Pengaturan rapor, kartu Templat rapor sementara: pilih 1 sampai 6 komponen penilaian, urutkan, dan beri judul kolom bila perlu (kosong memakai nama komponen, misalnya Penilaian Harian atau ATS). Anda juga mengatur tiga baris judul (boleh memakai {tahun} dan {semester}), tampil tidaknya judul kelompok mapel, dan tempat pada baris tanda tangan; kertas, kop, urutan bagian, dan penanda tangan diatur di Designer rapor. Rapor sementara bisa dicetak sekelas atau per murid lewat menu baris murid. Setiap sel berisi rata-rata persen skor murid pada komponen itu, dibulatkan, dan tanda - bila belum ada skor. Asesmen awal tidak dihitung. Nilainya dihitung dari data terkini, bukan dari rapor final.',
+            body: 'Rapor sementara adalah cetakan nilai tengah semester per murid, satu halaman per murid, dengan kop sekolah, identitas murid, dan tabel mata pelajaran yang dikelompokkan menurut kelompok mapel. Kolom nilainya diatur sekolah di Pengaturan rapor, tab Rapor sementara: pilih 1 sampai 6 komponen penilaian, urutkan, dan beri judul kolom bila perlu (kosong memakai nama komponen, misalnya Penilaian Harian atau ATS). Anda juga mengatur tiga baris judul (boleh memakai {tahun} dan {semester}), tampil tidaknya judul kelompok mapel, dan tempat pada baris tanda tangan; kertas, kop, urutan bagian, dan penanda tangan diatur di tab yang sama sambil melihat pratinjau. Rapor sementara bisa dicetak sekelas atau per murid lewat menu baris murid. Setiap sel berisi rata-rata persen skor murid pada komponen itu, dibulatkan, dan tanda - bila belum ada skor. Asesmen awal tidak dihitung. Nilainya dihitung dari data terkini, bukan dari rapor final.',
             steps: [
-              'Buka Pengaturan rapor, isi kartu Templat rapor sementara, lalu klik Simpan.',
+              'Buka Pengaturan rapor, buka tab Rapor sementara, isi kolom nilai dan judul, lalu klik Simpan.',
               'Buka menu Rapor, pilih semester dan kelas, lalu klik Rapor sementara.',
               'Pilih tanggal rapor, lalu klik Unduh PDF.',
             ],
@@ -741,22 +754,35 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             href: '/report-cards',
           },
           {
+            heading: 'School letterhead',
+            body: 'The school letterhead is set once on the Letterhead tab of School settings and used by report cards, interim reports, exam papers, letters, receipts, and graduation letters. The name, address, contacts, and logo come from the Identity tab; on the Letterhead tab you set the lines above the school name (such as the foundation name), whether the content comes from the identity or your own lines, the logo position, a second logo, capitals, and the rule below. Report cards, interim reports, exam papers, and graduation letters can choose the school letterhead or their own letterhead in their own settings; letters and receipts always use the school letterhead.',
+            steps: [
+              'Open School settings, then the Letterhead tab.',
+              'Set the letterhead while watching the preview, then click Save letterhead.',
+              'In the document settings (report card, exam paper, or graduation letter template), choose the school letterhead or a custom one.',
+            ],
+            href: '/school-settings?tab=kop',
+            warning:
+              'A signed letter reprinted after the letterhead changes will differ from the registered copy.',
+          },
+          {
             heading: 'Report card designer',
             body: 'The report card designer sets how the report card and interim report PDFs look, without changing their content. You can set the paper size (A4, F4, Letter), margin, font size, the letterhead (logo, lines above the school name such as the foundation name, content from the school identity or your own lines, and a single, double, or no rule below it), the order and title of every section (sections can be hidden), the grades table columns and their widths, the order and titles of the signers, the font, the table heading color, capital titles, the logo position and a second logo (for example the foundation logo), the student identity rows (order, hide, rename, one or two columns), and custom tables with fixed text such as a grade legend. The PDF preview on the right uses a sample student and updates as you change settings. The same layout is used when staff download report cards and when parents download them from the portal.',
             steps: [
-              'Open Report card settings, then click Report card designer.',
-              'Pick the Report card or Interim report tab.',
-              'Change the settings while watching the preview, then click Save layout.',
+              'Open Report card settings, then pick the Report card or Interim report tab.',
+              'On the Interim report tab also set the grade columns, the three title lines, and the place; on the Report card tab set co-curricular and the guardian response.',
+              'Pick the letterhead: the school letterhead (set on the Letterhead tab of School settings, also used by exam papers, letters, receipts, and graduation letters) or a custom one.',
+              'Change the settings while watching the preview, then click Save.',
             ],
-            href: '/report-cards/designer',
+            href: '/report-cards/settings?tab=report',
             warning:
               'The Co-curricular and Parent/guardian response sections must also be turned on in Report card settings to print. Upload the logo in School identity.',
           },
           {
             heading: 'Interim report',
-            body: 'The interim report is a printout of mid-semester scores per student, one page per student, with the school letterhead, the student identity, and a subject table grouped by subject group. The school sets the score columns in Report card settings, in the Interim report template card: pick 1 to 6 grade components, put them in order, and give each column a heading if needed (empty uses the component name, for example Daily assessment or ATS). You also set the three title lines (you may use {tahun} and {semester}), whether subject group headings show, and the place on the signature line; paper, letterhead, section order, and signers are set in the Report card designer. Print it for a whole class or for one student from the student row menu. Each cell holds the rounded mean percent of the student scores in that component, and - when there are none. Initial assessments are not counted. Scores are calculated from current data, not from the final report card.',
+            body: 'The interim report is a printout of mid-semester scores per student, one page per student, with the school letterhead, the student identity, and a subject table grouped by subject group. The school sets the score columns in Report card settings, on the Interim report tab: pick 1 to 6 grade components, put them in order, and give each column a heading if needed (empty uses the component name, for example Daily assessment or ATS). You also set the three title lines (you may use {tahun} and {semester}), whether subject group headings show, and the place on the signature line; paper, letterhead, section order, and signers are set on the same tab with a live preview. Print it for a whole class or for one student from the student row menu. Each cell holds the rounded mean percent of the student scores in that component, and - when there are none. Initial assessments are not counted. Scores are calculated from current data, not from the final report card.',
             steps: [
-              'Open Report card settings, fill in the Interim report template card, and click Save.',
+              'Open Report card settings, open the Interim report tab, fill in the columns and titles, and click Save.',
               'Open the Report cards menu, pick the semester and class, and click Interim report.',
               'Choose the report date and click Download PDF.',
             ],
@@ -914,22 +940,35 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             href: '/report-cards',
           },
           {
+            heading: 'Kop sakola',
+            body: 'Kop sakola diatur sakali dina Setélan sakola, tab Kop, tuluy dipaké ku rapor, rapor samentara, lambaran ujian, surat, kuitansi, jeung SKL. Ngaran, alamat, kontak, jeung logo dicokot tina tab Idéntitas; dina tab Kop anjeun ngatur baris di luhur ngaran sakola (upamana ngaran yayasan), eusi kop tina idéntitas atawa baris sorangan, posisi logo, logo kadua, hurup kapital, jeung garis handap. Rapor, rapor samentara, lambaran ujian, jeung SKL tiasa milih Kop sakola atawa Kop sorangan dina setélanana; surat jeung kuitansi salawasna maké kop sakola.',
+            steps: [
+              'Buka Setélan sakola, tuluy tab Kop.',
+              'Atur eusi kop bari ningali pratinjau, tuluy klik Simpen kop.',
+              'Dina setélan dokumén (rapor, lambaran ujian, atawa citakan SKL), pilih Kop sakola atawa Kop sorangan.',
+            ],
+            href: '/school-settings?tab=kop',
+            warning:
+              'Surat nu geus ditandatanganan tuluy dicitak deui sanggeus kop dirobah bakal béda ti salinan nu kadaptar.',
+          },
+          {
             heading: 'Designer rapor',
             body: 'Designer rapor ngatur tampilan PDF rapor hasil diajar jeung rapor samentara tanpa ngarobah eusina. Nu tiasa diatur: ukuran kertas (A4, F4, Letter), margin, ukuran hurup, kop sakola (logo, baris di luhur ngaran sakola saperti ngaran yayasan, eusi tina idéntitas sakola atawa baris jieunan sorangan, jeung garis handap tunggal, ganda, atawa tanpa garis), runtuyan jeung judul unggal bagian (bagian tiasa disumputkeun), kolom tabel peunteun katut lébarna, runtuyan jeung judul panandatangan, jinis hurup, warna judul tabel, judul kapital, posisi logo jeung logo kadua (upamana logo yayasan), baris idéntitas murid (runtuyan, sumputkeun, judul, hiji atawa dua kolom), sarta tabel jieunan eusina téks tetep saperti katerangan predikat. Pratinjau PDF di beulah katuhu maké conto murid sarta langsung robah nuturkeun setélan. Tata perenah nu sarua dipaké waktu staf ngundeur rapor jeung waktu kolot ngundeur rapor tina portal.',
             steps: [
-              'Buka Setélan rapor, tuluy klik Designer rapor.',
-              'Pilih tab Rapor hasil diajar atawa Rapor samentara.',
-              'Robah setélan bari ningali pratinjau, tuluy klik Simpen tata perenah.',
+              'Buka Setélan rapor, tuluy pilih tab Rapor atawa Rapor samentara.',
+              'Dina tab Rapor samentara, atur ogé kolom peunteun, tilu baris judul, jeung tempat; dina tab Rapor, atur kokurikuler jeung tanggapan kolot.',
+              'Pilih kop: kop sakola (diatur dina tab Kop di Setélan sakola, dipaké ogé ku lembar ujian, surat, kwitansi, jeung SKL) atawa kop sorangan.',
+              'Robah setélan bari ningali pratinjau, tuluy klik Simpen.',
             ],
-            href: '/report-cards/designer',
+            href: '/report-cards/settings?tab=report',
             warning:
               'Bagian Kokurikulér jeung Tanggapan kolot/wali ogé kudu dihurungkeun dina Setélan rapor sangkan kacitak. Logo diunggah dina Idéntitas sakola.',
           },
           {
             heading: 'Rapor samentara',
-            body: 'Rapor samentara nyaéta citakan nilai pertengahan semester per murid, hiji kaca per murid, kalayan kop sakola, identitas murid, jeung tabel mata pelajaran nu dikelompokkeun nurutkeun kelompok mapel. Kolom nilaina diatur ku sakola dina Setélan rapor, kartu Citakan rapor samentara: pilih 1 nepi ka 6 komponén panilaian, urutkeun, jeung méré judul kolom upami perlu (kosong maké ngaran komponén, upamana Penilaian Harian atawa ATS). Anjeun ogé ngatur tilu baris judul (tiasa maké {tahun} jeung {semester}), muncul henteuna judul kelompok mapel, jeung tempat dina baris tanda tangan; kertas, kop, runtuyan bagian, jeung panandatangan diatur dina Designer rapor. Rapor samentara tiasa dicitak sakelas atawa per murid tina ménu baris murid. Unggal sél eusina rata-rata persén skor murid dina komponén éta, dibuleudkeun, jeung - upami can aya skor. Asesmen awal teu diétang. Nilaina diitung tina data pangpayunna, lain tina rapor final.',
+            body: 'Rapor samentara nyaéta citakan nilai pertengahan semester per murid, hiji kaca per murid, kalayan kop sakola, identitas murid, jeung tabel mata pelajaran nu dikelompokkeun nurutkeun kelompok mapel. Kolom nilaina diatur ku sakola dina Setélan rapor, tab Rapor samentara: pilih 1 nepi ka 6 komponén panilaian, urutkeun, jeung méré judul kolom upami perlu (kosong maké ngaran komponén, upamana Penilaian Harian atawa ATS). Anjeun ogé ngatur tilu baris judul (tiasa maké {tahun} jeung {semester}), muncul henteuna judul kelompok mapel, jeung tempat dina baris tanda tangan; kertas, kop, runtuyan bagian, jeung panandatangan diatur dina tab nu sarua bari ningali pratinjau. Rapor samentara tiasa dicitak sakelas atawa per murid tina ménu baris murid. Unggal sél eusina rata-rata persén skor murid dina komponén éta, dibuleudkeun, jeung - upami can aya skor. Asesmen awal teu diétang. Nilaina diitung tina data pangpayunna, lain tina rapor final.',
             steps: [
-              'Buka Setélan rapor, eusian kartu Citakan rapor samentara, tuluy klik Simpen.',
+              'Buka Setélan rapor, buka tab Rapor samentara, eusian kolom peunteun jeung judul, tuluy klik Simpen.',
               'Buka ménu Rapor, pilih semester jeung kelas, tuluy klik Rapor samentara.',
               'Pilih tanggal rapor, tuluy klik Undeur PDF.',
             ],

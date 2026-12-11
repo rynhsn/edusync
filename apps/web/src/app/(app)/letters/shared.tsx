@@ -8,6 +8,7 @@ import { useSchool } from '@/components/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api, schoolHeader, unwrap } from '@/lib/api';
+import { type IdentityLike, type KopSource, kopSourceOf } from '@/lib/kop';
 import { useSite } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { verifyUrl } from './format';
@@ -76,10 +77,15 @@ export function useTemplates() {
 }
 
 /**
- * Identitas untuk kop surat: nama sekolah dari keanggotaan, alamat dari pengaturan rapor bila pengguna boleh
- * membacanya (tanpa itu kop hanya memuat nama).
+ * Kop surat: kop sekolah dari identitas sekolah (dibaca semua anggota). Alamat cadangan dari pengaturan rapor bila
+ * identitas belum memuat alamat dan pengguna boleh membacanya.
  */
-export function useLetterhead(): { schoolName: string; address: string | null } {
+export function useLetterhead(): {
+  schoolName: string;
+  address: string | null;
+  identity: IdentityLike | null;
+  kop: KopSource | null;
+} {
   const { school, can, hasModule } = useSchool();
   const header = { header: schoolHeader(school.schoolId) };
   const enabled = can('report_card:read') && hasModule('grades');
@@ -89,7 +95,18 @@ export function useLetterhead(): { schoolName: string; address: string | null } 
     retry: false,
     queryFn: async () => unwrap(await api.GET('/v1/report-cards/settings', { params: header })),
   });
-  return { schoolName: school.schoolName, address: settings.data?.address ?? null };
+  const identity = useQuery({
+    queryKey: ['school-identity', school.schoolId],
+    queryFn: async () => unwrap(await api.GET('/v1/school/identity', { params: header })),
+  });
+  const fallback = settings.data?.address ?? null;
+  const kop = identity.data ? kopSourceOf(identity.data, fallback) : null;
+  return {
+    schoolName: kop?.name ?? school.schoolName,
+    address: kop ? kop.address : fallback,
+    identity: identity.data ?? null,
+    kop,
+  };
 }
 
 /** Tautan verifikasi mutlak untuk sebuah token, memakai alamat utama bila diketahui. */

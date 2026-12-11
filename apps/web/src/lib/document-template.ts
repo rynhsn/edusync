@@ -1,6 +1,8 @@
 import {
+  DEFAULT_DOCUMENT_KOP,
   DEFAULT_SIGNATURE_SLOTS,
   DOCUMENT_SECTIONS,
+  type DocumentKop,
   type DocumentTemplateConfig,
   type DocumentTemplateKind,
   MAX_SIGNATURE_SLOTS,
@@ -25,6 +27,7 @@ export interface DocumentDraft {
   /** false = tanda tangan bawaan. */
   customSignatures: boolean;
   slots: SignatureSlot[];
+  kop: DocumentKop;
 }
 
 /** Teks yang dapat diatur per jenis dokumen (SKL tidak punya subjudul). */
@@ -42,6 +45,7 @@ export function toDraft(kind: DocumentTemplateKind, c: DocumentTemplateConfig): 
     sections: Object.fromEntries(DOCUMENT_SECTIONS[kind].map((k) => [k, c.sections[k] !== false])),
     customSignatures: c.signatures !== null,
     slots: (c.signatures ?? DEFAULT_SIGNATURE_SLOTS[kind]).map((s) => ({ ...s })),
+    kop: c.kop ?? DEFAULT_DOCUMENT_KOP,
   };
 }
 
@@ -65,6 +69,7 @@ export function toConfig(kind: DocumentTemplateKind, d: DocumentDraft): Document
           placeDate: s.placeDate,
         }))
       : null,
+    ...(d.kop.useSchool ? {} : { kop: d.kop }),
   };
 }
 

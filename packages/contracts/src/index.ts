@@ -36,6 +36,7 @@ export * from './report-group';
 export * from './report-layout';
 export * from './schedule-parallel';
 export * from './school-domain';
+export * from './school-kop';
 export * from './school-settings';
 export * from './site-assets';
 export * from './site-content';

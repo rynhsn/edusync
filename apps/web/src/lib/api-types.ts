@@ -38471,7 +38471,7 @@ export interface paths {
         put?: never;
         /**
          * Buka kunci nilai penilaian
-         * @description Izin dan pengampu sama dengan mengunci. Wajib `password` akun pengguna yang sedang masuk; salah atau akun tanpa password: 400 `invalid_password` (kunci tetap). Membuka penilaian yang tidak terkunci tidak mengubah apa pun.
+         * @description Izin: `grade:input` dan pengampu, sama dengan mengunci. Wajib `password` akun pengguna yang sedang masuk; salah atau akun tanpa password: 400 `invalid_password` (kunci tetap). Membuka penilaian yang tidak terkunci tidak mengubah apa pun.
          */
         post: {
             parameters: {
@@ -41024,10 +41024,13 @@ export interface paths {
                                         secondLogo: string | null;
                                         /** @description Nama sekolah dan baris kop ditulis kapital */
                                         uppercase: boolean;
+                                        /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                        useSchool: boolean;
                                     };
                                     /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                     blocks: {
-                                        key: ("title" | "identity" | "grades" | "signatures") | string;
+                                        /** @description Salah satu dari title, identity, grades, signatures, atau custom:<id> untuk tabel buatan */
+                                        key: string;
                                         visible: boolean;
                                         /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                         title: string | null;
@@ -41106,10 +41109,13 @@ export interface paths {
                                     secondLogo: string | null;
                                     /** @description Nama sekolah dan baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
                                 };
                                 /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                 blocks: {
-                                    key: ("title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures") | string;
+                                    /** @description Salah satu dari title, identity, grades, internship, ukk, extracurricular, cocurricular, attendance, homeroomNote, development, guardianResponse, signatures, atau custom:<id> untuk tabel buatan */
+                                    key: string;
                                     visible: boolean;
                                     /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                     title: string | null;
@@ -41294,10 +41300,13 @@ export interface paths {
                                     secondLogo: string | null;
                                     /** @description Nama sekolah dan baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
                                 };
                                 /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                 blocks: {
-                                    key: ("title" | "identity" | "grades" | "signatures") | string;
+                                    /** @description Salah satu dari title, identity, grades, signatures, atau custom:<id> untuk tabel buatan */
+                                    key: string;
                                     visible: boolean;
                                     /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                     title: string | null;
@@ -41376,10 +41385,13 @@ export interface paths {
                                 secondLogo: string | null;
                                 /** @description Nama sekolah dan baris kop ditulis kapital */
                                 uppercase: boolean;
+                                /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                useSchool: boolean;
                             };
                             /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                             blocks: {
-                                key: ("title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures") | string;
+                                /** @description Salah satu dari title, identity, grades, internship, ukk, extracurricular, cocurricular, attendance, homeroomNote, development, guardianResponse, signatures, atau custom:<id> untuk tabel buatan */
+                                key: string;
                                 visible: boolean;
                                 /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                 title: string | null;
@@ -41526,10 +41538,13 @@ export interface paths {
                                         secondLogo: string | null;
                                         /** @description Nama sekolah dan baris kop ditulis kapital */
                                         uppercase: boolean;
+                                        /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                        useSchool: boolean;
                                     };
                                     /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                     blocks: {
-                                        key: ("title" | "identity" | "grades" | "signatures") | string;
+                                        /** @description Salah satu dari title, identity, grades, signatures, atau custom:<id> untuk tabel buatan */
+                                        key: string;
                                         visible: boolean;
                                         /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                         title: string | null;
@@ -41608,10 +41623,13 @@ export interface paths {
                                     secondLogo: string | null;
                                     /** @description Nama sekolah dan baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
                                 };
                                 /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                 blocks: {
-                                    key: ("title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures") | string;
+                                    /** @description Salah satu dari title, identity, grades, internship, ukk, extracurricular, cocurricular, attendance, homeroomNote, development, guardianResponse, signatures, atau custom:<id> untuk tabel buatan */
+                                    key: string;
                                     visible: boolean;
                                     /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                     title: string | null;
@@ -42011,10 +42029,13 @@ export interface paths {
                                     secondLogo: string | null;
                                     /** @description Nama sekolah dan baris kop ditulis kapital */
                                     uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
                                 };
                                 /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                 blocks: {
-                                    key: ("title" | "identity" | "grades" | "signatures") | string;
+                                    /** @description Salah satu dari title, identity, grades, signatures, atau custom:<id> untuk tabel buatan */
+                                    key: string;
                                     visible: boolean;
                                     /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                     title: string | null;
@@ -64015,6 +64036,37 @@ export interface paths {
                             fax: string | null;
                             email: string | null;
                             website: string | null;
+                            /** @description Kop sekolah bersama; bawaan bila belum diatur */
+                            kop: {
+                                enabled: boolean;
+                                showLogo: boolean;
+                                /** @enum {string} */
+                                source: "identity" | "custom";
+                                preLines: string[];
+                                show: {
+                                    address: boolean;
+                                    phone: boolean;
+                                    fax: boolean;
+                                    email: boolean;
+                                    website: boolean;
+                                };
+                                customLines: {
+                                    text: string;
+                                    bold: boolean;
+                                    sizePt: number;
+                                }[];
+                                /** @enum {string} */
+                                line: "double" | "single" | "none";
+                                /**
+                                 * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                 * @enum {string}
+                                 */
+                                logoPosition: "left" | "right" | "top";
+                                /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                secondLogo: string | null;
+                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                uppercase: boolean;
+                            };
                         };
                     };
                 };
@@ -64120,6 +64172,37 @@ export interface paths {
                             fax: string | null;
                             email: string | null;
                             website: string | null;
+                            /** @description Kop sekolah bersama; bawaan bila belum diatur */
+                            kop: {
+                                enabled: boolean;
+                                showLogo: boolean;
+                                /** @enum {string} */
+                                source: "identity" | "custom";
+                                preLines: string[];
+                                show: {
+                                    address: boolean;
+                                    phone: boolean;
+                                    fax: boolean;
+                                    email: boolean;
+                                    website: boolean;
+                                };
+                                customLines: {
+                                    text: string;
+                                    bold: boolean;
+                                    sizePt: number;
+                                }[];
+                                /** @enum {string} */
+                                line: "double" | "single" | "none";
+                                /**
+                                 * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                 * @enum {string}
+                                 */
+                                logoPosition: "left" | "right" | "top";
+                                /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                secondLogo: string | null;
+                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                uppercase: boolean;
+                            };
                         };
                     };
                 };
@@ -64356,6 +64439,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/school/kop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Simpan kop sekolah
+         * @description Izin: `school:manage`. Kop sekolah bersama yang dipakai rapor, rapor sementara, lembar ujian, surat, kwitansi, dan SKL (dokumen yang memilih kop sekolah). Nama, alamat, kontak, dan logo utama tetap dari identitas sekolah; logo kedua berupa data URL PNG/JPEG sampai 400 KB. Bentuk tidak valid 400 `validation`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                        showLogo: boolean;
+                        /** @enum {string} */
+                        source: "identity" | "custom";
+                        preLines: string[];
+                        show: {
+                            address: boolean;
+                            phone: boolean;
+                            fax: boolean;
+                            email: boolean;
+                            website: boolean;
+                        };
+                        customLines: {
+                            text: string;
+                            bold: boolean;
+                            sizePt: number;
+                        }[];
+                        /** @enum {string} */
+                        line: "double" | "single" | "none";
+                        /**
+                         * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                         * @enum {string}
+                         */
+                        logoPosition: "left" | "right" | "top";
+                        /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                        secondLogo: string | null;
+                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                        uppercase: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Nama unit di sistem (`school.name`) */
+                            name: string;
+                            /** @description NPSN 8 angka; null pada sekolah lama yang belum mengisinya */
+                            npsn: string | null;
+                            /** @description Jenjang unit; hanya staf platform yang dapat mengubahnya */
+                            educationProfile: {
+                                /** @description Kunci profil: sd, mi, smp, mts, sma, ma, smk, mak */
+                                key: string;
+                                name: string;
+                                /**
+                                 * @description `subject` = guru mapel; `class` = guru kelas (SD/MI) yang mengampu banyak mapel
+                                 * @enum {string}
+                                 */
+                                teacherModel: "subject" | "class";
+                                /** @description Jenjang kejuruan: PKL dan UKK tersedia */
+                                vocational: boolean;
+                            } | null;
+                            /** @description Nama pada kop; kosong = pakai `name` */
+                            officialName: string | null;
+                            /** @description Jalur gambar logo (publik, tidak bisa ditebak), null bila belum ada */
+                            logoUrl: string | null;
+                            street: string | null;
+                            village: string | null;
+                            district: string | null;
+                            city: string | null;
+                            province: string | null;
+                            postalCode: string | null;
+                            phone: string | null;
+                            fax: string | null;
+                            email: string | null;
+                            website: string | null;
+                            /** @description Kop sekolah bersama; bawaan bila belum diatur */
+                            kop: {
+                                enabled: boolean;
+                                showLogo: boolean;
+                                /** @enum {string} */
+                                source: "identity" | "custom";
+                                preLines: string[];
+                                show: {
+                                    address: boolean;
+                                    phone: boolean;
+                                    fax: boolean;
+                                    email: boolean;
+                                    website: boolean;
+                                };
+                                customLines: {
+                                    text: string;
+                                    bold: boolean;
+                                    sizePt: number;
+                                }[];
+                                /** @enum {string} */
+                                line: "double" | "single" | "none";
+                                /**
+                                 * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                 * @enum {string}
+                                 */
+                                logoPosition: "left" | "right" | "top";
+                                /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                secondLogo: string | null;
+                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                uppercase: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/school/identity/logo": {
         parameters: {
             query?: never;
@@ -64427,6 +64690,37 @@ export interface paths {
                             fax: string | null;
                             email: string | null;
                             website: string | null;
+                            /** @description Kop sekolah bersama; bawaan bila belum diatur */
+                            kop: {
+                                enabled: boolean;
+                                showLogo: boolean;
+                                /** @enum {string} */
+                                source: "identity" | "custom";
+                                preLines: string[];
+                                show: {
+                                    address: boolean;
+                                    phone: boolean;
+                                    fax: boolean;
+                                    email: boolean;
+                                    website: boolean;
+                                };
+                                customLines: {
+                                    text: string;
+                                    bold: boolean;
+                                    sizePt: number;
+                                }[];
+                                /** @enum {string} */
+                                line: "double" | "single" | "none";
+                                /**
+                                 * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                 * @enum {string}
+                                 */
+                                logoPosition: "left" | "right" | "top";
+                                /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                secondLogo: string | null;
+                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                uppercase: boolean;
+                            };
                         };
                     };
                 };
@@ -67982,6 +68276,38 @@ export interface paths {
                                     note: string;
                                     placeDate: boolean;
                                 }[] | null;
+                                kop?: {
+                                    enabled: boolean;
+                                    showLogo: boolean;
+                                    /** @enum {string} */
+                                    source: "identity" | "custom";
+                                    preLines: string[];
+                                    show: {
+                                        address: boolean;
+                                        phone: boolean;
+                                        fax: boolean;
+                                        email: boolean;
+                                        website: boolean;
+                                    };
+                                    customLines: {
+                                        text: string;
+                                        bold: boolean;
+                                        sizePt: number;
+                                    }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
+                                } | null;
                             };
                             /** @description true bila sekolah belum menyimpan templat (memakai bawaan) */
                             isDefault: boolean;
@@ -68050,6 +68376,38 @@ export interface paths {
                             note: string;
                             placeDate: boolean;
                         }[] | null;
+                        kop?: {
+                            enabled: boolean;
+                            showLogo: boolean;
+                            /** @enum {string} */
+                            source: "identity" | "custom";
+                            preLines: string[];
+                            show: {
+                                address: boolean;
+                                phone: boolean;
+                                fax: boolean;
+                                email: boolean;
+                                website: boolean;
+                            };
+                            customLines: {
+                                text: string;
+                                bold: boolean;
+                                sizePt: number;
+                            }[];
+                            /** @enum {string} */
+                            line: "double" | "single" | "none";
+                            /**
+                             * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                             * @enum {string}
+                             */
+                            logoPosition: "left" | "right" | "top";
+                            /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                            secondLogo: string | null;
+                            /** @description Nama sekolah dan baris kop ditulis kapital */
+                            uppercase: boolean;
+                            /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                            useSchool: boolean;
+                        } | null;
                     };
                 };
             };
@@ -68078,6 +68436,38 @@ export interface paths {
                                     note: string;
                                     placeDate: boolean;
                                 }[] | null;
+                                kop?: {
+                                    enabled: boolean;
+                                    showLogo: boolean;
+                                    /** @enum {string} */
+                                    source: "identity" | "custom";
+                                    preLines: string[];
+                                    show: {
+                                        address: boolean;
+                                        phone: boolean;
+                                        fax: boolean;
+                                        email: boolean;
+                                        website: boolean;
+                                    };
+                                    customLines: {
+                                        text: string;
+                                        bold: boolean;
+                                        sizePt: number;
+                                    }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
+                                } | null;
                             };
                             /** @description true bila sekolah belum menyimpan templat (memakai bawaan) */
                             isDefault: boolean;
@@ -68241,6 +68631,38 @@ export interface paths {
                                     note: string;
                                     placeDate: boolean;
                                 }[] | null;
+                                kop?: {
+                                    enabled: boolean;
+                                    showLogo: boolean;
+                                    /** @enum {string} */
+                                    source: "identity" | "custom";
+                                    preLines: string[];
+                                    show: {
+                                        address: boolean;
+                                        phone: boolean;
+                                        fax: boolean;
+                                        email: boolean;
+                                        website: boolean;
+                                    };
+                                    customLines: {
+                                        text: string;
+                                        bold: boolean;
+                                        sizePt: number;
+                                    }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
+                                } | null;
                             };
                             /** @description true bila sekolah belum menyimpan templat (memakai bawaan) */
                             isDefault: boolean;
@@ -68309,6 +68731,38 @@ export interface paths {
                             note: string;
                             placeDate: boolean;
                         }[] | null;
+                        kop?: {
+                            enabled: boolean;
+                            showLogo: boolean;
+                            /** @enum {string} */
+                            source: "identity" | "custom";
+                            preLines: string[];
+                            show: {
+                                address: boolean;
+                                phone: boolean;
+                                fax: boolean;
+                                email: boolean;
+                                website: boolean;
+                            };
+                            customLines: {
+                                text: string;
+                                bold: boolean;
+                                sizePt: number;
+                            }[];
+                            /** @enum {string} */
+                            line: "double" | "single" | "none";
+                            /**
+                             * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                             * @enum {string}
+                             */
+                            logoPosition: "left" | "right" | "top";
+                            /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                            secondLogo: string | null;
+                            /** @description Nama sekolah dan baris kop ditulis kapital */
+                            uppercase: boolean;
+                            /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                            useSchool: boolean;
+                        } | null;
                     };
                 };
             };
@@ -68337,6 +68791,38 @@ export interface paths {
                                     note: string;
                                     placeDate: boolean;
                                 }[] | null;
+                                kop?: {
+                                    enabled: boolean;
+                                    showLogo: boolean;
+                                    /** @enum {string} */
+                                    source: "identity" | "custom";
+                                    preLines: string[];
+                                    show: {
+                                        address: boolean;
+                                        phone: boolean;
+                                        fax: boolean;
+                                        email: boolean;
+                                        website: boolean;
+                                    };
+                                    customLines: {
+                                        text: string;
+                                        bold: boolean;
+                                        sizePt: number;
+                                    }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
+                                } | null;
                             };
                             /** @description true bila sekolah belum menyimpan templat (memakai bawaan) */
                             isDefault: boolean;
@@ -68506,6 +68992,19 @@ export interface paths {
                                         bold: boolean;
                                         sizePt: number;
                                     }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
                                 };
                                 title: {
                                     enabled: boolean;
@@ -68603,6 +69102,19 @@ export interface paths {
                                 bold: boolean;
                                 sizePt: number;
                             }[];
+                            /** @enum {string} */
+                            line: "double" | "single" | "none";
+                            /**
+                             * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                             * @enum {string}
+                             */
+                            logoPosition: "left" | "right" | "top";
+                            /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                            secondLogo: string | null;
+                            /** @description Nama sekolah dan baris kop ditulis kapital */
+                            uppercase: boolean;
+                            /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                            useSchool: boolean;
                         };
                         title: {
                             enabled: boolean;
@@ -68660,6 +69172,19 @@ export interface paths {
                                         bold: boolean;
                                         sizePt: number;
                                     }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
                                 };
                                 title: {
                                     enabled: boolean;
@@ -68779,6 +69304,19 @@ export interface paths {
                                         bold: boolean;
                                         sizePt: number;
                                     }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
                                 };
                                 title: {
                                     enabled: boolean;
@@ -70087,6 +70625,19 @@ export interface paths {
                                     bold: boolean;
                                     sizePt: number;
                                 }[];
+                                /** @enum {string} */
+                                line: "double" | "single" | "none";
+                                /**
+                                 * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                 * @enum {string}
+                                 */
+                                logoPosition: "left" | "right" | "top";
+                                /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                secondLogo: string | null;
+                                /** @description Nama sekolah dan baris kop ditulis kapital */
+                                uppercase: boolean;
+                                /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                useSchool: boolean;
                             };
                             title: {
                                 enabled: boolean;
@@ -70145,6 +70696,19 @@ export interface paths {
                                         bold: boolean;
                                         sizePt: number;
                                     }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
                                 };
                                 title: {
                                     enabled: boolean;
@@ -70360,6 +70924,19 @@ export interface paths {
                                         bold: boolean;
                                         sizePt: number;
                                     }[];
+                                    /** @enum {string} */
+                                    line: "double" | "single" | "none";
+                                    /**
+                                     * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                     * @enum {string}
+                                     */
+                                    logoPosition: "left" | "right" | "top";
+                                    /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                    secondLogo: string | null;
+                                    /** @description Nama sekolah dan baris kop ditulis kapital */
+                                    uppercase: boolean;
+                                    /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                    useSchool: boolean;
                                 };
                                 title: {
                                     enabled: boolean;
@@ -81582,10 +82159,13 @@ export interface paths {
                                         secondLogo: string | null;
                                         /** @description Nama sekolah dan baris kop ditulis kapital */
                                         uppercase: boolean;
+                                        /** @description true = pakai kop sekolah; false = kop buatan dokumen ini */
+                                        useSchool: boolean;
                                     };
                                     /** @description Semua blok (bawaan dan `custom:<id>`), berurutan dari atas ke bawah */
                                     blocks: {
-                                        key: ("title" | "identity" | "grades" | "internship" | "ukk" | "extracurricular" | "cocurricular" | "attendance" | "homeroomNote" | "development" | "guardianResponse" | "signatures") | string;
+                                        /** @description Salah satu dari title, identity, grades, internship, ukk, extracurricular, cocurricular, attendance, homeroomNote, development, guardianResponse, signatures, atau custom:<id> untuk tabel buatan */
+                                        key: string;
                                         visible: boolean;
                                         /** @description Judul bagian (blok judul: teks judul dokumen); null = bawaan */
                                         title: string | null;
@@ -81650,6 +82230,37 @@ export interface paths {
                                     fax: string | null;
                                     email: string | null;
                                     website: string | null;
+                                    /** @description Kop sekolah bersama; bawaan bila belum diatur */
+                                    kop: {
+                                        enabled: boolean;
+                                        showLogo: boolean;
+                                        /** @enum {string} */
+                                        source: "identity" | "custom";
+                                        preLines: string[];
+                                        show: {
+                                            address: boolean;
+                                            phone: boolean;
+                                            fax: boolean;
+                                            email: boolean;
+                                            website: boolean;
+                                        };
+                                        customLines: {
+                                            text: string;
+                                            bold: boolean;
+                                            sizePt: number;
+                                        }[];
+                                        /** @enum {string} */
+                                        line: "double" | "single" | "none";
+                                        /**
+                                         * @description Logo sekolah di kiri, kanan, atau di atas teks kop
+                                         * @enum {string}
+                                         */
+                                        logoPosition: "left" | "right" | "top";
+                                        /** @description Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah */
+                                        secondLogo: string | null;
+                                        /** @description Nama sekolah dan baris kop ditulis kapital */
+                                        uppercase: boolean;
+                                    };
                                 };
                             };
                         };

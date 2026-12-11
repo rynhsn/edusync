@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
+import { HtmlKop } from '@/components/kop-html';
+import type { KopSource } from '@/lib/kop';
 import { cn } from '@/lib/utils';
 import { bodyLines, splitSignatureTail } from './format';
 import './letters.css';
@@ -16,6 +18,8 @@ export interface PaperSigner {
 export interface LetterPaperProps {
   schoolName: string;
   address?: string | null;
+  /** Kop sekolah; tanpa ini kop hanya nama dan alamat. */
+  kop?: KopSource | null;
   /** Nomor surat; null bila belum ada (draf di penyusun). */
   number: string | null;
   /** Isi surat yang sudah terisi (tanpa {{...}}). */
@@ -38,6 +42,7 @@ export interface LetterPaperProps {
 export function LetterPaper({
   schoolName,
   address,
+  kop,
   number,
   text,
   dateText,
@@ -57,10 +62,16 @@ export function LetterPaper({
   return (
     <div className={cn('lt-paper', className)}>
       <div className="lt-paper-inner">
-        <div className="lt-kop">
-          <div className="lt-kop-name">{schoolName}</div>
-          {address && <div className="lt-kop-addr">{address}</div>}
-        </div>
+        {kop ? (
+          <div style={{ fontSize: '1.6cqw', marginBottom: '2.6cqw' }}>
+            <HtmlKop kop={kop.schoolKop} src={kop} />
+          </div>
+        ) : (
+          <div className="lt-kop">
+            <div className="lt-kop-name">{schoolName}</div>
+            {address && <div className="lt-kop-addr">{address}</div>}
+          </div>
+        )}
 
         {showNumberRow && (
           <div style={{ marginBottom: '1.2cqw' }}>

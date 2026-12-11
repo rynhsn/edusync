@@ -100,7 +100,7 @@ export function InterimDialog({
             {t('interimMissing')}{' '}
             {can('report_card:manage') && (
               <Link
-                href="/report-cards/settings"
+                href="/report-cards/settings?tab=interim"
                 className="text-primary font-medium underline underline-offset-2"
               >
                 {t('interimMissingLink')}

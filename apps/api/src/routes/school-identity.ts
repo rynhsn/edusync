@@ -1,5 +1,10 @@
 import { assertNpsnsFree, NPSN_TAKEN_MESSAGE, requireNpsn } from '@edusync/billing';
-import { educationProfileBriefSchema, normalizeNsm } from '@edusync/contracts';
+import {
+  educationProfileBriefSchema,
+  normalizeNsm,
+  resolveSchoolKop,
+  schoolKopSchema,
+} from '@edusync/contracts';
 import {
   eq,
   refEducationProfile,
@@ -95,6 +100,7 @@ export const identitySchema = z.object({
   fax: z.string().nullable(),
   email: z.string().nullable(),
   website: z.string().nullable(),
+  kop: schoolKopSchema.describe('Kop sekolah bersama; bawaan bila belum diatur'),
 });
 
 type IdentityRow = typeof schoolIdentity.$inferSelect;
@@ -147,6 +153,7 @@ export async function readIdentity(tx: Tx, schoolId: string) {
     fax: row?.fax ?? null,
     email: row?.email ?? null,
     website: row?.website ?? null,
+    kop: resolveSchoolKop(row?.kop),
   };
 }
 
@@ -306,6 +313,41 @@ export async function schoolIdentityRoutes(instance: FastifyInstance) {
           throw new HttpError(409, 'nsm_taken', 'NSM ini sudah dipakai sekolah lain.');
         throw error;
       }
+    },
+  );
+
+  app.put(
+    '/v1/school/kop',
+    {
+      onRequest: [requirePermission('school:manage')],
+      // Kop boleh memuat logo kedua (data URL sampai 400 KB).
+      bodyLimit: 1024 * 1024,
+      schema: {
+        tags,
+        summary: 'Simpan kop sekolah',
+        description:
+          'Izin: `school:manage`. Kop sekolah bersama yang dipakai rapor, rapor sementara, lembar ujian, surat, ' +
+          'kwitansi, dan SKL (dokumen yang memilih kop sekolah). Nama, alamat, kontak, dan logo utama tetap dari ' +
+          'identitas sekolah; logo kedua berupa data URL PNG/JPEG sampai 400 KB. Bentuk tidak valid 400 `validation`.',
+        headers: schoolHeader,
+        body: schoolKopSchema,
+        response: { 200: identitySchema, 400: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      return tenant(request, async (tx) => {
+        const values = { kop: request.body, updatedAt: new Date() };
+        await tx
+          .insert(schoolIdentity)
+          .values({ schoolId: ctx.schoolId, ...values })
+          .onConflictDoUpdate({ target: schoolIdentity.schoolId, set: values });
+        await audit(tx, ctx, 'school.kop_update', 'school', ctx.schoolId, {
+          source: request.body.source,
+          secondLogo: request.body.secondLogo !== null,
+        });
+        return readIdentity(tx, ctx.schoolId);
+      });
     },
   );
 

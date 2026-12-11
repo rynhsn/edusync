@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Eye,
   FileText,
@@ -59,6 +59,7 @@ import {
 import { printHtml } from '@/lib/print-frame';
 import { useDocumentTemplate } from '@/lib/use-document-template';
 import { cn } from '@/lib/utils';
+import { loadSchoolKop } from '../../report-cards/pdf/print';
 import { useGraduationError, useRefreshGraduation } from './graduation-shared';
 
 const RESULT_TONE: Record<GraduationResult, Tone> = {
@@ -73,6 +74,8 @@ function usePrintDocs(list: GraduationList | undefined, yearName: string, announ
   const tr = useTranslations('graduation.results');
   const locale = useLocale() as Locale;
   const template = useDocumentTemplate('skl').data?.config ?? null;
+  const { school } = useSchool();
+  const queryClient = useQueryClient();
   return useMemo(() => {
     const show = (iso: string) => formatCalendarDate(locale, iso);
     const meta = (s: GraduationStudent): PrintMeta | null =>
@@ -137,7 +140,9 @@ function usePrintDocs(list: GraduationList | undefined, yearName: string, announ
         const m = meta(s);
         if (!m) return;
         const labels = sklLabels();
-        import('./pdf/download').then(({ downloadSklPdf }) => downloadSklPdf(s, labels, m, template));
+        Promise.all([import('./pdf/download'), loadSchoolKop(queryClient, school.schoolId)]).then(
+          ([{ downloadSklPdf }, kop]) => downloadSklPdf(s, labels, m, template, kop),
+        );
       },
       transcript(s: GraduationStudent) {
         const m = meta(s);
@@ -145,7 +150,7 @@ function usePrintDocs(list: GraduationList | undefined, yearName: string, announ
         if (html) printHtml(html);
       },
     };
-  }, [list, yearName, announceOn, locale, t, tr, template]);
+  }, [list, yearName, announceOn, locale, t, tr, template, queryClient, school.schoolId]);
 }
 
 /** Dialog konfirmasi penetapan: ringkasan dan, bila ada murid dengan data belum lengkap, alasan tertulis (force). */

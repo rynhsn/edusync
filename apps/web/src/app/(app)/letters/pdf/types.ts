@@ -1,7 +1,11 @@
+import type { KopSource } from '@/lib/kop';
+
 /** Masukan PDF surat bertanda tangan. */
 export interface LetterPdfDoc {
   schoolName: string;
   address: string | null;
+  /** Kop sekolah (logo sebagai data URL); tanpa ini kop hanya nama dan alamat. */
+  kop?: KopSource | null;
   number: string;
   /** Isi surat yang sudah terisi (tanpa {{...}}). */
   text: string;

@@ -89,3 +89,11 @@ describe('tabel buatan dan identitas', () => {
     expect(DEFAULT_INTERIM_LAYOUT.identity.fields).toHaveLength(7);
   });
 });
+
+describe('kop sekolah', () => {
+  it('kop tersimpan lama tetap kop sendiri, belum diatur ikut kop sekolah', () => {
+    expect(resolveReportLayout(null).kop.useSchool).toBe(true);
+    expect(resolveReportLayout({ kop: { line: 'double' } }).kop.useSchool).toBe(false);
+    expect(resolveReportLayout({ kop: { useSchool: true } }).kop.useSchool).toBe(true);
+  });
+});

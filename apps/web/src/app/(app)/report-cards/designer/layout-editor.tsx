@@ -4,6 +4,7 @@ import { REPORT_FONTS, REPORT_PAPER_SIZES, type ReportKop, type ReportLayout } f
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
+import { KopEditor } from '@/components/kop-editor';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -30,8 +31,6 @@ export interface CommonLayout {
 
 type Table = ReportLayout['customTables'][number];
 const FONT_KEY = { Helvetica: 'fontHelvetica', 'Times-Roman': 'fontTimes', Courier: 'fontCourier' } as const;
-/** Batas berkas logo kedua; data URL base64 kira-kira 4/3 ukuran berkas, skema membatasi 400 KB. */
-const MAX_LOGO_BYTES = 280 * 1024;
 
 /** Isi tabel buatan: kolom (judul + lebar) dan baris sel. */
 function CustomTableEditor({ table, onChange }: { table: Table; onChange: (t: Table) => void }) {
@@ -261,6 +260,7 @@ export function LayoutEditor<L extends CommonLayout>({
   hasLogo,
   blockHint,
   extra,
+  before,
 }: {
   value: L;
   onChange: (next: L) => void;
@@ -269,18 +269,19 @@ export function LayoutEditor<L extends CommonLayout>({
   /** Catatan tambahan per blok (mis. blok yang juga butuh sakelar di pengaturan rapor). */
   blockHint?: (key: string) => string | undefined;
   extra?: ReactNode;
+  /** Disisipkan paling atas (pengaturan isi dokumen). */
+  before?: ReactNode;
 }) {
   const t = useTranslations('reportDesigner');
-  const [logoError, setLogoError] = useState(false);
   const set = (patch: Partial<CommonLayout>) => onChange({ ...value, ...patch });
   const kop = value.kop;
-  const setKop = (patch: Partial<ReportKop>) => set({ kop: { ...kop, ...patch } });
   const id = (s: string) => `${idPrefix}-${s}`;
   const blockName = (b: CommonLayout['blocks'][number]) =>
     b.key.startsWith('custom:') ? b.title || t('customTable') : t(`block_${b.key}` as 'block_title');
 
   return (
     <div className="grid gap-4">
+      {before}
       <Section title={t('paper')}>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="grid gap-1.5">
@@ -369,210 +370,7 @@ export function LayoutEditor<L extends CommonLayout>({
       </Section>
 
       <Section title={t('kop')}>
-        <Check
-          id={id('kop')}
-          label={t('kopEnabled')}
-          checked={kop.enabled}
-          onChange={(v) => setKop({ enabled: v })}
-        />
-        {kop.enabled && (
-          <>
-            <Check
-              id={id('logo')}
-              label={hasLogo ? t('kopLogo') : t('kopLogoMissing')}
-              checked={kop.showLogo}
-              onChange={(v) => setKop({ showLogo: v })}
-            />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label htmlFor={id('logo-pos')}>{t('logoPosition')}</Label>
-                <SelectField
-                  id={id('logo-pos')}
-                  value={kop.logoPosition}
-                  onChange={(e) => setKop({ logoPosition: e.target.value as ReportKop['logoPosition'] })}
-                >
-                  <option value="left">{t('logoPos_left')}</option>
-                  <option value="right">{t('logoPos_right')}</option>
-                  <option value="top">{t('logoPos_top')}</option>
-                </SelectField>
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor={id('logo2')}>{t('secondLogo')}</Label>
-                <div className="flex items-center gap-2">
-                  {kop.secondLogo && (
-                    // biome-ignore lint/performance/noImgElement: pratinjau data URL kecil, bukan aset halaman.
-                    <img src={kop.secondLogo} alt="" className="size-9 rounded border object-contain" />
-                  )}
-                  <Input
-                    id={id('logo2')}
-                    type="file"
-                    accept="image/png,image/jpeg"
-                    className="min-w-0 flex-1"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (!file) return;
-                      const ok = /^image\/(png|jpeg)$/.test(file.type) && file.size <= MAX_LOGO_BYTES;
-                      setLogoError(!ok);
-                      if (!ok) return;
-                      const reader = new FileReader();
-                      reader.onload = () => setKop({ secondLogo: String(reader.result) });
-                      reader.readAsDataURL(file);
-                    }}
-                  />
-                  {kop.secondLogo && (
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-8"
-                      aria-label={t('secondLogoRemove')}
-                      onClick={() => setKop({ secondLogo: null })}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  )}
-                </div>
-                <p className={cn('text-xs', logoError ? 'text-destructive' : 'text-muted-foreground')}>
-                  {logoError ? t('secondLogoInvalid') : t('secondLogoHint')}
-                </p>
-              </div>
-            </div>
-            <Check
-              id={id('kop-caps')}
-              label={t('kopUppercase')}
-              checked={kop.uppercase}
-              onChange={(v) => setKop({ uppercase: v })}
-            />
-            <div className="grid gap-1.5">
-              <Label htmlFor={id('pre')}>{t('kopPreLines')}</Label>
-              <textarea
-                id={id('pre')}
-                rows={2}
-                className="border-input bg-background rounded-md border px-3 py-2 text-sm"
-                value={kop.preLines.join('\n')}
-                onChange={(e) => setKop({ preLines: e.target.value.split('\n').slice(0, 3) })}
-              />
-              <p className="text-muted-foreground text-xs">{t('kopPreLinesHint')}</p>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={id('source')}>{t('kopSource')}</Label>
-              <SelectField
-                id={id('source')}
-                value={kop.source}
-                onChange={(e) => setKop({ source: e.target.value as ReportKop['source'] })}
-              >
-                <option value="identity">{t('kopSourceIdentity')}</option>
-                <option value="custom">{t('kopSourceCustom')}</option>
-              </SelectField>
-            </div>
-            {kop.source === 'identity' ? (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(['address', 'phone', 'fax', 'email', 'website'] as const).map((k) => (
-                  <Check
-                    key={k}
-                    id={id(`show-${k}`)}
-                    label={t(`kopShow_${k}`)}
-                    checked={kop.show[k]}
-                    onChange={(v) => setKop({ show: { ...kop.show, [k]: v } })}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="grid gap-2">
-                {kop.customLines.map((l, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: baris kop boleh kembar, urutan adalah identitasnya.
-                  <div key={i} className="flex flex-wrap items-center gap-2">
-                    <Input
-                      aria-label={t('kopLineText', { n: i + 1 })}
-                      className="min-w-48 flex-1"
-                      maxLength={160}
-                      value={l.text}
-                      onChange={(e) =>
-                        setKop({
-                          customLines: kop.customLines.map((x, j) =>
-                            j === i ? { ...x, text: e.target.value } : x,
-                          ),
-                        })
-                      }
-                    />
-                    <SelectField
-                      aria-label={t('kopSize', { n: i + 1 })}
-                      className="w-24"
-                      value={String(l.sizePt)}
-                      onChange={(e) =>
-                        setKop({
-                          customLines: kop.customLines.map((x, j) =>
-                            j === i ? { ...x, sizePt: Number(e.target.value) } : x,
-                          ),
-                        })
-                      }
-                    >
-                      {[8, 9, 10, 11, 12, 14, 16, 18, 20].map((s) => (
-                        <option key={s} value={s}>
-                          {s} pt
-                        </option>
-                      ))}
-                    </SelectField>
-                    <Check
-                      id={id(`bold-${i}`)}
-                      label={t('kopBold')}
-                      checked={l.bold}
-                      onChange={(v) =>
-                        setKop({
-                          customLines: kop.customLines.map((x, j) => (j === i ? { ...x, bold: v } : x)),
-                        })
-                      }
-                    />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-8"
-                      aria-label={t('kopRemove', { n: i + 1 })}
-                      onClick={() => setKop({ customLines: kop.customLines.filter((_, j) => j !== i) })}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                ))}
-                {kop.customLines.length < 6 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-fit"
-                    onClick={() =>
-                      setKop({
-                        customLines: [
-                          ...kop.customLines,
-                          {
-                            text: '',
-                            bold: kop.customLines.length === 0,
-                            sizePt: kop.customLines.length ? 10 : 14,
-                          },
-                        ],
-                      })
-                    }
-                  >
-                    <Plus className="size-4" /> {t('kopAddLine')}
-                  </Button>
-                )}
-              </div>
-            )}
-            <div className="grid max-w-xs gap-1.5">
-              <Label htmlFor={id('line')}>{t('kopLine')}</Label>
-              <SelectField
-                id={id('line')}
-                value={kop.line}
-                onChange={(e) => setKop({ line: e.target.value as ReportKop['line'] })}
-              >
-                <option value="single">{t('kopLine_single')}</option>
-                <option value="double">{t('kopLine_double')}</option>
-                <option value="none">{t('kopLine_none')}</option>
-              </SelectField>
-            </div>
-          </>
-        )}
+        <KopEditor value={kop} onChange={(k) => set({ kop: k })} idPrefix={idPrefix} hasLogo={hasLogo} />
       </Section>
 
       <Section title={t('identity')} hint={t('identityHint')}>

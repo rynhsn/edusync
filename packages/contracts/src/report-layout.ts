@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { examPaperConfigSchema, mergeDeep } from './exam-paper';
+import {
+  DEFAULT_DOCUMENT_KOP,
+  type DocumentKop,
+  documentKopSchema,
+  mergeDeep,
+  storedUseSchool,
+} from './school-kop';
 
 /**
  * Tata letak PDF rapor yang diatur sekolah lewat designer: kertas, kop, urutan dan judul blok, kolom tabel nilai, dan
@@ -57,23 +63,9 @@ const weight = z.number().int().min(1).max(10).describe('Lebar relatif kolom, 1-
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Warna harus #RRGGBB.');
 
-/** Kop sama dengan kop lembar ujian, ditambah gaya garis bawah, posisi logo, logo kedua, dan huruf kapital. */
-export const reportKopSchema = examPaperConfigSchema.shape.kop.extend({
-  line: z.enum(['double', 'single', 'none']),
-  logoPosition: z
-    .enum(['left', 'right', 'top'])
-    .describe('Logo sekolah di kiri, kanan, atau di atas teks kop'),
-  secondLogo: z
-    .string()
-    .max(400_000)
-    .regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/, 'Logo harus PNG atau JPEG.')
-    .nullable()
-    .describe(
-      'Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah',
-    ),
-  uppercase: z.boolean().describe('Nama sekolah dan baris kop ditulis kapital'),
-});
-export type ReportKop = z.infer<typeof reportKopSchema>;
+/** Kop rapor = kop dokumen (pakai kop sekolah atau buatan sendiri). */
+export const reportKopSchema = documentKopSchema;
+export type ReportKop = DocumentKop;
 
 const pageShape = {
   paperSize: z.enum(REPORT_PAPER_SIZES),
@@ -182,18 +174,7 @@ export const interimLayoutSchema = z
   .refine(customBlocksMatch, customMessage);
 export type InterimLayout = z.infer<typeof interimLayoutSchema>;
 
-const DEFAULT_KOP: ReportKop = {
-  enabled: true,
-  showLogo: true,
-  source: 'identity',
-  preLines: [],
-  show: { address: true, phone: false, fax: false, email: false, website: false },
-  customLines: [],
-  line: 'single',
-  logoPosition: 'left',
-  secondLogo: null,
-  uppercase: false,
-};
+const DEFAULT_KOP: ReportKop = DEFAULT_DOCUMENT_KOP;
 
 const DEFAULT_STYLE = {
   fontFamily: 'Helvetica',
@@ -278,6 +259,7 @@ function resolveWith<
     signatures: unknown[];
     identity: { fields: unknown[] };
     customTables: { id: string }[];
+    kop: DocumentKop;
   },
 >(
   schema: z.ZodType<T>,
@@ -288,6 +270,7 @@ function resolveWith<
   const raw =
     stored && typeof stored === 'object' && !Array.isArray(stored) ? (stored as Record<string, unknown>) : {};
   const merged = mergeDeep(defaults, raw);
+  merged.kop = { ...merged.kop, useSchool: storedUseSchool(raw.kop) };
   merged.customTables = Array.isArray(raw.customTables) ? (raw.customTables as T['customTables']) : [];
   merged.blocks = mergeBlocks(
     defaults.blocks as { key: string }[],

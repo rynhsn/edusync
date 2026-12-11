@@ -90745,7 +90745,7 @@
         "tags": [
           "Grading"
         ],
-        "description": "Izin dan pengampu sama dengan mengunci. Wajib `password` akun pengguna yang sedang masuk; salah atau akun tanpa password: 400 `invalid_password` (kunci tetap). Membuka penilaian yang tidak terkunci tidak mengubah apa pun.",
+        "description": "Izin: `grade:input` dan pengampu, sama dengan mengunci. Wajib `password` akun pengguna yang sedang masuk; salah atau akun tanpa password: 400 `invalid_password` (kunci tetap). Membuka penilaian yang tidak terkunci tidak mengubah apa pun.",
         "requestBody": {
           "required": true,
           "content": {
@@ -96907,6 +96907,10 @@
                                 "uppercase": {
                                   "type": "boolean",
                                   "description": "Nama sekolah dan baris kop ditulis kapital"
+                                },
+                                "useSchool": {
+                                  "type": "boolean",
+                                  "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                                 }
                               },
                               "required": [
@@ -96919,7 +96923,8 @@
                                 "line",
                                 "logoPosition",
                                 "secondLogo",
-                                "uppercase"
+                                "uppercase",
+                                "useSchool"
                               ],
                               "additionalProperties": false
                             },
@@ -96930,21 +96935,8 @@
                                 "type": "object",
                                 "properties": {
                                   "key": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "enum": [
-                                          "title",
-                                          "identity",
-                                          "grades",
-                                          "signatures"
-                                        ]
-                                      },
-                                      {
-                                        "type": "string",
-                                        "pattern": "^custom:[a-z0-9]{1,12}$"
-                                      }
-                                    ]
+                                    "type": "string",
+                                    "description": "Salah satu dari title, identity, grades, signatures, atau custom:<id> untuk tabel buatan"
                                   },
                                   "visible": {
                                     "type": "boolean"
@@ -97300,6 +97292,10 @@
                             "uppercase": {
                               "type": "boolean",
                               "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                             }
                           },
                           "required": [
@@ -97312,7 +97308,8 @@
                             "line",
                             "logoPosition",
                             "secondLogo",
-                            "uppercase"
+                            "uppercase",
+                            "useSchool"
                           ],
                           "additionalProperties": false
                         },
@@ -97323,29 +97320,8 @@
                             "type": "object",
                             "properties": {
                               "key": {
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "enum": [
-                                      "title",
-                                      "identity",
-                                      "grades",
-                                      "internship",
-                                      "ukk",
-                                      "extracurricular",
-                                      "cocurricular",
-                                      "attendance",
-                                      "homeroomNote",
-                                      "development",
-                                      "guardianResponse",
-                                      "signatures"
-                                    ]
-                                  },
-                                  {
-                                    "type": "string",
-                                    "pattern": "^custom:[a-z0-9]{1,12}$"
-                                  }
-                                ]
+                                "type": "string",
+                                "description": "Salah satu dari title, identity, grades, internship, ukk, extracurricular, cocurricular, attendance, homeroomNote, development, guardianResponse, signatures, atau custom:<id> untuk tabel buatan"
                               },
                               "visible": {
                                 "type": "boolean"
@@ -98003,6 +97979,10 @@
                               "uppercase": {
                                 "type": "boolean",
                                 "description": "Nama sekolah dan baris kop ditulis kapital"
+                              },
+                              "useSchool": {
+                                "type": "boolean",
+                                "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                               }
                             },
                             "required": [
@@ -98015,7 +97995,8 @@
                               "line",
                               "logoPosition",
                               "secondLogo",
-                              "uppercase"
+                              "uppercase",
+                              "useSchool"
                             ]
                           },
                           "blocks": {
@@ -98025,21 +98006,8 @@
                               "type": "object",
                               "properties": {
                                 "key": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string",
-                                      "enum": [
-                                        "title",
-                                        "identity",
-                                        "grades",
-                                        "signatures"
-                                      ]
-                                    },
-                                    {
-                                      "type": "string",
-                                      "pattern": "^custom:[a-z0-9]{1,12}$"
-                                    }
-                                  ]
+                                  "type": "string",
+                                  "description": "Salah satu dari title, identity, grades, signatures, atau custom:<id> untuk tabel buatan"
                                 },
                                 "visible": {
                                   "type": "boolean"
@@ -98387,6 +98355,10 @@
                           "uppercase": {
                             "type": "boolean",
                             "description": "Nama sekolah dan baris kop ditulis kapital"
+                          },
+                          "useSchool": {
+                            "type": "boolean",
+                            "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                           }
                         },
                         "required": [
@@ -98399,7 +98371,8 @@
                           "line",
                           "logoPosition",
                           "secondLogo",
-                          "uppercase"
+                          "uppercase",
+                          "useSchool"
                         ]
                       },
                       "blocks": {
@@ -98409,29 +98382,8 @@
                           "type": "object",
                           "properties": {
                             "key": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "enum": [
-                                    "title",
-                                    "identity",
-                                    "grades",
-                                    "internship",
-                                    "ukk",
-                                    "extracurricular",
-                                    "cocurricular",
-                                    "attendance",
-                                    "homeroomNote",
-                                    "development",
-                                    "guardianResponse",
-                                    "signatures"
-                                  ]
-                                },
-                                {
-                                  "type": "string",
-                                  "pattern": "^custom:[a-z0-9]{1,12}$"
-                                }
-                              ]
+                              "type": "string",
+                              "description": "Salah satu dari title, identity, grades, internship, ukk, extracurricular, cocurricular, attendance, homeroomNote, development, guardianResponse, signatures, atau custom:<id> untuk tabel buatan"
                             },
                             "visible": {
                               "type": "boolean"
@@ -99009,6 +98961,10 @@
                                 "uppercase": {
                                   "type": "boolean",
                                   "description": "Nama sekolah dan baris kop ditulis kapital"
+                                },
+                                "useSchool": {
+                                  "type": "boolean",
+                                  "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                                 }
                               },
                               "required": [
@@ -99021,7 +98977,8 @@
                                 "line",
                                 "logoPosition",
                                 "secondLogo",
-                                "uppercase"
+                                "uppercase",
+                                "useSchool"
                               ],
                               "additionalProperties": false
                             },
@@ -99032,21 +98989,8 @@
                                 "type": "object",
                                 "properties": {
                                   "key": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "enum": [
-                                          "title",
-                                          "identity",
-                                          "grades",
-                                          "signatures"
-                                        ]
-                                      },
-                                      {
-                                        "type": "string",
-                                        "pattern": "^custom:[a-z0-9]{1,12}$"
-                                      }
-                                    ]
+                                    "type": "string",
+                                    "description": "Salah satu dari title, identity, grades, signatures, atau custom:<id> untuk tabel buatan"
                                   },
                                   "visible": {
                                     "type": "boolean"
@@ -99402,6 +99346,10 @@
                             "uppercase": {
                               "type": "boolean",
                               "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                             }
                           },
                           "required": [
@@ -99414,7 +99362,8 @@
                             "line",
                             "logoPosition",
                             "secondLogo",
-                            "uppercase"
+                            "uppercase",
+                            "useSchool"
                           ],
                           "additionalProperties": false
                         },
@@ -99425,29 +99374,8 @@
                             "type": "object",
                             "properties": {
                               "key": {
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "enum": [
-                                      "title",
-                                      "identity",
-                                      "grades",
-                                      "internship",
-                                      "ukk",
-                                      "extracurricular",
-                                      "cocurricular",
-                                      "attendance",
-                                      "homeroomNote",
-                                      "development",
-                                      "guardianResponse",
-                                      "signatures"
-                                    ]
-                                  },
-                                  {
-                                    "type": "string",
-                                    "pattern": "^custom:[a-z0-9]{1,12}$"
-                                  }
-                                ]
+                                "type": "string",
+                                "description": "Salah satu dari title, identity, grades, internship, ukk, extracurricular, cocurricular, attendance, homeroomNote, development, guardianResponse, signatures, atau custom:<id> untuk tabel buatan"
                               },
                               "visible": {
                                 "type": "boolean"
@@ -100520,6 +100448,10 @@
                             "uppercase": {
                               "type": "boolean",
                               "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                             }
                           },
                           "required": [
@@ -100532,7 +100464,8 @@
                             "line",
                             "logoPosition",
                             "secondLogo",
-                            "uppercase"
+                            "uppercase",
+                            "useSchool"
                           ],
                           "additionalProperties": false
                         },
@@ -100543,21 +100476,8 @@
                             "type": "object",
                             "properties": {
                               "key": {
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "enum": [
-                                      "title",
-                                      "identity",
-                                      "grades",
-                                      "signatures"
-                                    ]
-                                  },
-                                  {
-                                    "type": "string",
-                                    "pattern": "^custom:[a-z0-9]{1,12}$"
-                                  }
-                                ]
+                                "type": "string",
+                                "description": "Salah satu dari title, identity, grades, signatures, atau custom:<id> untuk tabel buatan"
                               },
                               "visible": {
                                 "type": "boolean"
@@ -148878,6 +148798,129 @@
                     "website": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "kop": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "showLogo": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "identity",
+                            "custom"
+                          ]
+                        },
+                        "preLines": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 120
+                          }
+                        },
+                        "show": {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "boolean"
+                            },
+                            "phone": {
+                              "type": "boolean"
+                            },
+                            "fax": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "website": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "address",
+                            "phone",
+                            "fax",
+                            "email",
+                            "website"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "customLines": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "maxLength": 160
+                              },
+                              "bold": {
+                                "type": "boolean"
+                              },
+                              "sizePt": {
+                                "type": "number",
+                                "minimum": 8,
+                                "maximum": 20
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "bold",
+                              "sizePt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "line": {
+                          "type": "string",
+                          "enum": [
+                            "double",
+                            "single",
+                            "none"
+                          ]
+                        },
+                        "logoPosition": {
+                          "type": "string",
+                          "enum": [
+                            "left",
+                            "right",
+                            "top"
+                          ],
+                          "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                        },
+                        "secondLogo": {
+                          "nullable": true,
+                          "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                          "type": "string",
+                          "maxLength": 400000,
+                          "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                        },
+                        "uppercase": {
+                          "type": "boolean",
+                          "description": "Nama sekolah dan baris kop ditulis kapital"
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "showLogo",
+                        "source",
+                        "preLines",
+                        "show",
+                        "customLines",
+                        "line",
+                        "logoPosition",
+                        "secondLogo",
+                        "uppercase"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Kop sekolah bersama; bawaan bila belum diatur"
                     }
                   },
                   "required": [
@@ -148895,7 +148938,8 @@
                     "phone",
                     "fax",
                     "email",
-                    "website"
+                    "website",
+                    "kop"
                   ],
                   "additionalProperties": false
                 }
@@ -149182,6 +149226,129 @@
                     "website": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "kop": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "showLogo": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "identity",
+                            "custom"
+                          ]
+                        },
+                        "preLines": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 120
+                          }
+                        },
+                        "show": {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "boolean"
+                            },
+                            "phone": {
+                              "type": "boolean"
+                            },
+                            "fax": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "website": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "address",
+                            "phone",
+                            "fax",
+                            "email",
+                            "website"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "customLines": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "maxLength": 160
+                              },
+                              "bold": {
+                                "type": "boolean"
+                              },
+                              "sizePt": {
+                                "type": "number",
+                                "minimum": 8,
+                                "maximum": 20
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "bold",
+                              "sizePt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "line": {
+                          "type": "string",
+                          "enum": [
+                            "double",
+                            "single",
+                            "none"
+                          ]
+                        },
+                        "logoPosition": {
+                          "type": "string",
+                          "enum": [
+                            "left",
+                            "right",
+                            "top"
+                          ],
+                          "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                        },
+                        "secondLogo": {
+                          "nullable": true,
+                          "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                          "type": "string",
+                          "maxLength": 400000,
+                          "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                        },
+                        "uppercase": {
+                          "type": "boolean",
+                          "description": "Nama sekolah dan baris kop ditulis kapital"
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "showLogo",
+                        "source",
+                        "preLines",
+                        "show",
+                        "customLines",
+                        "line",
+                        "logoPosition",
+                        "secondLogo",
+                        "uppercase"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Kop sekolah bersama; bawaan bila belum diatur"
                     }
                   },
                   "required": [
@@ -149199,7 +149366,8 @@
                     "phone",
                     "fax",
                     "email",
-                    "website"
+                    "website",
+                    "kop"
                   ],
                   "additionalProperties": false
                 }
@@ -149644,6 +149812,498 @@
         }
       }
     },
+    "/v1/school/kop": {
+      "put": {
+        "summary": "Simpan kop sekolah",
+        "tags": [
+          "School"
+        ],
+        "description": "Izin: `school:manage`. Kop sekolah bersama yang dipakai rapor, rapor sementara, lembar ujian, surat, kwitansi, dan SKL (dokumen yang memilih kop sekolah). Nama, alamat, kontak, dan logo utama tetap dari identitas sekolah; logo kedua berupa data URL PNG/JPEG sampai 400 KB. Bentuk tidak valid 400 `validation`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "showLogo": {
+                    "type": "boolean"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "identity",
+                      "custom"
+                    ]
+                  },
+                  "preLines": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 120
+                    }
+                  },
+                  "show": {
+                    "type": "object",
+                    "properties": {
+                      "address": {
+                        "type": "boolean"
+                      },
+                      "phone": {
+                        "type": "boolean"
+                      },
+                      "fax": {
+                        "type": "boolean"
+                      },
+                      "email": {
+                        "type": "boolean"
+                      },
+                      "website": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "address",
+                      "phone",
+                      "fax",
+                      "email",
+                      "website"
+                    ]
+                  },
+                  "customLines": {
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "maxLength": 160
+                        },
+                        "bold": {
+                          "type": "boolean"
+                        },
+                        "sizePt": {
+                          "type": "number",
+                          "minimum": 8,
+                          "maximum": 20
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "bold",
+                        "sizePt"
+                      ]
+                    }
+                  },
+                  "line": {
+                    "type": "string",
+                    "enum": [
+                      "double",
+                      "single",
+                      "none"
+                    ]
+                  },
+                  "logoPosition": {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "right",
+                      "top"
+                    ],
+                    "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                  },
+                  "secondLogo": {
+                    "nullable": true,
+                    "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                    "type": "string",
+                    "maxLength": 400000,
+                    "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                  },
+                  "uppercase": {
+                    "type": "boolean",
+                    "description": "Nama sekolah dan baris kop ditulis kapital"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "showLogo",
+                  "source",
+                  "preLines",
+                  "show",
+                  "customLines",
+                  "line",
+                  "logoPosition",
+                  "secondLogo",
+                  "uppercase"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Nama unit di sistem (`school.name`)"
+                    },
+                    "npsn": {
+                      "nullable": true,
+                      "description": "NPSN 8 angka; null pada sekolah lama yang belum mengisinya",
+                      "type": "string"
+                    },
+                    "educationProfile": {
+                      "nullable": true,
+                      "description": "Jenjang unit; hanya staf platform yang dapat mengubahnya",
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "description": "Kunci profil: sd, mi, smp, mts, sma, ma, smk, mak"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "teacherModel": {
+                          "type": "string",
+                          "enum": [
+                            "subject",
+                            "class"
+                          ],
+                          "description": "`subject` = guru mapel; `class` = guru kelas (SD/MI) yang mengampu banyak mapel"
+                        },
+                        "vocational": {
+                          "type": "boolean",
+                          "description": "Jenjang kejuruan: PKL dan UKK tersedia"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name",
+                        "teacherModel",
+                        "vocational"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "officialName": {
+                      "nullable": true,
+                      "description": "Nama pada kop; kosong = pakai `name`",
+                      "type": "string"
+                    },
+                    "logoUrl": {
+                      "nullable": true,
+                      "description": "Jalur gambar logo (publik, tidak bisa ditebak), null bila belum ada",
+                      "type": "string"
+                    },
+                    "street": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "village": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "district": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "city": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "province": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "postalCode": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "fax": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "website": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "kop": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "showLogo": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "identity",
+                            "custom"
+                          ]
+                        },
+                        "preLines": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 120
+                          }
+                        },
+                        "show": {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "boolean"
+                            },
+                            "phone": {
+                              "type": "boolean"
+                            },
+                            "fax": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "website": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "address",
+                            "phone",
+                            "fax",
+                            "email",
+                            "website"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "customLines": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "maxLength": 160
+                              },
+                              "bold": {
+                                "type": "boolean"
+                              },
+                              "sizePt": {
+                                "type": "number",
+                                "minimum": 8,
+                                "maximum": 20
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "bold",
+                              "sizePt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "line": {
+                          "type": "string",
+                          "enum": [
+                            "double",
+                            "single",
+                            "none"
+                          ]
+                        },
+                        "logoPosition": {
+                          "type": "string",
+                          "enum": [
+                            "left",
+                            "right",
+                            "top"
+                          ],
+                          "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                        },
+                        "secondLogo": {
+                          "nullable": true,
+                          "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                          "type": "string",
+                          "maxLength": 400000,
+                          "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                        },
+                        "uppercase": {
+                          "type": "boolean",
+                          "description": "Nama sekolah dan baris kop ditulis kapital"
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "showLogo",
+                        "source",
+                        "preLines",
+                        "show",
+                        "customLines",
+                        "line",
+                        "logoPosition",
+                        "secondLogo",
+                        "uppercase"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Kop sekolah bersama; bawaan bila belum diatur"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "npsn",
+                    "educationProfile",
+                    "officialName",
+                    "logoUrl",
+                    "street",
+                    "village",
+                    "district",
+                    "city",
+                    "province",
+                    "postalCode",
+                    "phone",
+                    "fax",
+                    "email",
+                    "website",
+                    "kop"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/school/identity/logo": {
       "post": {
         "summary": "Unggah logo sekolah",
@@ -149792,6 +150452,129 @@
                     "website": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "kop": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "showLogo": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "identity",
+                            "custom"
+                          ]
+                        },
+                        "preLines": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 120
+                          }
+                        },
+                        "show": {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "boolean"
+                            },
+                            "phone": {
+                              "type": "boolean"
+                            },
+                            "fax": {
+                              "type": "boolean"
+                            },
+                            "email": {
+                              "type": "boolean"
+                            },
+                            "website": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "address",
+                            "phone",
+                            "fax",
+                            "email",
+                            "website"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "customLines": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "maxLength": 160
+                              },
+                              "bold": {
+                                "type": "boolean"
+                              },
+                              "sizePt": {
+                                "type": "number",
+                                "minimum": 8,
+                                "maximum": 20
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "bold",
+                              "sizePt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "line": {
+                          "type": "string",
+                          "enum": [
+                            "double",
+                            "single",
+                            "none"
+                          ]
+                        },
+                        "logoPosition": {
+                          "type": "string",
+                          "enum": [
+                            "left",
+                            "right",
+                            "top"
+                          ],
+                          "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                        },
+                        "secondLogo": {
+                          "nullable": true,
+                          "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                          "type": "string",
+                          "maxLength": 400000,
+                          "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                        },
+                        "uppercase": {
+                          "type": "boolean",
+                          "description": "Nama sekolah dan baris kop ditulis kapital"
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "showLogo",
+                        "source",
+                        "preLines",
+                        "show",
+                        "customLines",
+                        "line",
+                        "logoPosition",
+                        "secondLogo",
+                        "uppercase"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Kop sekolah bersama; bawaan bila belum diatur"
                     }
                   },
                   "required": [
@@ -149809,7 +150592,8 @@
                     "phone",
                     "fax",
                     "email",
-                    "website"
+                    "website",
+                    "kop"
                   ],
                   "additionalProperties": false
                 }
@@ -157407,6 +158191,134 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "kop": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "showLogo": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "identity",
+                                "custom"
+                              ]
+                            },
+                            "preLines": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "show": {
+                              "type": "object",
+                              "properties": {
+                                "address": {
+                                  "type": "boolean"
+                                },
+                                "phone": {
+                                  "type": "boolean"
+                                },
+                                "fax": {
+                                  "type": "boolean"
+                                },
+                                "email": {
+                                  "type": "boolean"
+                                },
+                                "website": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "address",
+                                "phone",
+                                "fax",
+                                "email",
+                                "website"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "customLines": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 160
+                                  },
+                                  "bold": {
+                                    "type": "boolean"
+                                  },
+                                  "sizePt": {
+                                    "type": "number",
+                                    "minimum": 8,
+                                    "maximum": 20
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "bold",
+                                  "sizePt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "showLogo",
+                            "source",
+                            "preLines",
+                            "show",
+                            "customLines",
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase",
+                            "useSchool"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -157576,6 +158488,131 @@
                         "placeDate"
                       ]
                     }
+                  },
+                  "kop": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "showLogo": {
+                        "type": "boolean"
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "identity",
+                          "custom"
+                        ]
+                      },
+                      "preLines": {
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 120
+                        }
+                      },
+                      "show": {
+                        "type": "object",
+                        "properties": {
+                          "address": {
+                            "type": "boolean"
+                          },
+                          "phone": {
+                            "type": "boolean"
+                          },
+                          "fax": {
+                            "type": "boolean"
+                          },
+                          "email": {
+                            "type": "boolean"
+                          },
+                          "website": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "phone",
+                          "fax",
+                          "email",
+                          "website"
+                        ]
+                      },
+                      "customLines": {
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "maxLength": 160
+                            },
+                            "bold": {
+                              "type": "boolean"
+                            },
+                            "sizePt": {
+                              "type": "number",
+                              "minimum": 8,
+                              "maximum": 20
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "bold",
+                            "sizePt"
+                          ]
+                        }
+                      },
+                      "line": {
+                        "type": "string",
+                        "enum": [
+                          "double",
+                          "single",
+                          "none"
+                        ]
+                      },
+                      "logoPosition": {
+                        "type": "string",
+                        "enum": [
+                          "left",
+                          "right",
+                          "top"
+                        ],
+                        "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                      },
+                      "secondLogo": {
+                        "nullable": true,
+                        "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                        "type": "string",
+                        "maxLength": 400000,
+                        "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                      },
+                      "uppercase": {
+                        "type": "boolean",
+                        "description": "Nama sekolah dan baris kop ditulis kapital"
+                      },
+                      "useSchool": {
+                        "type": "boolean",
+                        "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "showLogo",
+                      "source",
+                      "preLines",
+                      "show",
+                      "customLines",
+                      "line",
+                      "logoPosition",
+                      "secondLogo",
+                      "uppercase",
+                      "useSchool"
+                    ]
                   }
                 },
                 "required": [
@@ -157678,6 +158715,134 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "kop": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "showLogo": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "identity",
+                                "custom"
+                              ]
+                            },
+                            "preLines": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "show": {
+                              "type": "object",
+                              "properties": {
+                                "address": {
+                                  "type": "boolean"
+                                },
+                                "phone": {
+                                  "type": "boolean"
+                                },
+                                "fax": {
+                                  "type": "boolean"
+                                },
+                                "email": {
+                                  "type": "boolean"
+                                },
+                                "website": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "address",
+                                "phone",
+                                "fax",
+                                "email",
+                                "website"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "customLines": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 160
+                                  },
+                                  "bold": {
+                                    "type": "boolean"
+                                  },
+                                  "sizePt": {
+                                    "type": "number",
+                                    "minimum": 8,
+                                    "maximum": 20
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "bold",
+                                  "sizePt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "showLogo",
+                            "source",
+                            "preLines",
+                            "show",
+                            "customLines",
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase",
+                            "useSchool"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -158014,6 +159179,134 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "kop": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "showLogo": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "identity",
+                                "custom"
+                              ]
+                            },
+                            "preLines": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "show": {
+                              "type": "object",
+                              "properties": {
+                                "address": {
+                                  "type": "boolean"
+                                },
+                                "phone": {
+                                  "type": "boolean"
+                                },
+                                "fax": {
+                                  "type": "boolean"
+                                },
+                                "email": {
+                                  "type": "boolean"
+                                },
+                                "website": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "address",
+                                "phone",
+                                "fax",
+                                "email",
+                                "website"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "customLines": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 160
+                                  },
+                                  "bold": {
+                                    "type": "boolean"
+                                  },
+                                  "sizePt": {
+                                    "type": "number",
+                                    "minimum": 8,
+                                    "maximum": 20
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "bold",
+                                  "sizePt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "showLogo",
+                            "source",
+                            "preLines",
+                            "show",
+                            "customLines",
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase",
+                            "useSchool"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -158183,6 +159476,131 @@
                         "placeDate"
                       ]
                     }
+                  },
+                  "kop": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "showLogo": {
+                        "type": "boolean"
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "identity",
+                          "custom"
+                        ]
+                      },
+                      "preLines": {
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 120
+                        }
+                      },
+                      "show": {
+                        "type": "object",
+                        "properties": {
+                          "address": {
+                            "type": "boolean"
+                          },
+                          "phone": {
+                            "type": "boolean"
+                          },
+                          "fax": {
+                            "type": "boolean"
+                          },
+                          "email": {
+                            "type": "boolean"
+                          },
+                          "website": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "phone",
+                          "fax",
+                          "email",
+                          "website"
+                        ]
+                      },
+                      "customLines": {
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "maxLength": 160
+                            },
+                            "bold": {
+                              "type": "boolean"
+                            },
+                            "sizePt": {
+                              "type": "number",
+                              "minimum": 8,
+                              "maximum": 20
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "bold",
+                            "sizePt"
+                          ]
+                        }
+                      },
+                      "line": {
+                        "type": "string",
+                        "enum": [
+                          "double",
+                          "single",
+                          "none"
+                        ]
+                      },
+                      "logoPosition": {
+                        "type": "string",
+                        "enum": [
+                          "left",
+                          "right",
+                          "top"
+                        ],
+                        "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                      },
+                      "secondLogo": {
+                        "nullable": true,
+                        "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                        "type": "string",
+                        "maxLength": 400000,
+                        "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                      },
+                      "uppercase": {
+                        "type": "boolean",
+                        "description": "Nama sekolah dan baris kop ditulis kapital"
+                      },
+                      "useSchool": {
+                        "type": "boolean",
+                        "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "showLogo",
+                      "source",
+                      "preLines",
+                      "show",
+                      "customLines",
+                      "line",
+                      "logoPosition",
+                      "secondLogo",
+                      "uppercase",
+                      "useSchool"
+                    ]
                   }
                 },
                 "required": [
@@ -158285,6 +159703,134 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "kop": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "showLogo": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "identity",
+                                "custom"
+                              ]
+                            },
+                            "preLines": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "show": {
+                              "type": "object",
+                              "properties": {
+                                "address": {
+                                  "type": "boolean"
+                                },
+                                "phone": {
+                                  "type": "boolean"
+                                },
+                                "fax": {
+                                  "type": "boolean"
+                                },
+                                "email": {
+                                  "type": "boolean"
+                                },
+                                "website": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "address",
+                                "phone",
+                                "fax",
+                                "email",
+                                "website"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "customLines": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 160
+                                  },
+                                  "bold": {
+                                    "type": "boolean"
+                                  },
+                                  "sizePt": {
+                                    "type": "number",
+                                    "minimum": 8,
+                                    "maximum": 20
+                                  }
+                                },
+                                "required": [
+                                  "text",
+                                  "bold",
+                                  "sizePt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "showLogo",
+                            "source",
+                            "preLines",
+                            "show",
+                            "customLines",
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase",
+                            "useSchool"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -158653,6 +160199,38 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                             }
                           },
                           "required": [
@@ -158661,7 +160239,12 @@
                             "source",
                             "preLines",
                             "show",
-                            "customLines"
+                            "customLines",
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase",
+                            "useSchool"
                           ],
                           "additionalProperties": false
                         },
@@ -158989,6 +160572,38 @@
                             "sizePt"
                           ]
                         }
+                      },
+                      "line": {
+                        "type": "string",
+                        "enum": [
+                          "double",
+                          "single",
+                          "none"
+                        ]
+                      },
+                      "logoPosition": {
+                        "type": "string",
+                        "enum": [
+                          "left",
+                          "right",
+                          "top"
+                        ],
+                        "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                      },
+                      "secondLogo": {
+                        "nullable": true,
+                        "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                        "type": "string",
+                        "maxLength": 400000,
+                        "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                      },
+                      "uppercase": {
+                        "type": "boolean",
+                        "description": "Nama sekolah dan baris kop ditulis kapital"
+                      },
+                      "useSchool": {
+                        "type": "boolean",
+                        "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                       }
                     },
                     "required": [
@@ -158997,7 +160612,12 @@
                       "source",
                       "preLines",
                       "show",
-                      "customLines"
+                      "customLines",
+                      "line",
+                      "logoPosition",
+                      "secondLogo",
+                      "uppercase",
+                      "useSchool"
                     ]
                   },
                   "title": {
@@ -159255,6 +160875,38 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                             }
                           },
                           "required": [
@@ -159263,7 +160915,12 @@
                             "source",
                             "preLines",
                             "show",
-                            "customLines"
+                            "customLines",
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase",
+                            "useSchool"
                           ],
                           "additionalProperties": false
                         },
@@ -159642,6 +161299,38 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                             }
                           },
                           "required": [
@@ -159650,7 +161339,12 @@
                             "source",
                             "preLines",
                             "show",
-                            "customLines"
+                            "customLines",
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase",
+                            "useSchool"
                           ],
                           "additionalProperties": false
                         },
@@ -163208,6 +164902,38 @@
                                 "sizePt"
                               ]
                             }
+                          },
+                          "line": {
+                            "type": "string",
+                            "enum": [
+                              "double",
+                              "single",
+                              "none"
+                            ]
+                          },
+                          "logoPosition": {
+                            "type": "string",
+                            "enum": [
+                              "left",
+                              "right",
+                              "top"
+                            ],
+                            "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                          },
+                          "secondLogo": {
+                            "nullable": true,
+                            "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                            "type": "string",
+                            "maxLength": 400000,
+                            "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                          },
+                          "uppercase": {
+                            "type": "boolean",
+                            "description": "Nama sekolah dan baris kop ditulis kapital"
+                          },
+                          "useSchool": {
+                            "type": "boolean",
+                            "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                           }
                         },
                         "required": [
@@ -163216,7 +164942,12 @@
                           "source",
                           "preLines",
                           "show",
-                          "customLines"
+                          "customLines",
+                          "line",
+                          "logoPosition",
+                          "secondLogo",
+                          "uppercase",
+                          "useSchool"
                         ]
                       },
                       "title": {
@@ -163489,6 +165220,38 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                             }
                           },
                           "required": [
@@ -163497,7 +165260,12 @@
                             "source",
                             "preLines",
                             "show",
-                            "customLines"
+                            "customLines",
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase",
+                            "useSchool"
                           ],
                           "additionalProperties": false
                         },
@@ -164216,6 +165984,38 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "line": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "single",
+                                "none"
+                              ]
+                            },
+                            "logoPosition": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "top"
+                              ],
+                              "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                            },
+                            "secondLogo": {
+                              "nullable": true,
+                              "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                              "type": "string",
+                              "maxLength": 400000,
+                              "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                            },
+                            "uppercase": {
+                              "type": "boolean",
+                              "description": "Nama sekolah dan baris kop ditulis kapital"
+                            },
+                            "useSchool": {
+                              "type": "boolean",
+                              "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                             }
                           },
                           "required": [
@@ -164224,7 +166024,12 @@
                             "source",
                             "preLines",
                             "show",
-                            "customLines"
+                            "customLines",
+                            "line",
+                            "logoPosition",
+                            "secondLogo",
+                            "uppercase",
+                            "useSchool"
                           ],
                           "additionalProperties": false
                         },
@@ -190059,6 +191864,10 @@
                                 "uppercase": {
                                   "type": "boolean",
                                   "description": "Nama sekolah dan baris kop ditulis kapital"
+                                },
+                                "useSchool": {
+                                  "type": "boolean",
+                                  "description": "true = pakai kop sekolah; false = kop buatan dokumen ini"
                                 }
                               },
                               "required": [
@@ -190071,7 +191880,8 @@
                                 "line",
                                 "logoPosition",
                                 "secondLogo",
-                                "uppercase"
+                                "uppercase",
+                                "useSchool"
                               ],
                               "additionalProperties": false
                             },
@@ -190082,29 +191892,8 @@
                                 "type": "object",
                                 "properties": {
                                   "key": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "enum": [
-                                          "title",
-                                          "identity",
-                                          "grades",
-                                          "internship",
-                                          "ukk",
-                                          "extracurricular",
-                                          "cocurricular",
-                                          "attendance",
-                                          "homeroomNote",
-                                          "development",
-                                          "guardianResponse",
-                                          "signatures"
-                                        ]
-                                      },
-                                      {
-                                        "type": "string",
-                                        "pattern": "^custom:[a-z0-9]{1,12}$"
-                                      }
-                                    ]
+                                    "type": "string",
+                                    "description": "Salah satu dari title, identity, grades, internship, ukk, extracurricular, cocurricular, attendance, homeroomNote, development, guardianResponse, signatures, atau custom:<id> untuk tabel buatan"
                                   },
                                   "visible": {
                                     "type": "boolean"
@@ -190379,6 +192168,129 @@
                             "website": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "kop": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "showLogo": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "identity",
+                                    "custom"
+                                  ]
+                                },
+                                "preLines": {
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  }
+                                },
+                                "show": {
+                                  "type": "object",
+                                  "properties": {
+                                    "address": {
+                                      "type": "boolean"
+                                    },
+                                    "phone": {
+                                      "type": "boolean"
+                                    },
+                                    "fax": {
+                                      "type": "boolean"
+                                    },
+                                    "email": {
+                                      "type": "boolean"
+                                    },
+                                    "website": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "address",
+                                    "phone",
+                                    "fax",
+                                    "email",
+                                    "website"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "customLines": {
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "maxLength": 160
+                                      },
+                                      "bold": {
+                                        "type": "boolean"
+                                      },
+                                      "sizePt": {
+                                        "type": "number",
+                                        "minimum": 8,
+                                        "maximum": 20
+                                      }
+                                    },
+                                    "required": [
+                                      "text",
+                                      "bold",
+                                      "sizePt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "line": {
+                                  "type": "string",
+                                  "enum": [
+                                    "double",
+                                    "single",
+                                    "none"
+                                  ]
+                                },
+                                "logoPosition": {
+                                  "type": "string",
+                                  "enum": [
+                                    "left",
+                                    "right",
+                                    "top"
+                                  ],
+                                  "description": "Logo sekolah di kiri, kanan, atau di atas teks kop"
+                                },
+                                "secondLogo": {
+                                  "nullable": true,
+                                  "description": "Logo kedua (mis. logo yayasan/dinas) sebagai data URL PNG/JPEG, di sisi seberang logo sekolah",
+                                  "type": "string",
+                                  "maxLength": 400000,
+                                  "pattern": "^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+                                },
+                                "uppercase": {
+                                  "type": "boolean",
+                                  "description": "Nama sekolah dan baris kop ditulis kapital"
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "showLogo",
+                                "source",
+                                "preLines",
+                                "show",
+                                "customLines",
+                                "line",
+                                "logoPosition",
+                                "secondLogo",
+                                "uppercase"
+                              ],
+                              "additionalProperties": false,
+                              "description": "Kop sekolah bersama; bawaan bila belum diatur"
                             }
                           },
                           "required": [
@@ -190396,7 +192308,8 @@
                             "phone",
                             "fax",
                             "email",
-                            "website"
+                            "website",
+                            "kop"
                           ],
                           "additionalProperties": false
                         }

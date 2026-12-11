@@ -36,6 +36,7 @@ import { errorKey } from '@/lib/errors';
 import { formatCalendarDate } from '@/lib/format-date';
 import { formatRupiah } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { loadSchoolKop } from '../report-cards/pdf/print';
 import {
   lineKey,
   paymentOrder,
@@ -248,7 +249,7 @@ export function CashierView() {
 
   async function downloadPayment(id: string) {
     try {
-      await downloadReceiptPdf(await fetchReceipt(id));
+      await downloadReceiptPdf(await fetchReceipt(id), await loadSchoolKop(queryClient, school.schoolId));
     } catch {
       toast.error(t('pdfError'));
     }

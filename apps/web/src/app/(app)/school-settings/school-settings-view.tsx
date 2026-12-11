@@ -62,6 +62,7 @@ import {
 } from '@/lib/report-v2';
 import { cn } from '@/lib/utils';
 import { IdentityPanel } from './identity-panel';
+import { KopPanel } from './kop-panel';
 import { ModulesPanel } from './modules-panel';
 import {
   GENERAL_ORDER,
@@ -1034,8 +1035,13 @@ export function SchoolSettingsView() {
   const t = useTranslations('schoolSettings');
   const canManage = useSchool().can('school:manage');
   const [tab, setTab] = useState('identity');
+  // ?tab=kop dari tautan "atur kop sekolah" di pengaturan dokumen (dibaca setelah hidrasi).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'kop') setTab('kop');
+  }, []);
   const panels = [
     { id: 'identity', label: t('tabIdentity'), body: <IdentityPanel /> },
+    { id: 'kop', label: t('tabKop'), body: <KopPanel /> },
     { id: 'general', label: t('tabGeneral'), body: <GeneralSettings /> },
     { id: 'levels', label: t('tabLevels'), body: <LevelsPanel /> },
     ...(canManage ? [{ id: 'modules', label: t('tabModules'), body: <ModulesPanel /> }] : []),

@@ -3,8 +3,10 @@
 import { type ExamPaperConfig, examDateParts, examTimeRange, renderExamTemplate } from '@edusync/contracts';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { HtmlKop } from '@/components/kop-html';
 import { RichText } from '@/components/rich-text';
 import type { paths } from '@/lib/api-types';
+import { kopSourceOf } from '@/lib/kop';
 
 /** Data cetak satu ujian: bentuk sama dengan GET /v1/exams/{id}/print. */
 export type SheetData = paths['/v1/exams/{id}/print']['get']['responses'][200]['content']['application/json'];
@@ -75,52 +77,7 @@ export function sheetVars(d: SheetData) {
 const KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 function Kop({ d }: { d: SheetData }) {
-  const { config: c, school: s } = d;
-  if (!c.kop.enabled) return null;
-  const contact = [
-    c.kop.show.phone && s.phone ? `${L.tel} ${s.phone}` : '',
-    c.kop.show.fax && s.fax ? `${L.fax} ${s.fax}` : '',
-    c.kop.show.email && s.email ? `${L.email}: ${s.email}` : '',
-    c.kop.show.website && s.website ? `${L.web}: ${s.website}` : '',
-  ].filter(Boolean);
-  const address = c.kop.show.address ? composeAddress(s) : '';
-  return (
-    <header className="flex items-center gap-4 border-b-[3px] border-double border-black pb-2">
-      {c.kop.showLogo && s.logoUrl && (
-        // biome-ignore lint/performance/noImgElement: logo kecil dari API sendiri.
-        <img src={s.logoUrl} alt="" className="size-20 shrink-0 object-contain" />
-      )}
-      <div className="min-w-0 flex-1 text-center leading-snug">
-        {c.kop.preLines.filter(Boolean).map((line) => (
-          <p key={line} className="font-semibold uppercase">
-            {line}
-          </p>
-        ))}
-        {c.kop.source === 'identity' ? (
-          <>
-            <p className="text-[1.35em] leading-tight font-bold uppercase">{s.officialName || s.name}</p>
-            {address && <p className="text-[0.85em]">{address}</p>}
-            {contact.length > 0 && <p className="text-[0.85em]">{contact.join(' · ')}</p>}
-          </>
-        ) : (
-          c.kop.customLines
-            .filter((l) => l.text.trim())
-            .map((l, i) => (
-              <p
-                // biome-ignore lint/suspicious/noArrayIndexKey: baris kop boleh kembar, urutan adalah identitasnya.
-                key={i}
-                style={{ fontSize: `${l.sizePt}pt` }}
-                className={l.bold ? 'font-bold' : undefined}
-              >
-                {l.text}
-              </p>
-            ))
-        )}
-      </div>
-      {/* Penyeimbang logo supaya teks tetap di tengah halaman. */}
-      {c.kop.showLogo && s.logoUrl && <span aria-hidden className="size-20 shrink-0" />}
-    </header>
-  );
+  return <HtmlKop kop={d.config.kop} src={kopSourceOf(d.school)} />;
 }
 
 function Heading({ d, title }: { d: SheetData; title?: string }) {

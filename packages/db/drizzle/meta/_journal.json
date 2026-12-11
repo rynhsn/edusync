@@ -1002,6 +1002,13 @@
       "when": 1800333000000,
       "tag": "0142_report_layout",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1800334000000,
+      "tag": "0143_school_kop",
+      "breakpoints": true
     }
   ]
 }

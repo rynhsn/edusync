@@ -258,6 +258,7 @@ export function TemplatesView() {
             <LetterPaper
               schoolName={letterhead.schoolName}
               address={letterhead.address}
+              kop={letterhead.kop}
               number={SAMPLE_VARS.nomor}
               text={sample(list.find((x) => x.id === previewing)?.body ?? '')}
               dateText={SAMPLE_VARS.tanggal}
@@ -349,6 +350,7 @@ export function TemplatesView() {
                     <LetterPaper
                       schoolName={letterhead.schoolName}
                       address={letterhead.address}
+                      kop={letterhead.kop}
                       number={SAMPLE_VARS.nomor}
                       text={sample(form.body)}
                       dateText={SAMPLE_VARS.tanggal}

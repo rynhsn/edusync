@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { DEFAULT_SCHOOL_KOP, documentKopSchema, mergeDeep, storedUseSchool } from './school-kop';
+
+export { mergeDeep };
 
 /**
  * Pengaturan lembar ujian cetak: kop, judul, blok keterangan di bawah kop, petunjuk umum, dan blok identitas siswa.
@@ -31,24 +34,7 @@ export const examPaperConfigSchema = z.object({
   paperSize: z.enum(EXAM_PAPER_SIZES),
   marginMm: z.number().int().min(8).max(30),
   fontSizePt: z.number().min(9).max(14),
-  kop: z.object({
-    enabled: z.boolean(),
-    showLogo: z.boolean(),
-    /** `identity` = nama, alamat, dan kontak diambil dari identitas sekolah; `custom` = baris buatan sendiri. */
-    source: z.enum(['identity', 'custom']),
-    /** Baris di atas nama sekolah (mis. nama yayasan atau instansi), dipakai pada kedua sumber. */
-    preLines: z.array(text(120)).max(3),
-    show: z.object({
-      address: z.boolean(),
-      phone: z.boolean(),
-      fax: z.boolean(),
-      email: z.boolean(),
-      website: z.boolean(),
-    }),
-    customLines: z
-      .array(z.object({ text: text(160), bold: z.boolean(), sizePt: z.number().min(8).max(20) }))
-      .max(6),
-  }),
+  kop: documentKopSchema,
   title: z.object({ enabled: z.boolean(), template: text(200) }),
   info: z.object({
     enabled: z.boolean(),
@@ -72,13 +58,11 @@ export const DEFAULT_EXAM_PAPER: ExamPaperConfig = {
   paperSize: 'A4',
   marginMm: 15,
   fontSizePt: 11,
+  // Lembar ujian dulu menampilkan telepon, fax, dan email; bawaan itu dipertahankan untuk kop buatan sendiri.
   kop: {
-    enabled: true,
-    showLogo: true,
-    source: 'identity',
-    preLines: [],
+    ...DEFAULT_SCHOOL_KOP,
     show: { address: true, phone: true, fax: true, email: true, website: false },
-    customLines: [],
+    useSchool: true,
   },
   title: { enabled: true, template: '{examName} {semester} TAHUN PELAJARAN {academicYear}' },
   info: {
@@ -109,20 +93,9 @@ export const DEFAULT_EXAM_PAPER: ExamPaperConfig = {
 /** Gabungkan konfigurasi tersimpan (boleh sebagian/usang) dengan bawaan; nilai tak valid kembali ke bawaan. */
 export function resolveExamPaper(stored: unknown): ExamPaperConfig {
   const merged = mergeDeep(DEFAULT_EXAM_PAPER, stored);
+  merged.kop = { ...merged.kop, useSchool: storedUseSchool((stored as { kop?: unknown } | null)?.kop) };
   const parsed = examPaperConfigSchema.safeParse(merged);
   return parsed.success ? parsed.data : DEFAULT_EXAM_PAPER;
-}
-
-/** Gabung dalam: objek digabung per kunci (kunci asing dibuang), nilai lain (termasuk larik) diganti utuh. */
-export function mergeDeep<T>(base: T, over: unknown): T {
-  if (over === undefined || over === null) return base;
-  if (Array.isArray(base) || typeof base !== 'object' || base === null) return over as T;
-  if (typeof over !== 'object' || Array.isArray(over)) return base;
-  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
-  for (const [k, v] of Object.entries(over as Record<string, unknown>)) {
-    if (k in out) out[k] = mergeDeep(out[k], v);
-  }
-  return out as T;
 }
 
 /** Isi penampung `{nama}`; yang tak dikenal atau kosong menjadi string kosong. Spasi ganda dirapikan. */

@@ -1,17 +1,7 @@
-import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
-import { Suspense } from 'react';
-import { ReportDesignerView } from './designer-view';
+import { redirect } from 'next/navigation';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('reportDesigner');
-  return { title: t('title') };
-}
-
-export default function Page() {
-  return (
-    <Suspense>
-      <ReportDesignerView />
-    </Suspense>
-  );
+/** Designer kini menjadi tab Rapor dan Rapor sementara di Pengaturan rapor; tautan lama diarahkan ke sana. */
+export default async function Page({ searchParams }: { searchParams: Promise<{ doc?: string }> }) {
+  const { doc } = await searchParams;
+  redirect(`/report-cards/settings?tab=${doc === 'interim' ? 'interim' : 'report'}`);
 }

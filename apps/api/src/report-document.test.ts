@@ -348,7 +348,10 @@ describe('rute sungguhan membuang kunci snapshot yang tidak ada di skema respons
     expect(staff.statusCode).toBe(200);
     expect(portal.statusCode).toBe(200);
     expect(staff.json()).toEqual(snapshot);
-    expect(portal.json()).toEqual(snapshot);
+    // `print` = tata letak dan identitas kop terkini (bukan bagian snapshot).
+    const { print, ...portalDoc } = portal.json();
+    expect(print).toBeDefined();
+    expect(portalDoc).toEqual(snapshot);
     expect(reportDocumentSchema.parse(snapshot)).toEqual(snapshot);
   });
 
@@ -376,7 +379,7 @@ describe('rute sungguhan membuang kunci snapshot yang tidak ada di skema respons
       });
 
       const staff = (await call('GET', staffUrl(), adminCookie)).json();
-      const portal = (await call('GET', portalUrl(), guardianCookie)).json();
+      const { print: _print, ...portal } = (await call('GET', portalUrl(), guardianCookie)).json();
       for (const body of [staff, portal]) {
         // Sejak tahap 3.2 rute memakai skema yang mendeklarasikan bagian v2: kunci v2 BERTAHAN, kunci yang tidak
         // dideklarasikan tetap dibuang diam-diam oleh serializer.

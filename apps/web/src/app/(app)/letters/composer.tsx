@@ -397,6 +397,7 @@ export function Composer({ initial }: { initial?: ComposerInitial }) {
             <LetterPaper
               schoolName={letterhead.schoolName}
               address={letterhead.address}
+              kop={letterhead.kop}
               number={initial?.number ?? null}
               text={previewText}
               dateText={formatIdDate(letterDate)}

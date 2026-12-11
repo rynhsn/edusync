@@ -1,4 +1,6 @@
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import type { KopSource } from '@/lib/kop';
+import { PdfKop } from '../../report-cards/pdf/layout-pdf';
 import { formatIdDate, methodLabel, rupiahText, terbilangRupiah } from './format';
 import type { ReceiptDoc } from './types';
 
@@ -81,7 +83,7 @@ const styles = StyleSheet.create({
 const W = { no: 26, amount: 100 };
 
 /** Kwitansi pembayaran satu halaman A5 lanskap; rincian yang sangat panjang menyambung ke halaman berikut. */
-export function ReceiptDocument({ receipt }: { receipt: ReceiptDoc }) {
+export function ReceiptDocument({ receipt, kop }: { receipt: ReceiptDoc; kop?: KopSource | null }) {
   const place = formatIdDate(receipt.paidAt);
   const student = receipt.student;
   return (
@@ -100,10 +102,14 @@ export function ReceiptDocument({ receipt }: { receipt: ReceiptDoc }) {
           </>
         ) : null}
 
-        <View style={styles.kop}>
-          <Text style={styles.school}>{receipt.school.name}</Text>
-          {receipt.school.address ? <Text style={styles.address}>{receipt.school.address}</Text> : null}
-        </View>
+        {kop ? (
+          <PdfKop kop={kop.schoolKop} src={kop} />
+        ) : (
+          <View style={styles.kop}>
+            <Text style={styles.school}>{receipt.school.name}</Text>
+            {receipt.school.address ? <Text style={styles.address}>{receipt.school.address}</Text> : null}
+          </View>
+        )}
         <Text style={styles.title}>KWITANSI PEMBAYARAN</Text>
 
         <View style={styles.meta} wrap={false}>

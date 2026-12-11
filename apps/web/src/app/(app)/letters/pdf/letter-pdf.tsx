@@ -1,4 +1,5 @@
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { PdfKop } from '../../report-cards/pdf/layout-pdf';
 import { bodyLines, splitSignatureTail } from '../format';
 import type { LetterPdfDoc } from './types';
 
@@ -73,11 +74,19 @@ export function LetterDocument({ doc }: { doc: LetterPdfDoc }) {
       modificationDate={fixedDate(doc.dateIso)}
     >
       <Page size="A4" style={styles.page}>
-        <View style={styles.kop}>
-          <Text style={styles.school}>{doc.schoolName}</Text>
-          {doc.address ? <Text style={styles.address}>{doc.address}</Text> : null}
-        </View>
-        <View style={styles.kopRule} />
+        {doc.kop ? (
+          <View style={{ marginBottom: 6 }}>
+            <PdfKop kop={doc.kop.schoolKop} src={doc.kop} />
+          </View>
+        ) : (
+          <>
+            <View style={styles.kop}>
+              <Text style={styles.school}>{doc.schoolName}</Text>
+              {doc.address ? <Text style={styles.address}>{doc.address}</Text> : null}
+            </View>
+            <View style={styles.kopRule} />
+          </>
+        )}
 
         {hasNumber ? null : <Text style={{ marginBottom: 8 }}>Nomor: {doc.number}</Text>}
 

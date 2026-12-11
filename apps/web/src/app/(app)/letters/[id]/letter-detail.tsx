@@ -36,6 +36,7 @@ import { toBase64 } from '@/lib/file-base64';
 import { formatCalendarDate } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 import { saveLetterHandoff } from '../../messaging/letter-handoff';
+import { kopFromIdentity } from '../../report-cards/pdf/print';
 import { formatIdDate, formatIdDateTime, letterFileName } from '../format';
 import { IncomingDialog } from '../incoming-dialog';
 import { LetterPaper, PaperSheet, type PaperSigner } from '../letter-paper';
@@ -199,6 +200,10 @@ export function LetterDetail({ id }: { id: string }) {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: key });
 
+  /** Kop PDF dengan logo sebagai data URL. */
+  const pdfKop = async () =>
+    letterhead.identity ? kopFromIdentity(letterhead.identity, school.schoolId, letterhead.address) : null;
+
   /** Buat PDF dari data yang ada dan kembalikan blob dan hash-nya. */
   async function buildPdf(token: string, signer: NonNullable<PaperSigner>) {
     if (!l) throw new Error('letter');
@@ -206,6 +211,7 @@ export function LetterDetail({ id }: { id: string }) {
     const blob = await renderLetterPdf({
       schoolName: letterhead.schoolName,
       address: letterhead.address,
+      kop: await pdfKop(),
       number: l.number,
       subject: l.subject,
       text,
@@ -243,6 +249,7 @@ export function LetterDetail({ id }: { id: string }) {
         const blob = await renderLetterPdf({
           schoolName: letterhead.schoolName,
           address: letterhead.address,
+          kop: await pdfKop(),
           number: res.number,
           subject: res.subject,
           text: finalText,
@@ -535,6 +542,7 @@ export function LetterDetail({ id }: { id: string }) {
               <LetterPaper
                 schoolName={letterhead.schoolName}
                 address={letterhead.address}
+                kop={letterhead.kop}
                 number={l.number}
                 text={text}
                 dateText={formatIdDate(l.letterDate)}

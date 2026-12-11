@@ -259,6 +259,7 @@
     }
   },
   "documentTemplate": {
+    "kopTitle": "Kop",
     "title": "Templat dokumen: {kind}",
     "kind": {
       "skl": "SKL",
@@ -4864,6 +4865,11 @@
     "noSubjects": "Belum ada penilaian di kelas ini pada semester ini, jadi belum ada kolom mata pelajaran."
   },
   "reportCards": {
+    "tabGeneral": "Umum",
+    "tabDescriptions": "Deskripsi",
+    "tabReport": "Rapor",
+    "tabInterim": "Rapor sementara",
+    "tabSmk": "SMK",
     "readiness": {
       "title": "Daftar cek kesiapan rapor",
       "hint": "Hal yang membuat mapel hilang dari rapor atau nilainya belum masuk.",
@@ -8798,9 +8804,19 @@
     "subtitle": "Zona waktu, hari efektif, semester, jam pelajaran, dan daftar tingkat kelas untuk unit ini.",
     "tabsLabel": "Bagian pengaturan sekolah",
     "tabIdentity": "Identitas",
+    "tabKop": "Kop",
     "tabGeneral": "Umum",
     "tabLevels": "Jenjang",
     "tabModules": "Modul",
+    "kop": {
+      "title": "Kop sekolah",
+      "subtitle": "Diatur sekali dan dipakai rapor, rapor sementara, lembar ujian, surat, kwitansi, dan SKL. Nama, alamat, kontak, dan logo diambil dari tab Identitas.",
+      "save": "Simpan kop",
+      "saved": "Kop sekolah disimpan.",
+      "preview": "Pratinjau",
+      "off": "Kop tidak ditampilkan.",
+      "usedBy": "Rapor, lembar ujian, dan SKL bisa memilih kop sendiri di pengaturannya masing-masing; surat dan kwitansi selalu memakai kop sekolah."
+    },
     "identity": {
       "title": "Identitas sekolah",
       "body": "Logo, alamat lengkap, dan kontak resmi unit ini. Dipakai di kop lembar ujian dan surat, dan bisa dipakai di situs sekolah.",
@@ -9916,6 +9932,7 @@
     "reportSaved": "Pengaturan rapor kejuruan disimpan."
   },
   "reportDesigner": {
+    "interimNeedsColumns": "Tambahkan minimal satu kolom nilai supaya templat rapor sementara tersimpan.",
     "title": "Designer rapor",
     "subtitle": "Atur tata letak PDF rapor: kertas, kop, urutan bagian, kolom tabel, dan tanda tangan. Pratinjau memakai contoh murid.",
     "docReport": "Rapor hasil belajar",
@@ -9930,6 +9947,11 @@
     "paperSize": "Ukuran kertas",
     "margin": "Margin",
     "fontSize": "Ukuran huruf",
+    "kopMode": "Kop yang dipakai",
+    "kopMode_school": "Kop sekolah",
+    "kopMode_custom": "Buat kop sendiri untuk dokumen ini",
+    "kopSchoolHint": "Isi kop mengikuti kop sekolah.",
+    "kopSchoolLink": "Atur kop sekolah",
     "fontFamily": "Jenis huruf",
     "fontHelvetica": "Sans (Helvetica)",
     "fontTimes": "Serif (Times New Roman)",
