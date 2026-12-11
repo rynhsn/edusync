@@ -50,6 +50,8 @@ import {
   loadSectionNotes,
   requireSemesterClass,
 } from '../report-card-lib';
+import { buildInterim, requireComponents } from '../report-interim-lib';
+import { interimTemplateSchema } from '../report-interim-template';
 import { assertStudentsReportNotFinal } from '../report-lock-lib';
 import { reportReadiness } from '../report-readiness-lib';
 import { withResponses } from '../report-response-lib';
@@ -107,6 +109,9 @@ const settingsSchema = z.object({
     .describe(
       `Templat kalimat sisi tinggi memuat {tp}; null = templat bawaan ("${DEFAULT_NARRATIVE_HIGH_TEMPLATE}")`,
     ),
+  interimTemplate: interimTemplateSchema
+    .nullable()
+    .describe('Templat rapor sementara (ATS); null = belum diatur, tombol cetak meminta templat diatur dulu'),
   narrativeLowTemplate: z
     .string()
     .nullable()
@@ -168,6 +173,12 @@ const settingsBody = z.object({
     .describe('Dihilangkan = tidak berubah'),
   narrativeHighTemplate: narrativeTemplate,
   narrativeLowTemplate: narrativeTemplate,
+  interimTemplate: interimTemplateSchema
+    .nullable()
+    .optional()
+    .describe(
+      'Dihilangkan = tidak berubah; null = hapus templat; komponen kolom harus milik sekolah (400 `invalid_reference`)',
+    ),
 });
 
 const sectionText = z
@@ -239,7 +250,8 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           'dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan ' +
           '`narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa ' +
           '`{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari ' +
-          'snapshot; draf memakai pengaturan terbaru).',
+          'snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor ' +
+          'sementara (ATS), 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`.',
         headers: schoolHeader,
         body: settingsBody,
         response: { 200: settingsSchema, 400: errorSchema, ...guarded },
@@ -248,6 +260,12 @@ export async function reportCardRoutes(instance: FastifyInstance) {
     async (request) => {
       const ctx = request.ctx as TenantContext;
       return tenant(request, async (tx) => {
+        if (request.body.interimTemplate) {
+          await requireComponents(
+            tx,
+            request.body.interimTemplate.columns.map((x) => x.componentId),
+          );
+        }
         // Bagian opsional yang dihilangkan tidak ikut ditulis: sisipan pertama memakai bawaan kolom, pembaruan membiarkannya.
         const {
           showCocurricular,
@@ -256,6 +274,7 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           narrativeMaxItems,
           narrativeHighTemplate,
           narrativeLowTemplate,
+          interimTemplate,
           ...core
         } = request.body;
         const optional = {
@@ -265,6 +284,7 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           ...(narrativeMaxItems !== undefined ? { narrativeMaxItems } : {}),
           ...(narrativeHighTemplate !== undefined ? { narrativeHighTemplate } : {}),
           ...(narrativeLowTemplate !== undefined ? { narrativeLowTemplate } : {}),
+          ...(interimTemplate !== undefined ? { interimTemplate } : {}),
         };
         await tx
           .insert(reportSetting)
@@ -437,6 +457,95 @@ export async function reportCardRoutes(instance: FastifyInstance) {
         const { cls } = await requireSemesterClass(tx, semesterId, classId);
         if (!(await canViewClass(tx, ctx, cls.homeroomTeacherId))) throw notAllowed();
         return reportReadiness(tx, semesterId, cls);
+      });
+    },
+  );
+
+  /* ---------- Rapor sementara (ATS) ---------- */
+
+  app.get(
+    '/v1/report-cards/interim',
+    {
+      onRequest: readGate,
+      schema: {
+        tags: tag,
+        summary: 'Rapor sementara (ATS) satu kelas',
+        description:
+          'Izin: `report_card:read` + hak lihat kelas (pemegang `report_card:manage`, kepala sekolah, kurikulum, atau wali kelas itu; ' +
+          'selain itu 403); modul `grades`. Bahan cetak rapor sementara tengah semester menurut templat sekolah ' +
+          '(`interimTemplate` di pengaturan rapor); templat belum diatur: 400 `interim_template_missing`. Murid dan mapel sama dengan ' +
+          'daftar rapor (termasuk saringan mapel pilihan per murid). `columns` = kolom nilai menurut templat (judul = judul templat ' +
+          'atau nama komponen); tiap `cells` sejajar dengan `columns` = rata-rata persentase skor (nilai / skor maksimum x 100) ' +
+          'pada penilaian komponen itu, dibulatkan ke bilangan bulat; `null` bila belum ada skor. Penilaian asesmen awal ' +
+          '(`purpose = initial`) dan skor kosong diabaikan. `titles` sudah terisi `{tahun}` dan `{semester}`. `groups` berurutan menurut ' +
+          '`ref_subject_group.sort` (`label: null` = mapel tanpa kelompok, paling akhir); mapel dalam kelompok berurutan seperti rapor. ' +
+          '`place` = tempat templat, cadangan kota pengaturan rapor. Dihitung dari nilai terkini (bukan snapshot). Semester/kelas ' +
+          'tidak sah atau beda tahun ajaran: 400 `invalid_reference`.',
+        headers: schoolHeader,
+        querystring: listQuery,
+        response: {
+          200: z.object({
+            school: z.object({
+              name: z.string(),
+              address: z.string().nullable(),
+              city: z.string().nullable(),
+            }),
+            className: z.string(),
+            semesterName: z.string(),
+            academicYear: z.string(),
+            homeroomTeacher: z.object({ name: z.string(), nip: z.string().nullable() }).nullable(),
+            principal: z.object({ name: z.string(), nip: z.string().nullable() }).nullable(),
+            titles: z.array(z.string()),
+            showGroupHeadings: z.boolean(),
+            signatures: z.object({ homeroom: z.boolean(), principal: z.boolean(), parent: z.boolean() }),
+            place: z.string().nullable(),
+            columns: z.array(z.object({ componentId: z.uuid(), heading: z.string() })),
+            groups: z.array(
+              z.object({
+                label: z.string().nullable(),
+                section: z.string().nullable(),
+                subjects: z.array(z.object({ id: z.uuid(), name: z.string() })),
+              }),
+            ),
+            students: z.array(
+              z.object({
+                id: z.uuid(),
+                name: z.string(),
+                nis: z.string().nullable(),
+                nisn: z.string().nullable(),
+                rows: z.array(
+                  z.object({
+                    subjectId: z.uuid(),
+                    cells: z.array(z.number().int().nullable()),
+                  }),
+                ),
+              }),
+            ),
+          }),
+          400: errorSchema,
+          ...guarded,
+        },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const { semesterId, classId } = request.query;
+      return tenant(request, async (tx) => {
+        const { sem, cls } = await requireSemesterClass(tx, semesterId, classId);
+        if (!(await canViewClass(tx, ctx, cls.homeroomTeacherId))) throw notAllowed();
+        const c = await loadClassContext(tx, sem, cls);
+        const tpl = c.reportSettings.interimTemplate;
+        if (!tpl) {
+          throw new HttpError(400, 'interim_template_missing', 'Templat rapor sementara belum diatur.');
+        }
+        return {
+          school: { name: c.schoolName, address: c.reportSettings.address, city: c.reportSettings.city },
+          className: cls.name,
+          semesterName: sem.name,
+          academicYear: c.yearName,
+          homeroomTeacher: c.homeroomTeacher,
+          ...(await buildInterim(tx, c, tpl)),
+        };
       });
     },
   );

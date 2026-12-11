@@ -2507,6 +2507,8 @@ export const reportSetting = pgTable('report_setting', {
   /** Templat kalimat narasi memuat `{tp}`; NULL = templat bawaan di kontrak. CHECK di SQL tangan 0099. */
   narrativeHighTemplate: text('narrative_high_template'),
   narrativeLowTemplate: text('narrative_low_template'),
+  /** Templat rapor sementara (ATS): kolom, judul, penanda tangan; bentuk divalidasi zod di API. NULL = belum diatur. */
+  interimTemplate: jsonb('interim_template'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

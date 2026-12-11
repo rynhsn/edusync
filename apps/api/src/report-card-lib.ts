@@ -71,6 +71,7 @@ import { HttpError } from './http-error';
 import { pklThresholds, pklWeights } from './pkl-lib';
 import { principalSigner } from './principal-lib';
 import { applyReportGroups, loadReportGroups } from './report-group-lib';
+import { type InterimTemplate, interimTemplateSchema } from './report-interim-template';
 import { isNarrativeStale, loadObjectiveNarratives, type ObjectiveNarratives } from './report-narrative-lib';
 import { semesterRosterOf } from './student-mobility-lib';
 import { type SubjectTakers, takersOf, takes } from './subject-roster-lib';
@@ -98,6 +99,8 @@ export interface ReportSettings {
   /** Templat kalimat narasi memuat `{tp}`; null = templat bawaan di kontrak. */
   narrativeHighTemplate: string | null;
   narrativeLowTemplate: string | null;
+  /** Templat rapor sementara (ATS); null = belum diatur. */
+  interimTemplate: InterimTemplate | null;
 }
 
 export const DEFAULT_REPORT_SETTINGS: ReportSettings = {
@@ -113,6 +116,7 @@ export const DEFAULT_REPORT_SETTINGS: ReportSettings = {
   narrativeMaxItems: DEFAULT_NARRATIVE_MAX_ITEMS,
   narrativeHighTemplate: null,
   narrativeLowTemplate: null,
+  interimTemplate: null,
 };
 
 export async function loadReportSettings(tx: Tx): Promise<ReportSettings> {
@@ -134,6 +138,7 @@ export async function loadReportSettings(tx: Tx): Promise<ReportSettings> {
     narrativeMaxItems: s.narrativeMaxItems,
     narrativeHighTemplate: s.narrativeHighTemplate,
     narrativeLowTemplate: s.narrativeLowTemplate,
+    interimTemplate: interimTemplateSchema.safeParse(s.interimTemplate).data ?? null,
   };
 }
 

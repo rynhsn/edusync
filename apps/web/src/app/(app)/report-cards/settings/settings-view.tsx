@@ -40,6 +40,7 @@ import {
   validateReportSettings,
 } from '../report-card-validation';
 import { Textarea } from '../textarea';
+import { InterimTemplateCard } from './interim-card';
 import { VocationalReportCard } from './vocational-card';
 
 const TEXT_KEYS = ['principalName', 'principalNip', 'city', 'address'] as const;
@@ -425,6 +426,7 @@ export function ReportCardSettingsView() {
           </div>
         </form>
       )}
+      <InterimTemplateCard />
       <VocationalReportCard />
     </PageBody>
   );

@@ -455,6 +455,7 @@ describe('pengaturan', () => {
       narrativeMaxItems: 2,
       narrativeHighTemplate: null,
       narrativeLowTemplate: null,
+      interimTemplate: null,
     };
     expect(put.json()).toEqual(withDefaults);
     expect((await call('GET', '/v1/report-cards/settings', waliCookie)).json()).toEqual(withDefaults);
@@ -1279,6 +1280,88 @@ describe('lintas sekolah', () => {
     expect(own).toEqual([expect.objectContaining({ name: 'Siswa Lain', status: 'draft', subjectsTotal: 0 })]);
     // Rapor final sekolah ini tidak berubah oleh semua percobaan di atas.
     expect((await call('GET', docUrl(ids.ani), adminCookie)).json().status).toBe('final');
+  });
+});
+
+describe('rapor sementara (ATS)', () => {
+  const interimUrl = () => `/v1/report-cards/interim?semesterId=${ids.semester}&classId=${ids.class7A}`;
+  // Pengaturan rapor lengkap; hanya interimTemplate yang berubah antar panggilan.
+  const putTemplate = (cookie: string, interimTemplate: unknown) =>
+    call('PUT', '/v1/report-cards/settings', cookie, {
+      descA: 'a',
+      descB: 'b',
+      descC: 'c',
+      descD: 'd',
+      city: 'Bandung',
+      interimTemplate,
+    });
+
+  it('templat belum diatur ditolak, lalu kolom, kelompok, izin, dan validasi', async () => {
+    await app.platformDb.update(subject).set({ subjectGroup: 'general' }).where(eq(subject.id, ids.mat));
+    const missing = await call('GET', interimUrl(), adminCookie);
+    expect(missing.statusCode).toBe(400);
+    expect(missing.json().error.code).toBe('interim_template_missing');
+
+    const template = {
+      columns: [
+        { componentId: ids.tugas, heading: 'Penilaian Harian' },
+        { componentId: ids.uts, heading: null },
+      ],
+      titles: ['RAPOR SEMENTARA', 'ATS', 'TAHUN AJARAN {tahun}'],
+      showGroupHeadings: true,
+      signatures: { homeroom: true, principal: false, parent: false },
+      place: null,
+    };
+    // Hanya report_card:manage yang mengubah; komponen asing dan kolom kosong ditolak.
+    expect((await putTemplate(waliCookie, template)).statusCode).toBe(403);
+    const foreign = '00000000-0000-4000-8000-000000000000';
+    const bad = await putTemplate(adminCookie, {
+      ...template,
+      columns: [{ componentId: foreign, heading: null }],
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.code).toBe('invalid_reference');
+    expect((await putTemplate(adminCookie, { ...template, columns: [] })).statusCode).toBe(400);
+    const saved = await putTemplate(adminCookie, template);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().interimTemplate.columns).toHaveLength(2);
+
+    const res = await call('GET', interimUrl(), adminCookie);
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body).toMatchObject({
+      school: { name: expect.any(String) },
+      className: '7A',
+      homeroomTeacher: { name: 'Bu Wali' },
+      titles: ['RAPOR SEMENTARA', 'ATS', 'TAHUN AJARAN 2000-2099'],
+      place: 'Bandung',
+      columns: [
+        { componentId: ids.tugas, heading: 'Penilaian Harian' },
+        { componentId: ids.uts, heading: 'UTS' },
+      ],
+    });
+    expect(body.groups).toEqual([
+      {
+        label: 'Kelompok Mata Pelajaran Umum',
+        section: 'A',
+        subjects: [{ id: ids.mat, name: 'Matematika' }],
+      },
+      { label: null, section: null, subjects: [{ id: ids.ipa, name: 'IPA' }] },
+    ]);
+    const ani = body.students.find((s: { id: string }) => s.id === ids.ani);
+    expect(ani.nisn).toBe(`N-Ani-${run}`);
+    expect(ani.rows).toEqual(
+      expect.arrayContaining([
+        { subjectId: ids.mat, cells: [90, 80] },
+        { subjectId: ids.ipa, cells: [95, null] },
+      ]),
+    );
+    // Wali kelas boleh; guru lain tidak.
+    expect((await call('GET', interimUrl(), waliCookie)).statusCode).toBe(200);
+    expect((await call('GET', interimUrl(), lainCookie)).statusCode).toBe(403);
+    // Templat dihapus: kembali ditolak.
+    expect((await putTemplate(adminCookie, null)).statusCode).toBe(200);
+    expect((await call('GET', interimUrl(), adminCookie)).statusCode).toBe(400);
   });
 });
 

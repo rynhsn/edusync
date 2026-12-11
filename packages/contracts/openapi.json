@@ -95898,6 +95898,100 @@
                       "description": "Templat kalimat sisi tinggi memuat {tp}; null = templat bawaan (\"Menunjukkan penguasaan yang baik dalam {tp}.\")",
                       "type": "string"
                     },
+                    "interimTemplate": {
+                      "nullable": true,
+                      "description": "Templat rapor sementara (ATS); null = belum diatur, tombol cetak meminta templat diatur dulu",
+                      "type": "object",
+                      "properties": {
+                        "columns": {
+                          "minItems": 1,
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "componentId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "heading": {
+                                "nullable": true,
+                                "description": "Judul kolom; kosong atau null = nama komponen",
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            "required": [
+                              "componentId",
+                              "heading"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Kolom nilai berurutan, 1-6; tiap kolom = satu komponen penilaian"
+                        },
+                        "titles": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            ]
+                          },
+                          "minItems": 3,
+                          "maxItems": 3,
+                          "description": "Tiga baris judul; mendukung {tahun} dan {semester}"
+                        },
+                        "showGroupHeadings": {
+                          "type": "boolean",
+                          "description": "Tampilkan judul kelompok mapel"
+                        },
+                        "signatures": {
+                          "type": "object",
+                          "properties": {
+                            "homeroom": {
+                              "type": "boolean"
+                            },
+                            "principal": {
+                              "type": "boolean"
+                            },
+                            "parent": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "homeroom",
+                            "principal",
+                            "parent"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "place": {
+                          "nullable": true,
+                          "description": "Tempat pada baris tanda tangan; kosong = kota pengaturan rapor",
+                          "type": "string",
+                          "maxLength": 80
+                        }
+                      },
+                      "required": [
+                        "columns",
+                        "titles",
+                        "showGroupHeadings",
+                        "signatures",
+                        "place"
+                      ],
+                      "additionalProperties": false
+                    },
                     "narrativeLowTemplate": {
                       "nullable": true,
                       "description": "Templat kalimat sisi rendah memuat {tp}; null = templat bawaan (\"Perlu bimbingan dalam {tp}.\")",
@@ -95919,6 +96013,7 @@
                     "responseWindowDays",
                     "narrativeMaxItems",
                     "narrativeHighTemplate",
+                    "interimTemplate",
                     "narrativeLowTemplate"
                   ],
                   "additionalProperties": false
@@ -95997,7 +96092,7 @@
         "tags": [
           "Report cards"
         ],
-        "description": "Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru).",
+        "description": "Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara (ATS), 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -96085,6 +96180,97 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 300
+                  },
+                  "interimTemplate": {
+                    "description": "Dihilangkan = tidak berubah; null = hapus templat; komponen kolom harus milik sekolah (400 `invalid_reference`)",
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "columns": {
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "componentId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "heading": {
+                              "nullable": true,
+                              "description": "Judul kolom; kosong atau null = nama komponen",
+                              "type": "string",
+                              "maxLength": 40
+                            }
+                          },
+                          "required": [
+                            "componentId",
+                            "heading"
+                          ]
+                        },
+                        "description": "Kolom nilai berurutan, 1-6; tiap kolom = satu komponen penilaian"
+                      },
+                      "titles": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            {
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          ]
+                        },
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "description": "Tiga baris judul; mendukung {tahun} dan {semester}"
+                      },
+                      "showGroupHeadings": {
+                        "type": "boolean",
+                        "description": "Tampilkan judul kelompok mapel"
+                      },
+                      "signatures": {
+                        "type": "object",
+                        "properties": {
+                          "homeroom": {
+                            "type": "boolean"
+                          },
+                          "principal": {
+                            "type": "boolean"
+                          },
+                          "parent": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "homeroom",
+                          "principal",
+                          "parent"
+                        ]
+                      },
+                      "place": {
+                        "nullable": true,
+                        "description": "Tempat pada baris tanda tangan; kosong = kota pengaturan rapor",
+                        "type": "string",
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "columns",
+                      "titles",
+                      "showGroupHeadings",
+                      "signatures",
+                      "place"
+                    ]
                   }
                 },
                 "required": [
@@ -96198,6 +96384,100 @@
                       "description": "Templat kalimat sisi tinggi memuat {tp}; null = templat bawaan (\"Menunjukkan penguasaan yang baik dalam {tp}.\")",
                       "type": "string"
                     },
+                    "interimTemplate": {
+                      "nullable": true,
+                      "description": "Templat rapor sementara (ATS); null = belum diatur, tombol cetak meminta templat diatur dulu",
+                      "type": "object",
+                      "properties": {
+                        "columns": {
+                          "minItems": 1,
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "componentId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "heading": {
+                                "nullable": true,
+                                "description": "Judul kolom; kosong atau null = nama komponen",
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            "required": [
+                              "componentId",
+                              "heading"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Kolom nilai berurutan, 1-6; tiap kolom = satu komponen penilaian"
+                        },
+                        "titles": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            ]
+                          },
+                          "minItems": 3,
+                          "maxItems": 3,
+                          "description": "Tiga baris judul; mendukung {tahun} dan {semester}"
+                        },
+                        "showGroupHeadings": {
+                          "type": "boolean",
+                          "description": "Tampilkan judul kelompok mapel"
+                        },
+                        "signatures": {
+                          "type": "object",
+                          "properties": {
+                            "homeroom": {
+                              "type": "boolean"
+                            },
+                            "principal": {
+                              "type": "boolean"
+                            },
+                            "parent": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "homeroom",
+                            "principal",
+                            "parent"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "place": {
+                          "nullable": true,
+                          "description": "Tempat pada baris tanda tangan; kosong = kota pengaturan rapor",
+                          "type": "string",
+                          "maxLength": 80
+                        }
+                      },
+                      "required": [
+                        "columns",
+                        "titles",
+                        "showGroupHeadings",
+                        "signatures",
+                        "place"
+                      ],
+                      "additionalProperties": false
+                    },
                     "narrativeLowTemplate": {
                       "nullable": true,
                       "description": "Templat kalimat sisi rendah memuat {tp}; null = templat bawaan (\"Perlu bimbingan dalam {tp}.\")",
@@ -96219,6 +96499,7 @@
                     "responseWindowDays",
                     "narrativeMaxItems",
                     "narrativeHighTemplate",
+                    "interimTemplate",
                     "narrativeLowTemplate"
                   ],
                   "additionalProperties": false
@@ -96652,6 +96933,397 @@
                   "required": [
                     "subjects",
                     "exams"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report-cards/interim": {
+      "get": {
+        "summary": "Rapor sementara (ATS) satu kelas",
+        "tags": [
+          "Report cards"
+        ],
+        "description": "Izin: `report_card:read` + hak lihat kelas (pemegang `report_card:manage`, kepala sekolah, kurikulum, atau wali kelas itu; selain itu 403); modul `grades`. Bahan cetak rapor sementara tengah semester menurut templat sekolah (`interimTemplate` di pengaturan rapor); templat belum diatur: 400 `interim_template_missing`. Murid dan mapel sama dengan daftar rapor (termasuk saringan mapel pilihan per murid). `columns` = kolom nilai menurut templat (judul = judul templat atau nama komponen); tiap `cells` sejajar dengan `columns` = rata-rata persentase skor (nilai / skor maksimum x 100) pada penilaian komponen itu, dibulatkan ke bilangan bulat; `null` bila belum ada skor. Penilaian asesmen awal (`purpose = initial`) dan skor kosong diabaikan. `titles` sudah terisi `{tahun}` dan `{semester}`. `groups` berurutan menurut `ref_subject_group.sort` (`label: null` = mapel tanpa kelompok, paling akhir); mapel dalam kelompok berurutan seperti rapor. `place` = tempat templat, cadangan kota pengaturan rapor. Dihitung dari nilai terkini (bukan snapshot). Semester/kelas tidak sah atau beda tahun ajaran: 400 `invalid_reference`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "semesterId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "classId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "school": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "address",
+                        "city"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "className": {
+                      "type": "string"
+                    },
+                    "semesterName": {
+                      "type": "string"
+                    },
+                    "academicYear": {
+                      "type": "string"
+                    },
+                    "homeroomTeacher": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "nip": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "nip"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "principal": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "nip": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "nip"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "titles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "showGroupHeadings": {
+                      "type": "boolean"
+                    },
+                    "signatures": {
+                      "type": "object",
+                      "properties": {
+                        "homeroom": {
+                          "type": "boolean"
+                        },
+                        "principal": {
+                          "type": "boolean"
+                        },
+                        "parent": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "homeroom",
+                        "principal",
+                        "parent"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "place": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "componentId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "heading": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "componentId",
+                          "heading"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "section": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "subjects": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "section",
+                          "subjects"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "students": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "nis": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "nisn": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "rows": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "subjectId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "cells": {
+                                  "type": "array",
+                                  "items": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                }
+                              },
+                              "required": [
+                                "subjectId",
+                                "cells"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "nis",
+                          "nisn",
+                          "rows"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "school",
+                    "className",
+                    "semesterName",
+                    "academicYear",
+                    "homeroomTeacher",
+                    "principal",
+                    "titles",
+                    "showGroupHeadings",
+                    "signatures",
+                    "place",
+                    "columns",
+                    "groups",
+                    "students"
                   ],
                   "additionalProperties": false
                 }

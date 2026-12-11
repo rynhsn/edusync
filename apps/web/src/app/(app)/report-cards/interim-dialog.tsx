@@ -1,0 +1,110 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { useSchool } from '@/components/app-shell';
+import { FormDialog } from '@/components/form-dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { api, schoolHeader, unwrap } from '@/lib/api';
+import { errorKey } from '@/lib/errors';
+import { downloadInterimPdf } from './pdf/download';
+import { slugify } from './pdf/format';
+import { reportSettingsKey } from './report-data';
+
+const today = () => new Date().toLocaleDateString('sv-SE');
+
+/** Cetak rapor sementara (ATS) satu kelas. Kolom dan judul mengikuti templat di pengaturan rapor; di sini hanya tanggal. */
+export function InterimDialog({
+  open,
+  onClose,
+  semesterId,
+  classId,
+  className,
+  semesterName,
+}: {
+  open: boolean;
+  onClose: () => void;
+  semesterId: string;
+  classId: string;
+  className: string;
+  semesterName: string;
+}) {
+  const t = useTranslations('reportCards');
+  const te = useTranslations();
+  const { school, can } = useSchool();
+  const [date, setDate] = useState(today);
+  const [error, setError] = useState<string | null>(null);
+  const settings = useQuery({
+    queryKey: reportSettingsKey(school.schoolId),
+    enabled: open,
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/v1/report-cards/settings', { params: { header: schoolHeader(school.schoolId) } }),
+      ),
+  });
+  const missing = settings.data ? settings.data.interimTemplate === null : false;
+
+  async function submit() {
+    setError(null);
+    try {
+      const data = unwrap(
+        await api.GET('/v1/report-cards/interim', {
+          params: { header: schoolHeader(school.schoolId), query: { semesterId, classId } },
+        }),
+      );
+      await downloadInterimPdf(
+        data,
+        date || today(),
+        `rapor-sementara-${slugify(className)}-${slugify(semesterName)}.pdf`,
+      );
+      toast.success(t('interimDone'));
+    } catch (e) {
+      setError(te(errorKey(e)));
+      throw e;
+    }
+  }
+
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) {
+          setError(null);
+          onClose();
+        }
+      }}
+      title={t('interimTitle')}
+      description={t('interimHint', { className })}
+      submitLabel={t('interimDownload')}
+      disabled={!settings.data || missing}
+      error={error}
+      onSubmit={submit}
+    >
+      {missing ? (
+        <Alert>
+          <AlertDescription>
+            {t('interimMissing')}{' '}
+            {can('report_card:manage') && (
+              <Link
+                href="/report-cards/settings"
+                className="text-primary font-medium underline underline-offset-2"
+              >
+                {t('interimMissingLink')}
+              </Link>
+            )}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <div className="grid gap-2">
+          <Label htmlFor="interim-date">{t('interimDate')}</Label>
+          <Input id="interim-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+      )}
+    </FormDialog>
+  );
+}

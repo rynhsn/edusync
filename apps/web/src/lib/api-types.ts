@@ -40618,6 +40618,27 @@ export interface paths {
                             narrativeMaxItems: number;
                             /** @description Templat kalimat sisi tinggi memuat {tp}; null = templat bawaan ("Menunjukkan penguasaan yang baik dalam {tp}.") */
                             narrativeHighTemplate: string | null;
+                            /** @description Templat rapor sementara (ATS); null = belum diatur, tombol cetak meminta templat diatur dulu */
+                            interimTemplate: {
+                                /** @description Kolom nilai berurutan, 1-6; tiap kolom = satu komponen penilaian */
+                                columns: {
+                                    /** Format: uuid */
+                                    componentId: string;
+                                    /** @description Judul kolom; kosong atau null = nama komponen */
+                                    heading: string | null;
+                                }[];
+                                /** @description Tiga baris judul; mendukung {tahun} dan {semester} */
+                                titles: (string)[];
+                                /** @description Tampilkan judul kelompok mapel */
+                                showGroupHeadings: boolean;
+                                signatures: {
+                                    homeroom: boolean;
+                                    principal: boolean;
+                                    parent: boolean;
+                                };
+                                /** @description Tempat pada baris tanda tangan; kosong = kota pengaturan rapor */
+                                place: string | null;
+                            } | null;
                             /** @description Templat kalimat sisi rendah memuat {tp}; null = templat bawaan ("Perlu bimbingan dalam {tp}.") */
                             narrativeLowTemplate: string | null;
                         };
@@ -40655,7 +40676,7 @@ export interface paths {
         };
         /**
          * Ubah pengaturan rapor
-         * @description Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru).
+         * @description Izin: `report_card:manage`; modul `grades`. Mengganti seluruh pengaturan. Teks kosong pada nama, NIP, kota, dan alamat disimpan sebagai kosong (null); deskripsi capaian wajib terisi (400 galat validasi). `showCocurricular`, `showGuardianResponse` (bendera bagian PDF, bawaan mati) dan `responseWindowDays` (1-365 hari atau null = tanpa batas, bawaan 30) bersifat opsional: dihilangkan = tidak berubah. Narasi dari TP (opsional, dihilangkan = tidak berubah): `narrativeMaxItems` (1-5 TP per sisi, bawaan 2), `narrativeHighTemplate` dan `narrativeLowTemplate` (kalimat memuat `{tp}`, maksimal 300 karakter; null atau kosong = templat bawaan; templat tanpa `{tp}` ditolak 400 galat validasi). Tidak dijaga `report_final` (tidak mengubah angka; rapor final dibaca dari snapshot; draf memakai pengaturan terbaru). `interimTemplate` (opsional, dihilangkan = tidak berubah, null = hapus): templat rapor sementara (ATS), 1-6 kolom komponen; komponen yang bukan milik sekolah ditolak 400 `invalid_reference`.
          */
         put: {
             parameters: {
@@ -40696,6 +40717,27 @@ export interface paths {
                         narrativeHighTemplate?: string | null;
                         /** @description Memuat {tp}, maksimal 300 karakter; null atau kosong = templat bawaan; dihilangkan = tidak berubah */
                         narrativeLowTemplate?: string | null;
+                        /** @description Dihilangkan = tidak berubah; null = hapus templat; komponen kolom harus milik sekolah (400 `invalid_reference`) */
+                        interimTemplate?: {
+                            /** @description Kolom nilai berurutan, 1-6; tiap kolom = satu komponen penilaian */
+                            columns: {
+                                /** Format: uuid */
+                                componentId: string;
+                                /** @description Judul kolom; kosong atau null = nama komponen */
+                                heading: string | null;
+                            }[];
+                            /** @description Tiga baris judul; mendukung {tahun} dan {semester} */
+                            titles: (string)[];
+                            /** @description Tampilkan judul kelompok mapel */
+                            showGroupHeadings: boolean;
+                            signatures: {
+                                homeroom: boolean;
+                                principal: boolean;
+                                parent: boolean;
+                            };
+                            /** @description Tempat pada baris tanda tangan; kosong = kota pengaturan rapor */
+                            place: string | null;
+                        } | null;
                     };
                 };
             };
@@ -40736,6 +40778,27 @@ export interface paths {
                             narrativeMaxItems: number;
                             /** @description Templat kalimat sisi tinggi memuat {tp}; null = templat bawaan ("Menunjukkan penguasaan yang baik dalam {tp}.") */
                             narrativeHighTemplate: string | null;
+                            /** @description Templat rapor sementara (ATS); null = belum diatur, tombol cetak meminta templat diatur dulu */
+                            interimTemplate: {
+                                /** @description Kolom nilai berurutan, 1-6; tiap kolom = satu komponen penilaian */
+                                columns: {
+                                    /** Format: uuid */
+                                    componentId: string;
+                                    /** @description Judul kolom; kosong atau null = nama komponen */
+                                    heading: string | null;
+                                }[];
+                                /** @description Tiga baris judul; mendukung {tahun} dan {semester} */
+                                titles: (string)[];
+                                /** @description Tampilkan judul kelompok mapel */
+                                showGroupHeadings: boolean;
+                                signatures: {
+                                    homeroom: boolean;
+                                    principal: boolean;
+                                    parent: boolean;
+                                };
+                                /** @description Tempat pada baris tanda tangan; kosong = kota pengaturan rapor */
+                                place: string | null;
+                            } | null;
                             /** @description Templat kalimat sisi rendah memuat {tp}; null = templat bawaan ("Perlu bimbingan dalam {tp}.") */
                             narrativeLowTemplate: string | null;
                         };
@@ -40943,6 +41006,144 @@ export interface paths {
                                 subjectName: string;
                                 /** @description Jumlah pengerjaan yang sudah dikumpulkan (semua kelas peserta) */
                                 submitted: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/interim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapor sementara (ATS) satu kelas
+         * @description Izin: `report_card:read` + hak lihat kelas (pemegang `report_card:manage`, kepala sekolah, kurikulum, atau wali kelas itu; selain itu 403); modul `grades`. Bahan cetak rapor sementara tengah semester menurut templat sekolah (`interimTemplate` di pengaturan rapor); templat belum diatur: 400 `interim_template_missing`. Murid dan mapel sama dengan daftar rapor (termasuk saringan mapel pilihan per murid). `columns` = kolom nilai menurut templat (judul = judul templat atau nama komponen); tiap `cells` sejajar dengan `columns` = rata-rata persentase skor (nilai / skor maksimum x 100) pada penilaian komponen itu, dibulatkan ke bilangan bulat; `null` bila belum ada skor. Penilaian asesmen awal (`purpose = initial`) dan skor kosong diabaikan. `titles` sudah terisi `{tahun}` dan `{semester}`. `groups` berurutan menurut `ref_subject_group.sort` (`label: null` = mapel tanpa kelompok, paling akhir); mapel dalam kelompok berurutan seperti rapor. `place` = tempat templat, cadangan kota pengaturan rapor. Dihitung dari nilai terkini (bukan snapshot). Semester/kelas tidak sah atau beda tahun ajaran: 400 `invalid_reference`.
+         */
+        get: {
+            parameters: {
+                query: {
+                    semesterId: string;
+                    classId: string;
+                };
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            school: {
+                                name: string;
+                                address: string | null;
+                                city: string | null;
+                            };
+                            className: string;
+                            semesterName: string;
+                            academicYear: string;
+                            homeroomTeacher: {
+                                name: string;
+                                nip: string | null;
+                            } | null;
+                            principal: {
+                                name: string;
+                                nip: string | null;
+                            } | null;
+                            titles: string[];
+                            showGroupHeadings: boolean;
+                            signatures: {
+                                homeroom: boolean;
+                                principal: boolean;
+                                parent: boolean;
+                            };
+                            place: string | null;
+                            columns: {
+                                /** Format: uuid */
+                                componentId: string;
+                                heading: string;
+                            }[];
+                            groups: {
+                                label: string | null;
+                                section: string | null;
+                                subjects: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            }[];
+                            students: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                nis: string | null;
+                                nisn: string | null;
+                                rows: {
+                                    /** Format: uuid */
+                                    subjectId: string;
+                                    cells: (number | null)[];
+                                }[];
                             }[];
                         };
                     };
