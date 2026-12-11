@@ -4583,6 +4583,8 @@
     "objPickerLabel": "Tujuan Pembelajaran (TP) yang diukur",
     "objPickerCount": "{count} dari {max} dipilih",
     "objPickerHint": "Satu skor berlaku untuk semua TP yang dipilih. Bila ingin ketercapaian dinilai terpisah per TP, buat penilaian tersendiri untuk tiap TP. Boleh dikosongkan.",
+    "objPickerAtpNote": "Hanya TP di ATP semester ini yang ditampilkan ({names}).",
+    "objPickerAtpAll": "Tampilkan semua TP",
     "objPickerFeedbackNote": "Penilaian ini berkomponen umpan balik (formatif). TP yang dipilih hanya tampil sebagai kemajuan, tidak menentukan ketercapaian untuk rapor.",
     "objPickerSelected": "TP terpilih",
     "objPickerOld": "versi lama",

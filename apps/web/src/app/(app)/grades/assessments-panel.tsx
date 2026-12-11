@@ -68,6 +68,7 @@ interface Props {
   semesterId: string;
   academicYearId: string;
   classId: string;
+  classLevel: string;
   subjectId: string;
 }
 
@@ -115,7 +116,7 @@ const emptyForm = (componentId = ''): Form => ({
 const MAX_TWIN_CLASSES = MAX_ASSESSMENT_TWINS;
 
 /** Daftar penilaian untuk satu semester, kelas, dan mata pelajaran; membuka lembar input nilai. */
-export function AssessmentsPanel({ semesterId, academicYearId, classId, subjectId }: Props) {
+export function AssessmentsPanel({ semesterId, academicYearId, classId, classLevel, subjectId }: Props) {
   const t = useTranslations('grades');
   const tc = useTranslations('common');
   const te = useTranslations();
@@ -761,6 +762,7 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, subjectI
           onChange={(ids) => setForm((f) => ({ ...f, objectiveIds: ids }))}
           linked={form.linked}
           feedback={!!pickedComponent && pickedCategory === 'formative'}
+          atp={classLevel && academicYearId ? { academicYearId, semesterId, level: classLevel } : undefined}
         />
       </FormDialog>
     </div>

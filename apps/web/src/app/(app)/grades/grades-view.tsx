@@ -205,6 +205,7 @@ export function GradesView() {
               semesterId={semesterId}
               academicYearId={semester?.academicYearId ?? ''}
               classId={classId}
+              classLevel={classList.find((c) => c.id === classId)?.level ?? ''}
               subjectId={subjectId}
             />
           ) : mode === 'recap' ? (

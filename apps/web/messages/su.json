@@ -4583,6 +4583,8 @@
     "objPickerLabel": "Tujuan Pangajaran (TP) nu diukur",
     "objPickerCount": "{count} ti {max} dipilih",
     "objPickerHint": "Hiji skor lumaku pikeun sakabéh TP nu dipilih. Upami hayang ngadamel kahontal unggal TP sacara misah, jieun panilaian séwang-séwangan pikeun tiap TP. Tiasa dikosongkeun.",
+    "objPickerAtpNote": "Ngan TP dina ATP semester ieu nu ditembongkeun ({names}).",
+    "objPickerAtpAll": "Témbongkeun sadaya TP",
     "objPickerFeedbackNote": "Panilaian ieu komponénna umpan balik (formatif). TP nu dipilih ngan muncul minangka kamajuan, teu nangtukeun kahontal pikeun rapor.",
     "objPickerSelected": "TP nu dipilih",
     "objPickerOld": "vérsi heubeul",

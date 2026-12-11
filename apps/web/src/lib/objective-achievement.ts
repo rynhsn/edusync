@@ -224,3 +224,32 @@ export function aggregationChange(
 ): { objectiveAggregation?: ObjectiveAggregation } {
   return picked !== aggregationOrDefault(saved) ? { objectiveAggregation: picked } : {};
 }
+
+/** ATP terbit yang relevan untuk satu tingkat kelas. */
+export interface AtpFlowLite {
+  id: string;
+  levelCode: string | null;
+  supersedesId: string | null;
+}
+
+/**
+ * ATP terbit yang menentukan TP pilihan untuk satu tingkat: yang tingkatnya sama persis, atau (bila tidak ada) yang tanpa
+ * tingkat; versi yang sudah diganti versi baru dibuang.
+ */
+export function atpFlowsFor<T extends AtpFlowLite>(flows: readonly T[], level: string): T[] {
+  const replaced = new Set(flows.map((f) => f.supersedesId).filter(Boolean));
+  const current = flows.filter((f) => !replaced.has(f.id));
+  const exact = current.filter((f) => f.levelCode === level);
+  return exact.length > 0 ? exact : current.filter((f) => f.levelCode === null);
+}
+
+/** Id TP dari item ATP untuk satu semester (item tanpa semester berlaku di semua semester); null bila tidak ada sama sekali. */
+export function atpObjectiveIds(
+  items: readonly { objectiveId: string; semesterId: string | null }[],
+  semesterId: string,
+): Set<string> | null {
+  const ids = new Set(
+    items.filter((i) => i.semesterId === null || i.semesterId === semesterId).map((i) => i.objectiveId),
+  );
+  return ids.size > 0 ? ids : null;
+}

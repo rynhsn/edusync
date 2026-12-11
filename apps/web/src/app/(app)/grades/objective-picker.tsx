@@ -15,6 +15,8 @@ import { TONES, ToneBadge } from '@/components/ui-kit';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import {
+  atpFlowsFor,
+  atpObjectiveIds,
   MAX_OBJECTIVES_PER_ASSESSMENT,
   type ObjectiveLite,
   type OutcomeGroup,
@@ -36,6 +38,8 @@ interface Props {
   feedback: boolean;
   /** `support` = sesi pendampingan, `plan` = perencanaan pembelajaran (teks tidak menyebut penilaian). Bawaan `assessment`. */
   variant?: 'assessment' | 'support' | 'plan';
+  /** Bila diisi, daftar TP disaring ke ATP terbit untuk tingkat kelas dan semester ini (bila ATP-nya ada). */
+  atp?: { academicYearId: string; semesterId: string; level: string };
 }
 
 /**
@@ -49,6 +53,7 @@ export function ObjectivePicker({
   linked,
   feedback,
   variant = 'assessment',
+  atp,
 }: Props) {
   const support = variant !== 'assessment';
   const prefix = variant === 'plan' ? 'planObj' : 'rmObj';
@@ -59,6 +64,7 @@ export function ObjectivePicker({
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [limitHit, setLimitHit] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   // Kunci sama dengan layar Perangkat ajar (hanya yang aktif), jadi hasilnya dipakai bersama.
   const outcomes = useQuery({
@@ -82,6 +88,36 @@ export function ObjectivePicker({
         ),
     })),
   });
+  const flows = useQuery({
+    queryKey: ['learning-flows', school.schoolId, subjectId, atp?.academicYearId, 'published'],
+    enabled: !!atp,
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/v1/learning-flows', {
+          params: {
+            ...header,
+            query: { subjectId, academicYearId: atp?.academicYearId, status: 'published' },
+          },
+        }),
+      ),
+  });
+  const atpFlows = atp ? atpFlowsFor(flows.data?.flows ?? [], atp.level) : [];
+  const flowDetails = useQueries({
+    queries: atpFlows.map((f) => ({
+      queryKey: ['learning-flow', school.schoolId, f.id],
+      queryFn: async () =>
+        unwrap(await api.GET('/v1/learning-flows/{id}', { params: { ...header, path: { id: f.id } } })),
+    })),
+  });
+  // Gagal memuat ATP tidak menghalangi: daftar TP tetap tampil utuh.
+  const atpIds =
+    atp && flowDetails.every((q) => q.data)
+      ? atpObjectiveIds(
+          flowDetails.flatMap((q) => q.data?.items ?? []),
+          atp.semesterId,
+        )
+      : null;
+  const filtered = atpIds !== null && !showAll;
   const loading = outcomes.isPending || objectiveQueries.some((q) => q.isPending);
   const failed = outcomes.error ?? objectiveQueries.find((q) => q.error)?.error;
 
@@ -89,15 +125,18 @@ export function ObjectivePicker({
     outcomeId: o.id,
     outcomeCode: o.code,
     phase: o.phase,
-    objectives: (objectiveQueries[i]?.data?.objectives ?? []).map((x) => ({
-      id: x.id,
-      code: x.code,
-      description: x.description,
-      active: x.active,
-    })),
+    objectives: (objectiveQueries[i]?.data?.objectives ?? [])
+      .filter((x) => !filtered || atpIds.has(x.id))
+      .map((x) => ({
+        id: x.id,
+        code: x.code,
+        description: x.description,
+        active: x.active,
+      })),
   }));
   const shown = pickableGroups(groups, query);
-  const known = groups.flatMap((g) => g.objectives);
+  // TP terpilih tetap dikenali walau tersaring keluar dari daftar ATP.
+  const known = outcomeList.flatMap((_, i) => objectiveQueries[i]?.data?.objectives ?? []);
   const picked = selectedObjectives(value, linked, known);
   const atLimit = value.length >= MAX_OBJECTIVES_PER_ASSESSMENT;
   const hasActive = pickableGroups(groups, '').length > 0;
@@ -198,6 +237,23 @@ export function ObjectivePicker({
           </Button>
           {expanded && (
             <div id="assessment-objective-list" className="grid gap-2">
+              {atpIds !== null && (
+                <label
+                  htmlFor="assessment-objective-all"
+                  className="text-muted-foreground flex min-h-11 cursor-pointer items-start gap-2 text-xs md:min-h-8"
+                >
+                  <Checkbox
+                    id="assessment-objective-all"
+                    className="mt-0.5"
+                    checked={showAll}
+                    onCheckedChange={(v) => setShowAll(v === true)}
+                  />
+                  <span>
+                    {t('objPickerAtpNote', { names: atpFlows.map((f) => f.name).join(', ') })}{' '}
+                    <span className="text-foreground font-medium">{t('objPickerAtpAll')}</span>
+                  </span>
+                </label>
+              )}
               <Input
                 id="assessment-objective-search"
                 type="search"

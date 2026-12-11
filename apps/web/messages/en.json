@@ -4583,6 +4583,8 @@
     "objPickerLabel": "Learning objectives (TP) measured",
     "objPickerCount": "{count} of {max} selected",
     "objPickerHint": "One score applies to all the selected TP. To judge each TP separately, create a separate assessment for each one. You can leave this empty.",
+    "objPickerAtpNote": "Only objectives in this semester's ATP are shown ({names}).",
+    "objPickerAtpAll": "Show all objectives",
     "objPickerFeedbackNote": "This assessment uses a feedback (formative) component. The selected TP only show as progress and do not decide achievement for the report card.",
     "objPickerSelected": "Selected TP",
     "objPickerOld": "old version",
