@@ -29,4 +29,10 @@ describe('eraporIssue', () => {
   ] as const)('nilai %s', (final, cells, issue) => {
     expect(eraporIssue(final, cells)).toBe(issue);
   });
+
+  it('mengikuti ambang sekolah', () => {
+    expect(eraporIssue(92, [c(true)], 90)).toBeNull();
+    expect(eraporIssue(92, [c(false)], 90)).toBe('perfect_with_not_achieved');
+    expect(eraporIssue(89.4, [c(true)], 90)).toBe('need_not_achieved');
+  });
 });

@@ -36419,6 +36419,8 @@ export interface paths {
                              * @enum {string}
                              */
                             calculationMode?: "weighted_average" | "percentage" | "simple_average";
+                            /** @description Ambang nilai penuh e-Rapor. Ada hanya bila bukan bawaan (100); dihilangkan = 100. */
+                            eraporFullScore?: number;
                             /**
                              * @description Sumber batas predikat. Ada hanya bila bukan bawaan (`criteria`); dihilangkan = `school`.
                              * @enum {string}
@@ -36547,6 +36549,8 @@ export interface paths {
                              * @enum {string}
                              */
                             calculationMode?: "weighted_average" | "percentage" | "simple_average";
+                            /** @description Ambang nilai penuh e-Rapor. Ada hanya bila bukan bawaan (100); dihilangkan = 100. */
+                            eraporFullScore?: number;
                             /**
                              * @description Sumber batas predikat. Ada hanya bila bukan bawaan (`criteria`); dihilangkan = `school`.
                              * @enum {string}
@@ -36614,6 +36618,86 @@ export interface paths {
                 };
                 /** @description Default Response */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/grading/erapor-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ubah ambang nilai penuh aturan e-Rapor
+         * @description Izin: `grade:configure`; modul `grades`. `eraporFullScore` 1..100 (100 = bawaan e-Rapor). Dipakai layar Ketercapaian TP untuk menandai murid yang belum sesuai aturan impor e-Rapor. Tidak memengaruhi nilai, predikat, atau rapor, tidak ikut salinan beku semester, dan tetap boleh diubah walau semester aktif punya rapor final. Diaudit (`grading.erapor_rule`).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Ambang nilai penuh aturan impor e-Rapor: nilai rapor di bawahnya wajib punya minimal satu TP belum tercapai (R), nilai pada/di atasnya tidak boleh punya R. Hanya untuk tanda di layar Ketercapaian TP; tidak ikut salinan beku semester. */
+                        eraporFullScore: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Ambang nilai penuh aturan impor e-Rapor: nilai rapor di bawahnya wajib punya minimal satu TP belum tercapai (R), nilai pada/di atasnya tidak boleh punya R. Hanya untuk tanda di layar Ketercapaian TP; tidak ikut salinan beku semester. */
+                            eraporFullScore: number;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };

@@ -10,11 +10,18 @@ export interface EraporCellIn {
 
 export type EraporIssue = 'need_not_achieved' | 'perfect_with_not_achieved';
 
-/** Pelanggaran aturan e-Rapor untuk satu murid, atau null bila aman (termasuk bila belum ada nilai rapor). */
-export function eraporIssue(final: number | null, cells: readonly EraporCellIn[]): EraporIssue | null {
+/**
+ * Pelanggaran aturan e-Rapor untuk satu murid, atau null bila aman (termasuk bila belum ada nilai rapor). `fullScore` = ambang
+ * nilai penuh sekolah (bawaan 100, mengikuti templat e-Rapor).
+ */
+export function eraporIssue(
+  final: number | null,
+  cells: readonly EraporCellIn[],
+  fullScore = 100,
+): EraporIssue | null {
   if (final === null) return null;
   const hasR = cells.some((c) => c.achieved === false);
-  if (Math.round(final) < 100) return hasR ? null : 'need_not_achieved';
+  if (Math.round(final) < fullScore) return hasR ? null : 'need_not_achieved';
   return hasR ? 'perfect_with_not_achieved' : null;
 }
 

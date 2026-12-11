@@ -181,7 +181,20 @@ const predicateSourceSchema = z
       'yang menentukan KKM mapel itu bila KKTP mengisinya; selain itu batas sekolah). Mapel gabungan rapor memakai batas sekolah.',
   );
 
+const eraporFullScoreSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(100)
+  .describe(
+    'Ambang nilai penuh aturan impor e-Rapor: nilai rapor di bawahnya wajib punya minimal satu TP belum tercapai (R), nilai ' +
+      'pada/di atasnya tidak boleh punya R. Hanya untuk tanda di layar Ketercapaian TP; tidak ikut salinan beku semester.',
+  );
+
 const settingsReadSchema = settingsSchema.extend({
+  eraporFullScore: eraporFullScoreSchema
+    .optional()
+    .describe('Ambang nilai penuh e-Rapor. Ada hanya bila bukan bawaan (100); dihilangkan = 100.'),
   predicateSource: predicateSourceSchema
     .optional()
     .describe('Sumber batas predikat. Ada hanya bila bukan bawaan (`criteria`); dihilangkan = `school`.'),
@@ -796,6 +809,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
         v: gradingSetting.objectiveAggregation,
         r: gradingSetting.remedialPolicy,
         p: gradingSetting.predicateSource,
+        e: gradingSetting.eraporFullScore,
       })
       .from(gradingSetting);
     const v = s?.v;
@@ -804,6 +818,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
       ...(v === 'latest' || v === 'max' ? { objectiveAggregation: v as 'latest' | 'max' } : {}),
       ...(r && r !== 'record_only' ? { remedialPolicy: r as (typeof REMEDIAL_POLICIES)[number] } : {}),
       ...(s?.p === 'criteria' ? { predicateSource: 'criteria' as const } : {}),
+      ...(s?.e != null && s.e !== 100 ? { eraporFullScore: s.e } : {}),
     };
   }
 
@@ -835,6 +850,44 @@ export async function gradingRoutes(instance: FastifyInstance) {
         return active
           ? { ...settings, activeSemesterConfig: { ...active, frozenAt: active.frozenAt.toISOString() } }
           : settings;
+      });
+    },
+  );
+
+  app.put(
+    '/v1/grading/erapor-rule',
+    {
+      onRequest: configureGate,
+      schema: {
+        tags: tag,
+        summary: 'Ubah ambang nilai penuh aturan e-Rapor',
+        description:
+          'Izin: `grade:configure`; modul `grades`. `eraporFullScore` 1..100 (100 = bawaan e-Rapor). Dipakai layar Ketercapaian TP ' +
+          'untuk menandai murid yang belum sesuai aturan impor e-Rapor. Tidak memengaruhi nilai, predikat, atau rapor, tidak ikut ' +
+          'salinan beku semester, dan tetap boleh diubah walau semester aktif punya rapor final. Diaudit (`grading.erapor_rule`).',
+        headers: schoolHeader,
+        body: z.object({ eraporFullScore: eraporFullScoreSchema }),
+        response: { 200: z.object({ eraporFullScore: eraporFullScoreSchema }), ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      return tenant(request, async (tx) => {
+        const value = request.body.eraporFullScore;
+        const stored = value === 100 ? null : value;
+        const [current] = await tx.select({ id: gradingSetting.schoolId }).from(gradingSetting);
+        if (current) {
+          await tx
+            .update(gradingSetting)
+            .set({ eraporFullScore: stored, updatedAt: new Date() })
+            .where(eq(gradingSetting.schoolId, ctx.schoolId));
+        } else {
+          await tx.insert(gradingSetting).values({ schoolId: ctx.schoolId, eraporFullScore: stored });
+        }
+        await audit(tx, ctx, 'grading.erapor_rule', 'grading_setting', ctx.schoolId, {
+          eraporFullScore: value,
+        });
+        return { eraporFullScore: value };
       });
     },
   );
@@ -2169,7 +2222,10 @@ export async function gradingRoutes(instance: FastifyInstance) {
                 studentId: z.uuid(),
                 name: z.string(),
                 nis: z.string().nullable(),
-                nisn: z.string().nullable().describe('NISN, untuk dicocokkan dengan templat impor nilai e-Rapor'),
+                nisn: z
+                  .string()
+                  .nullable()
+                  .describe('NISN, untuk dicocokkan dengan templat impor nilai e-Rapor'),
                 locked: z.boolean(),
                 cells: z
                   .array(objectiveCellSchema)

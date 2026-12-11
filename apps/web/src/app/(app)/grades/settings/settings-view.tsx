@@ -2,7 +2,7 @@
 
 import type { CalculationMode, ObjectiveAggregation, RemedialPolicy } from '@edusync/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Layers, Pencil, Plus, SlidersHorizontal, Target, Trash2 } from 'lucide-react';
+import { FileSpreadsheet, Layers, Pencil, Plus, SlidersHorizontal, Target, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -816,12 +816,92 @@ function ComponentsCard() {
 }
 
 /** Pengaturan penilaian: KKM, batas predikat, dan komponen nilai berbobot. */
+/**
+ * Ambang nilai penuh aturan impor e-Rapor. Disimpan terpisah dari aturan nilai: tidak dibekukan per semester dan tetap bisa
+ * diubah walau rapor sudah final (ekspor ke e-Rapor justru dilakukan sekitar waktu itu).
+ */
+function EraporRuleCard() {
+  const t = useTranslations('grades');
+  const te = useTranslations();
+  const { school } = useSchool();
+  const queryClient = useQueryClient();
+  const header = { header: schoolHeader(school.schoolId) };
+  const settings = useQuery({
+    queryKey: ['grading-settings', school.schoolId],
+    queryFn: async () => unwrap(await api.GET('/v1/grading/settings', { params: header })),
+  });
+  const saved = settings.data?.eraporFullScore ?? 100;
+  const [value, setValue] = useState('');
+  useEffect(() => setValue(String(saved)), [saved]);
+  const n = Number(value);
+  const valid = /^\d{1,3}$/.test(value) && n >= 1 && n <= 100;
+  const save = useMutation({
+    mutationFn: async () =>
+      unwrap(await api.PUT('/v1/grading/erapor-rule', { params: header, body: { eraporFullScore: n } })),
+    onSuccess: () => {
+      toast.success(t('eraporRuleSaved'));
+      queryClient.invalidateQueries({ queryKey: ['grading-settings', school.schoolId] });
+    },
+    onError: (e) => toast.error(te(errorKey(e))),
+  });
+  if (!settings.data) return null;
+  return (
+    <Card className="gap-4 p-4">
+      <form
+        noValidate
+        className="grid gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid) save.mutate();
+        }}
+      >
+        <div className="flex items-start gap-3">
+          <IconTile icon={FileSpreadsheet} tone={MODULE_TONE.academic} />
+          <div>
+            <h2 className="font-heading text-lg font-semibold">{t('eraporRuleTitle')}</h2>
+            <p className="text-muted-foreground text-sm">{t('eraporRuleHint')}</p>
+          </div>
+        </div>
+        <div className="grid max-w-48 gap-2">
+          <Label htmlFor="erapor-full-score">{t('eraporRuleLabel')}</Label>
+          <Input
+            id="erapor-full-score"
+            inputMode="numeric"
+            className={TOUCH_INPUT}
+            value={value}
+            aria-invalid={!valid}
+            aria-describedby={valid ? undefined : 'erapor-full-score-error'}
+            onChange={(e) => setValue(e.target.value.trim())}
+          />
+          {!valid && (
+            <p id="erapor-full-score-error" className="text-destructive text-xs">
+              {t('eraporRuleInvalid')}
+            </p>
+          )}
+        </div>
+        <Button type="submit" className="w-fit" disabled={!valid || n === saved || save.isPending}>
+          {t('save')}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
 export function GradeSettingsView() {
   const t = useTranslations('grades');
   const [tab, setTab] = useState('semester');
   const panels = [
     { id: 'semester', label: t('tabSemester'), body: <SemesterConfigCard /> },
-    { id: 'thresholds', label: t('tabThresholds'), body: <ThresholdsCard /> },
+    {
+      id: 'thresholds',
+      label: t('tabThresholds'),
+      body: (
+        <>
+          <ThresholdsCard />
+          <EraporRuleCard />
+        </>
+      ),
+    },
     { id: 'components', label: t('tabComponents'), body: <ComponentsCard /> },
   ];
   return (

@@ -1537,3 +1537,24 @@ describe('T17: versi TP bila dipakai penilaian', () => {
     expect(cpFree.json()).toMatchObject({ versioned: false, id: fo!.outcomeId });
   });
 });
+
+describe('ambang nilai penuh aturan e-Rapor', () => {
+  let w: World;
+  beforeAll(async () => {
+    w = await makeWorld('erapor');
+  }, 120_000);
+
+  it('bawaan dihilangkan (100); bisa diatur 1..100, guru 403, di luar rentang 400', async () => {
+    const read = async () => (await call(w, 'GET', '/v1/grading/settings')).json().eraporFullScore;
+    expect(await read()).toBeUndefined();
+    const set = (v: number, who = w.admin) =>
+      call(w, 'PUT', '/v1/grading/erapor-rule', { eraporFullScore: v }, who);
+    expect((await set(95)).json()).toEqual({ eraporFullScore: 95 });
+    expect(await read()).toBe(95);
+    expect((await set(100)).statusCode).toBe(200);
+    expect(await read()).toBeUndefined();
+    expect((await set(0)).statusCode).toBe(400);
+    expect((await set(101)).statusCode).toBe(400);
+    expect((await set(90, w.teacherMat)).statusCode).toBe(403);
+  });
+});

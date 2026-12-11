@@ -2182,6 +2182,8 @@ export const gradingSetting = pgTable('grading_setting', {
   remedialPolicy: text('remedial_policy'),
   /** Sumber predikat: NULL (= school) | 'school' | 'criteria' (batas predikat KKTP mapel bila diisi). CHECK di migrasi 0138. */
   predicateSource: text('predicate_source'),
+  /** Ambang nilai penuh aturan impor e-Rapor: NULL (= 100) | 1..100. Hanya tanda di layar; tidak dibekukan. CHECK di migrasi 0139. */
+  eraporFullScore: integer('erapor_full_score'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

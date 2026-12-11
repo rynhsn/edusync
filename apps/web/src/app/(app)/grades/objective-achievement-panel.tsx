@@ -264,13 +264,21 @@ function CellEditor({
 }
 
 /** Tanda bila status TP murid melanggar aturan impor e-Rapor. */
-function EraporIssueBadge({ issue, final }: { issue: EraporIssue | null; final: number | null }) {
+function EraporIssueBadge({
+  issue,
+  final,
+  fullScore,
+}: {
+  issue: EraporIssue | null;
+  final: number | null;
+  fullScore: number;
+}) {
   const t = useTranslations('grades');
   if (!issue || final === null) return null;
   return (
     <ToneBadge tone="amber" dot={false} className="mt-1.5 h-auto whitespace-normal">
       <TriangleAlert className="size-3 shrink-0" aria-hidden />
-      {t(`oaErapor_${issue}`, { score: Math.round(final) })}
+      {t(`oaErapor_${issue}`, { score: Math.round(final), full: fullScore })}
     </ToneBadge>
   );
 }
@@ -298,6 +306,12 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
         }),
       ),
   });
+  const gradingSettings = useQuery({
+    queryKey: ['grading-settings', school.schoolId],
+    queryFn: async () =>
+      unwrap(await api.GET('/v1/grading/settings', { params: { header: schoolHeader(school.schoolId) } })),
+  });
+  const fullScore = gradingSettings.data?.eraporFullScore ?? 100;
   const finalOf = new Map((recap.data?.students ?? []).map((s) => [s.studentId, s.final]));
   const saveOverride = useMutation({
     mutationFn: async (record: OverrideRecord) =>
@@ -376,7 +390,7 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
   }
 
   const total = data.students.length;
-  const issueOf = (s: Student) => eraporIssue(finalOf.get(s.studentId) ?? null, s.cells);
+  const issueOf = (s: Student) => eraporIssue(finalOf.get(s.studentId) ?? null, s.cells, fullScore);
   const issueCount = data.students.filter((s) => issueOf(s) !== null).length;
   const editor = (s: Student, o: Objective, cell: Cell) =>
     canEdit && !s.locked ? (
@@ -459,7 +473,7 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
           className={cn('flex items-start gap-2 rounded-xl border p-3 text-sm', TONES.amber.soft)}
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>{t('oaEraporIssues', { count: issueCount })}</span>
+          <span>{t('oaEraporIssues', { count: issueCount, full: fullScore })}</span>
         </p>
       )}
 
@@ -517,7 +531,11 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
                           {t('oaLockedBadge')}
                         </ToneBadge>
                       )}
-                      <EraporIssueBadge issue={issueOf(s)} final={finalOf.get(s.studentId) ?? null} />
+                      <EraporIssueBadge
+                        issue={issueOf(s)}
+                        final={finalOf.get(s.studentId) ?? null}
+                        fullScore={fullScore}
+                      />
                     </th>
                     {data.objectives.map((o, i) => {
                       const cell = s.cells[i];
@@ -600,7 +618,11 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
                               {cell.note}
                             </span>
                           )}
-                          <EraporIssueBadge issue={issueOf(s)} final={finalOf.get(s.studentId) ?? null} />
+                          <EraporIssueBadge
+                            issue={issueOf(s)}
+                            final={finalOf.get(s.studentId) ?? null}
+                            fullScore={fullScore}
+                          />
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-0.5">
                           {!editable && <StatusBadge status={cellStatus(cell)} />}

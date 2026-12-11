@@ -974,6 +974,13 @@
       "when": 1800322100000,
       "tag": "0138_criteria_predicate",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1800322200000,
+      "tag": "0139_erapor_full_score",
+      "breakpoints": true
     }
   ]
 }
