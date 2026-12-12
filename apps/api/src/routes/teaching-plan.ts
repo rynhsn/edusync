@@ -114,12 +114,20 @@ async function usedByPublishedOrAssessed(tx: Tx, objectiveIds: string[]): Promis
 
 const text = (n: number) => z.string().trim().min(1).max(n);
 const code = z.string().trim().max(40).nullable().optional();
+const element = z
+  .string()
+  .trim()
+  .max(120)
+  .nullable()
+  .optional()
+  .describe('Elemen CP, mis. "Bilangan" atau "Proses bisnis"; null atau string kosong = tanpa elemen');
 
 const outcomeOut = z.object({
   id: z.uuid(),
   subjectId: z.uuid(),
   phase: phaseEnum,
   code: z.string().nullable(),
+  element: z.string().nullable(),
   description: z.string(),
   version: z.number().int(),
   supersedesId: z.uuid().nullable(),
@@ -217,6 +225,7 @@ function toOutcome(row: typeof learningOutcome.$inferSelect, objectiveCount: num
     subjectId: row.subjectId,
     phase: row.phase as (typeof PHASES)[number],
     code: row.code,
+    element: row.element,
     description: row.description,
     version: row.version,
     supersedesId: row.supersedesId,
@@ -591,7 +600,12 @@ export async function teachingPlanRoutes(instance: FastifyInstance) {
               includeInactive === 'true' ? undefined : eq(learningOutcome.active, true),
             ),
           )
-          .orderBy(asc(learningOutcome.phase), asc(learningOutcome.code), asc(learningOutcome.createdAt));
+          .orderBy(
+            asc(learningOutcome.phase),
+            asc(learningOutcome.element),
+            asc(learningOutcome.code),
+            asc(learningOutcome.createdAt),
+          );
         const counts = new Map(
           (rows.length
             ? await tx
@@ -618,10 +632,10 @@ export async function teachingPlanRoutes(instance: FastifyInstance) {
       schema: {
         tags: ['Curriculum'],
         summary: 'Tambah capaian pembelajaran (CP)',
-        description: `Izin: \`teaching_plan:write\`.${writeNote} Membuat CP versi 1 untuk mapel dan fase (A-F) itu.`,
+        description: `Izin: \`teaching_plan:write\`.${writeNote} Membuat CP versi 1 untuk mapel dan fase (A-F) itu, opsional dengan \`element\` (elemen CP).`,
         headers: schoolHeader,
         params: subjectParams,
-        body: z.object({ phase: phaseEnum, code, description: text(4000) }),
+        body: z.object({ phase: phaseEnum, code, element, description: text(4000) }),
         response: { 201: outcomeOut, 400: errorSchema, 404: errorSchema, ...guarded },
       },
     },
@@ -637,6 +651,7 @@ export async function teachingPlanRoutes(instance: FastifyInstance) {
             subjectId: request.params.subjectId,
             phase: request.body.phase,
             code: request.body.code || null,
+            element: request.body.element || null,
             description: request.body.description,
             createdBy: ctx.userId,
           })
@@ -659,8 +674,8 @@ export async function teachingPlanRoutes(instance: FastifyInstance) {
         tags: ['Curriculum'],
         summary: 'Ubah capaian pembelajaran (CP)',
         description:
-          `Izin: \`teaching_plan:write\`.${writeNote} \`phase\` dan \`description\` wajib; \`code\` dan \`active\` yang ` +
-          'dihilangkan tidak berubah (`code` null mengosongkan). Bila fase atau deskripsi berubah DAN CP ini dipakai item ' +
+          `Izin: \`teaching_plan:write\`.${writeNote} \`phase\` dan \`description\` wajib; \`code\`, \`element\`, dan \`active\` yang ` +
+          'dihilangkan tidak berubah (`code`/`element` null mengosongkan; keduanya diubah di tempat tanpa versi baru). Bila fase atau deskripsi berubah DAN CP ini dipakai item ' +
           'ATP berstatus terbit atau salah satu TP-nya dikaitkan ke penilaian, CP lama tidak ditimpa: dibuat baris baru (`version` + 1, `supersedesId` = lama), yang lama ' +
           'dinonaktifkan, dan TP aktif milik CP lama disalin ke versi baru (versi baru juga, lama dinonaktifkan); ATP ' +
           'terbit tetap menunjuk yang lama (`versioned` true, `previousId` terisi). Bila belum dipakai, diubah di tempat. ' +
@@ -670,6 +685,7 @@ export async function teachingPlanRoutes(instance: FastifyInstance) {
         body: z.object({
           phase: phaseEnum,
           code,
+          element,
           description: text(4000),
           active: z.boolean().optional(),
         }),
@@ -685,6 +701,7 @@ export async function teachingPlanRoutes(instance: FastifyInstance) {
         await lockSubject(tx, first.subjectId);
         const cur = await loadOutcome(tx, request.params.id);
         const nextCode = body.code === undefined ? cur.code : body.code || null;
+        const nextElement = body.element === undefined ? cur.element : body.element || null;
         const textChanged = body.phase !== cur.phase || body.description !== cur.description;
 
         // Mengaktifkan kembali versi lama (yang sudah punya penerus) juga ditolak walau teksnya tidak berubah.
@@ -718,6 +735,7 @@ export async function teachingPlanRoutes(instance: FastifyInstance) {
               subjectId: cur.subjectId,
               phase: body.phase,
               code: nextCode,
+              element: nextElement,
               description: body.description,
               version: cur.version + 1,
               supersedesId: cur.id,
@@ -769,6 +787,7 @@ export async function teachingPlanRoutes(instance: FastifyInstance) {
           .set({
             phase: body.phase,
             code: nextCode,
+            element: nextElement,
             description: body.description,
             active: body.active ?? cur.active,
             updatedAt: new Date(),

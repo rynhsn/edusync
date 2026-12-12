@@ -7,6 +7,15 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.28.0] - 2026-12-12
+
+### Ditambahkan
+
+- Perangkat ajar: **elemen CP** (opsional, mis. "Bilangan" atau "Proses bisnis"). Isian Elemen di form CP menyarankan
+  elemen yang sudah dipakai mapel itu; kartu CP menampilkan lencana elemen, dan CP diurutkan per elemen di dalam fase.
+  Mengubah elemen tidak membuat versi baru CP. Endpoint CP kini menerima dan mengirim `element`. Migrasi
+  `0144_outcome_element` menambah kolom `learning_outcome.element`.
+
 ## [0.27.1] - 2026-12-11
 
 ### Ditambahkan

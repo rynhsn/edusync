@@ -1357,6 +1357,7 @@ export const learningOutcome = pgTable(
       .references(() => subject.id),
     phase: text('phase').notNull(),
     code: text('code'),
+    element: text('element'),
     description: text('description').notNull(),
     version: integer('version').notNull().default(1),
     supersedesId: uuid('supersedes_id'),
@@ -1368,6 +1369,10 @@ export const learningOutcome = pgTable(
   (t) => [
     index('learning_outcome_subject_idx').on(t.schoolId, t.subjectId),
     check('learning_outcome_phase_ck', sql`${t.phase} in ('A', 'B', 'C', 'D', 'E', 'F')`),
+    check(
+      'learning_outcome_element_ck',
+      sql`${t.element} is null or char_length(${t.element}) between 1 and 120`,
+    ),
   ],
 );
 

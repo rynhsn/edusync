@@ -30,6 +30,7 @@ interface Outcome {
   subjectId: string;
   phase: Phase;
   code: string | null;
+  element: string | null;
   description: string;
   version: number;
   supersedesId: string | null;
@@ -159,6 +160,7 @@ export function OutcomesPanel({ subjectId, canWrite }: { subjectId: string; canW
           key={dialog.outcome?.id ?? 'new'}
           subjectId={subjectId}
           outcome={dialog.outcome}
+          elements={[...new Set(list.flatMap((o) => (o.element ? [o.element] : [])))].sort()}
           onClose={() => setDialog(null)}
         />
       )}
@@ -198,6 +200,7 @@ function OutcomeCard({
           body: {
             phase: outcome.phase,
             code: outcome.code,
+            element: outcome.element,
             description: outcome.description,
             active,
           },
@@ -246,6 +249,11 @@ function OutcomeCard({
               {t('outcomeShort')}
               {outcome.code ? ` ${outcome.code}` : ''}
             </ToneBadge>
+            {outcome.element && (
+              <ToneBadge tone="sky" dot={false}>
+                {t('elementBadge', { element: outcome.element })}
+              </ToneBadge>
+            )}
             <VersionBadges row={outcome} />
           </div>
           <p className="mt-2 text-sm whitespace-pre-line">{outcome.description}</p>
@@ -466,10 +474,12 @@ function ObjectivesList({
 function OutcomeForm({
   subjectId,
   outcome,
+  elements,
   onClose,
 }: {
   subjectId: string;
   outcome: Outcome | null;
+  elements: string[];
   onClose: () => void;
 }) {
   const t = useTranslations('teachingPlan');
@@ -479,12 +489,18 @@ function OutcomeForm({
   const invalidate = useInvalidatePlan();
   const [phase, setPhase] = useState<Phase>(outcome?.phase ?? 'E');
   const [code, setCode] = useState(outcome?.code ?? '');
+  const [element, setElement] = useState(outcome?.element ?? '');
   const [description, setDescription] = useState(outcome?.description ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const save = useMutation({
     mutationFn: async () => {
-      const body = { phase, code: code.trim() === '' ? null : code.trim(), description: description.trim() };
+      const body = {
+        phase,
+        code: code.trim() === '' ? null : code.trim(),
+        element: element.trim() === '' ? null : element.trim(),
+        description: description.trim(),
+      };
       if (outcome) {
         return unwrap(
           await api.PUT('/v1/outcomes/{id}', {
@@ -547,6 +563,22 @@ function OutcomeForm({
             onChange={(e) => setCode(e.target.value)}
           />
         </div>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="tp-co-element">{t('element')}</Label>
+        <Input
+          id="tp-co-element"
+          value={element}
+          maxLength={120}
+          list="tp-co-elements"
+          placeholder={t('elementHint')}
+          onChange={(e) => setElement(e.target.value)}
+        />
+        <datalist id="tp-co-elements">
+          {elements.map((el) => (
+            <option key={el} value={el} />
+          ))}
+        </datalist>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="tp-co-desc">{t('outcomeDescription')}</Label>

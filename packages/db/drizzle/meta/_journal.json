@@ -1009,6 +1009,13 @@
       "when": 1800334000000,
       "tag": "0143_school_kop",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1800335000000,
+      "tag": "0144_outcome_element",
+      "breakpoints": true
     }
   ]
 }

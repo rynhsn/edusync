@@ -74691,6 +74691,7 @@ export interface paths {
                                 /** @enum {string} */
                                 phase: "A" | "B" | "C" | "D" | "E" | "F";
                                 code: string | null;
+                                element: string | null;
                                 description: string;
                                 version: number;
                                 /** Format: uuid */
@@ -74749,7 +74750,7 @@ export interface paths {
         put?: never;
         /**
          * Tambah capaian pembelajaran (CP)
-         * @description Izin: `teaching_plan:write`. Pemegang `curriculum:manage` boleh untuk semua mapel; guru hanya untuk mapel yang ia ampu pada tahun ajaran berjalan atau yang akan datang, yakni punya penugasan di kelas yang tahun ajarannya belum berakhir (untuk ATP: di kelas tahun ajaran ATP itu) (403 `not_subject_teacher`). Membuat CP versi 1 untuk mapel dan fase (A-F) itu.
+         * @description Izin: `teaching_plan:write`. Pemegang `curriculum:manage` boleh untuk semua mapel; guru hanya untuk mapel yang ia ampu pada tahun ajaran berjalan atau yang akan datang, yakni punya penugasan di kelas yang tahun ajarannya belum berakhir (untuk ATP: di kelas tahun ajaran ATP itu) (403 `not_subject_teacher`). Membuat CP versi 1 untuk mapel dan fase (A-F) itu, opsional dengan `element` (elemen CP).
          */
         post: {
             parameters: {
@@ -74769,6 +74770,8 @@ export interface paths {
                         /** @enum {string} */
                         phase: "A" | "B" | "C" | "D" | "E" | "F";
                         code?: string | null;
+                        /** @description Elemen CP, mis. "Bilangan" atau "Proses bisnis"; null atau string kosong = tanpa elemen */
+                        element?: string | null;
                         description: string;
                     };
                 };
@@ -74788,6 +74791,7 @@ export interface paths {
                             /** @enum {string} */
                             phase: "A" | "B" | "C" | "D" | "E" | "F";
                             code: string | null;
+                            element: string | null;
                             description: string;
                             version: number;
                             /** Format: uuid */
@@ -74872,7 +74876,7 @@ export interface paths {
         get?: never;
         /**
          * Ubah capaian pembelajaran (CP)
-         * @description Izin: `teaching_plan:write`. Pemegang `curriculum:manage` boleh untuk semua mapel; guru hanya untuk mapel yang ia ampu pada tahun ajaran berjalan atau yang akan datang, yakni punya penugasan di kelas yang tahun ajarannya belum berakhir (untuk ATP: di kelas tahun ajaran ATP itu) (403 `not_subject_teacher`). `phase` dan `description` wajib; `code` dan `active` yang dihilangkan tidak berubah (`code` null mengosongkan). Bila fase atau deskripsi berubah DAN CP ini dipakai item ATP berstatus terbit atau salah satu TP-nya dikaitkan ke penilaian, CP lama tidak ditimpa: dibuat baris baru (`version` + 1, `supersedesId` = lama), yang lama dinonaktifkan, dan TP aktif milik CP lama disalin ke versi baru (versi baru juga, lama dinonaktifkan); ATP terbit tetap menunjuk yang lama (`versioned` true, `previousId` terisi). Bila belum dipakai, diubah di tempat. 409 `superseded`: versi ini sudah punya penerus (berlaku juga untuk `active` true pada versi lama; aktifkan versi terbaru).
+         * @description Izin: `teaching_plan:write`. Pemegang `curriculum:manage` boleh untuk semua mapel; guru hanya untuk mapel yang ia ampu pada tahun ajaran berjalan atau yang akan datang, yakni punya penugasan di kelas yang tahun ajarannya belum berakhir (untuk ATP: di kelas tahun ajaran ATP itu) (403 `not_subject_teacher`). `phase` dan `description` wajib; `code`, `element`, dan `active` yang dihilangkan tidak berubah (`code`/`element` null mengosongkan; keduanya diubah di tempat tanpa versi baru). Bila fase atau deskripsi berubah DAN CP ini dipakai item ATP berstatus terbit atau salah satu TP-nya dikaitkan ke penilaian, CP lama tidak ditimpa: dibuat baris baru (`version` + 1, `supersedesId` = lama), yang lama dinonaktifkan, dan TP aktif milik CP lama disalin ke versi baru (versi baru juga, lama dinonaktifkan); ATP terbit tetap menunjuk yang lama (`versioned` true, `previousId` terisi). Bila belum dipakai, diubah di tempat. 409 `superseded`: versi ini sudah punya penerus (berlaku juga untuk `active` true pada versi lama; aktifkan versi terbaru).
          */
         put: {
             parameters: {
@@ -74892,6 +74896,8 @@ export interface paths {
                         /** @enum {string} */
                         phase: "A" | "B" | "C" | "D" | "E" | "F";
                         code?: string | null;
+                        /** @description Elemen CP, mis. "Bilangan" atau "Proses bisnis"; null atau string kosong = tanpa elemen */
+                        element?: string | null;
                         description: string;
                         active?: boolean;
                     };
@@ -74912,6 +74918,7 @@ export interface paths {
                             /** @enum {string} */
                             phase: "A" | "B" | "C" | "D" | "E" | "F";
                             code: string | null;
+                            element: string | null;
                             description: string;
                             version: number;
                             /** Format: uuid */

@@ -2094,7 +2094,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             body: 'Pilih mata pelajaran, lalu buka bagian Capaian dan tujuan. CP dikelompokkan per fase (A sampai F). Di bawah tiap CP Anda menambahkan TP, mengubah urutannya dengan tombol naik dan turun, menonaktifkan, atau menghapusnya.',
             steps: [
               'Buka menu Perangkat ajar dan pilih mata pelajaran.',
-              'Klik Tambah CP, pilih fase, lalu tulis capaian pembelajarannya.',
+              'Klik Tambah CP, pilih fase, lalu tulis capaian pembelajarannya. Isi Elemen bila CP itu milik satu elemen (mis. Bilangan, atau Proses bisnis); CP dengan elemen yang sama berurutan, dan elemen bisa diubah kapan saja tanpa membuat versi baru.',
               'Di bawah CP itu, klik Tambah TP dan tulis tujuannya. Ulangi untuk TP berikutnya.',
               'Gunakan tombol naik dan turun untuk mengatur urutan TP.',
             ],
@@ -2223,7 +2223,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             body: 'Pick a subject and open the Outcomes and objectives section. CP are grouped by phase (A to F). Under each CP you add TP, reorder them with the up and down buttons, deactivate them, or delete them.',
             steps: [
               'Open Teaching materials and pick a subject.',
-              'Click Add CP, pick the phase, and write the learning outcome.',
+              'Click Add CP, pick the phase, and write the learning outcome. Fill in Element when the CP belongs to one element (e.g. Numbers, or Business processes); CPs of the same element are listed together, and the element can be changed at any time without creating a new version.',
               'Under that CP, click Add TP and write the objective. Repeat for the next TP.',
               'Use the up and down buttons to set the order of the TP.',
             ],
@@ -2352,7 +2352,7 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             body: 'Pilih mata pelajaran, tuluy buka bagian Capaian jeung tujuan. CP dikelompokkeun per fase (A nepi ka F). Handapeun unggal CP anjeun nambahan TP, ngarobah urutanana ku tombol naék jeung turun, mareuman, atawa micecun.',
             steps: [
               'Buka ménu Parabot ngajar tuluy pilih mata pelajaran.',
-              'Klik Tambah CP, pilih fase, tuluy tulis capaian pangajaranna.',
+              'Klik Tambah CP, pilih fase, tuluy tulis capaian pangajaranna. Eusian Elemén lamun CP éta kagungan hiji elemén (upamana Bilangan, atawa Prosés bisnis); CP nu élemén na sarua dijajarkeun, sarta elemén bisa dirobah iraha waé tanpa nyieun vérsi anyar.',
               'Handapeun CP éta, klik Tambah TP tuluy tulis tujuanana. Ulang pikeun TP saterusna.',
               'Paké tombol naék jeung turun pikeun ngatur urutan TP.',
             ],

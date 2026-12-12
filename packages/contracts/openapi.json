@@ -173989,6 +173989,10 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "element": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "description": {
                             "type": "string"
                           },
@@ -174020,6 +174024,7 @@
                           "subjectId",
                           "phase",
                           "code",
+                          "element",
                           "description",
                           "version",
                           "supersedesId",
@@ -174142,7 +174147,7 @@
         "tags": [
           "Curriculum"
         ],
-        "description": "Izin: `teaching_plan:write`. Pemegang `curriculum:manage` boleh untuk semua mapel; guru hanya untuk mapel yang ia ampu pada tahun ajaran berjalan atau yang akan datang, yakni punya penugasan di kelas yang tahun ajarannya belum berakhir (untuk ATP: di kelas tahun ajaran ATP itu) (403 `not_subject_teacher`). Membuat CP versi 1 untuk mapel dan fase (A-F) itu.",
+        "description": "Izin: `teaching_plan:write`. Pemegang `curriculum:manage` boleh untuk semua mapel; guru hanya untuk mapel yang ia ampu pada tahun ajaran berjalan atau yang akan datang, yakni punya penugasan di kelas yang tahun ajarannya belum berakhir (untuk ATP: di kelas tahun ajaran ATP itu) (403 `not_subject_teacher`). Membuat CP versi 1 untuk mapel dan fase (A-F) itu, opsional dengan `element` (elemen CP).",
         "requestBody": {
           "required": true,
           "content": {
@@ -174165,6 +174170,12 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 40
+                  },
+                  "element": {
+                    "description": "Elemen CP, mis. \"Bilangan\" atau \"Proses bisnis\"; null atau string kosong = tanpa elemen",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
                   },
                   "description": {
                     "type": "string",
@@ -174236,6 +174247,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "element": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "description": {
                       "type": "string"
                     },
@@ -174267,6 +174282,7 @@
                     "subjectId",
                     "phase",
                     "code",
+                    "element",
                     "description",
                     "version",
                     "supersedesId",
@@ -174416,7 +174432,7 @@
         "tags": [
           "Curriculum"
         ],
-        "description": "Izin: `teaching_plan:write`. Pemegang `curriculum:manage` boleh untuk semua mapel; guru hanya untuk mapel yang ia ampu pada tahun ajaran berjalan atau yang akan datang, yakni punya penugasan di kelas yang tahun ajarannya belum berakhir (untuk ATP: di kelas tahun ajaran ATP itu) (403 `not_subject_teacher`). `phase` dan `description` wajib; `code` dan `active` yang dihilangkan tidak berubah (`code` null mengosongkan). Bila fase atau deskripsi berubah DAN CP ini dipakai item ATP berstatus terbit atau salah satu TP-nya dikaitkan ke penilaian, CP lama tidak ditimpa: dibuat baris baru (`version` + 1, `supersedesId` = lama), yang lama dinonaktifkan, dan TP aktif milik CP lama disalin ke versi baru (versi baru juga, lama dinonaktifkan); ATP terbit tetap menunjuk yang lama (`versioned` true, `previousId` terisi). Bila belum dipakai, diubah di tempat. 409 `superseded`: versi ini sudah punya penerus (berlaku juga untuk `active` true pada versi lama; aktifkan versi terbaru).",
+        "description": "Izin: `teaching_plan:write`. Pemegang `curriculum:manage` boleh untuk semua mapel; guru hanya untuk mapel yang ia ampu pada tahun ajaran berjalan atau yang akan datang, yakni punya penugasan di kelas yang tahun ajarannya belum berakhir (untuk ATP: di kelas tahun ajaran ATP itu) (403 `not_subject_teacher`). `phase` dan `description` wajib; `code`, `element`, dan `active` yang dihilangkan tidak berubah (`code`/`element` null mengosongkan; keduanya diubah di tempat tanpa versi baru). Bila fase atau deskripsi berubah DAN CP ini dipakai item ATP berstatus terbit atau salah satu TP-nya dikaitkan ke penilaian, CP lama tidak ditimpa: dibuat baris baru (`version` + 1, `supersedesId` = lama), yang lama dinonaktifkan, dan TP aktif milik CP lama disalin ke versi baru (versi baru juga, lama dinonaktifkan); ATP terbit tetap menunjuk yang lama (`versioned` true, `previousId` terisi). Bila belum dipakai, diubah di tempat. 409 `superseded`: versi ini sudah punya penerus (berlaku juga untuk `active` true pada versi lama; aktifkan versi terbaru).",
         "requestBody": {
           "required": true,
           "content": {
@@ -174439,6 +174455,12 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 40
+                  },
+                  "element": {
+                    "description": "Elemen CP, mis. \"Bilangan\" atau \"Proses bisnis\"; null atau string kosong = tanpa elemen",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
                   },
                   "description": {
                     "type": "string",
@@ -174513,6 +174535,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "element": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "description": {
                       "type": "string"
                     },
@@ -174555,6 +174581,7 @@
                     "subjectId",
                     "phase",
                     "code",
+                    "element",
                     "description",
                     "version",
                     "supersedesId",

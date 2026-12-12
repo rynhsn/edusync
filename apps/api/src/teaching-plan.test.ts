@@ -647,6 +647,36 @@ describe('versi CP dan TP yang dipakai ATP terbit', () => {
     });
     expect(put.json()).toMatchObject({ id: st.ipaCp, versioned: false, phase: 'E', objectiveCount: 1 });
   });
+
+  it('elemen CP diubah di tempat walau CP terpakai; dihilangkan tetap, string kosong mengosongkan', async () => {
+    const cur = (await call('GET', `/v1/subjects/${sub.mtk}/outcomes`, cookie.admin))
+      .json()
+      .outcomes.find((o: { id: string }) => o.id === st.cp2);
+    const set = await call('PUT', `/v1/outcomes/${st.cp2}`, cookie.admin, {
+      phase: cur.phase,
+      description: cur.description,
+      element: '  Bilangan  ',
+    });
+    expect(set.json()).toMatchObject({ id: st.cp2, versioned: false, element: 'Bilangan' });
+    const kept = await call('PUT', `/v1/outcomes/${st.cp2}`, cookie.admin, {
+      phase: cur.phase,
+      description: cur.description,
+    });
+    expect(kept.json().element).toBe('Bilangan');
+    const cleared = await call('PUT', `/v1/outcomes/${st.cp2}`, cookie.admin, {
+      phase: cur.phase,
+      description: cur.description,
+      element: '',
+    });
+    expect(cleared.json().element).toBeNull();
+    const created = await call('POST', `/v1/subjects/${sub.mtk}/outcomes`, cookie.admin, {
+      phase: 'F',
+      element: 'Geometri',
+      description: 'CP dengan elemen',
+    });
+    expect(created.json()).toMatchObject({ element: 'Geometri', phase: 'F' });
+    expect((await call('DELETE', `/v1/outcomes/${created.json().id}`, cookie.admin)).statusCode).toBe(200);
+  });
 });
 
 describe('versi baru ATP', () => {
