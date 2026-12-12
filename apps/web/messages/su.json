@@ -4219,6 +4219,7 @@
     "editTitle": "Robah ekstrakurikuler",
     "searchPlaceholder": "Milarian ngaran ekstrakurikuler",
     "allCategories": "Sadaya kategori",
+    "allClasses": "Sadaya kelas",
     "categoryLabel": "Kategori",
     "category": {
       "sport": "Olahraga",
@@ -4272,6 +4273,7 @@
     "searchStudent": "Milarian ngaran siswa",
     "noStudents": "Euweuh siswa aktif di kelas ieu.",
     "alreadyMember": "Geus jadi anggota",
+    "selectAllShown": "Pilih sadaya nu katingal",
     "selectedCount": "{count} dipilih",
     "addSelected": "Tambahkeun",
     "membersAdded": "{count} anggota geus ditambahkeun.",

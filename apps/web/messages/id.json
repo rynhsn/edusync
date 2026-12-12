@@ -4219,6 +4219,7 @@
     "editTitle": "Ubah ekstrakurikuler",
     "searchPlaceholder": "Cari nama ekstrakurikuler",
     "allCategories": "Semua kategori",
+    "allClasses": "Semua kelas",
     "categoryLabel": "Kategori",
     "category": {
       "sport": "Olahraga",
@@ -4272,6 +4273,7 @@
     "searchStudent": "Cari nama murid",
     "noStudents": "Tidak ada murid aktif pada kelas ini.",
     "alreadyMember": "Sudah anggota",
+    "selectAllShown": "Pilih semua yang tampil",
     "selectedCount": "{count} dipilih",
     "addSelected": "Tambahkan",
     "membersAdded": "{count} anggota ditambahkan.",

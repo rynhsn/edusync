@@ -4219,6 +4219,7 @@
     "editTitle": "Edit extracurricular",
     "searchPlaceholder": "Search by name",
     "allCategories": "All categories",
+    "allClasses": "All classes",
     "categoryLabel": "Category",
     "category": {
       "sport": "Sport",
@@ -4272,6 +4273,7 @@
     "searchStudent": "Search student name",
     "noStudents": "No active students in this class.",
     "alreadyMember": "Already a member",
+    "selectAllShown": "Select all shown",
     "selectedCount": "{count} selected",
     "addSelected": "Add",
     "membersAdded": "{count} members added.",

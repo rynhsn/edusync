@@ -7,6 +7,13 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.30.1] - 2026-12-12
+
+### Ditambahkan
+
+- Ekstrakurikuler: dialog **Tambah anggota** punya centang **Pilih semua yang tampil** (melewati murid yang sudah
+  anggota), dan tabel anggota bisa disaring per kelas.
+
 ## [0.30.0] - 2026-12-12
 
 ### Ditambahkan

@@ -85,6 +85,10 @@ function AddMembers({ id, memberIds }: { id: string; memberIds: Set<string> }) {
 
   const toggle = (sid: string, on: boolean) =>
     setPicked((p) => (on ? [...p.filter((x) => x !== sid), sid] : p.filter((x) => x !== sid)));
+  const pickable = list.filter((s) => !memberIds.has(s.id)).map((s) => s.id);
+  const allPicked = pickable.length > 0 && pickable.every((sid) => picked.includes(sid));
+  const toggleAll = (on: boolean) =>
+    setPicked((p) => [...p.filter((x) => !pickable.includes(x)), ...(on ? pickable : [])]);
 
   return (
     <FormDialog
@@ -139,6 +143,17 @@ function AddMembers({ id, memberIds }: { id: string; memberIds: Set<string> }) {
           {students.data && list.length === 0 && (
             <p className="text-muted-foreground text-sm">{t('noStudents')}</p>
           )}
+          <div className="flex items-center gap-2 px-1">
+            <Checkbox
+              id="ek-add-all"
+              checked={allPicked}
+              disabled={pickable.length === 0}
+              onCheckedChange={(v) => toggleAll(v === true)}
+            />
+            <Label htmlFor="ek-add-all" className="text-sm font-normal">
+              {t('selectAllShown')}
+            </Label>
+          </div>
           <ul
             id={validation.idOf('picked')}
             tabIndex={-1}
@@ -206,15 +221,35 @@ export function MembersPanel({ id, canWrite }: { id: string; canWrite: boolean }
   });
 
   const memberIds = new Set((members.data ?? []).map((m) => m.studentId));
+  const [classFilter, setClassFilter] = useState('');
+  const classNames = [...new Set((members.data ?? []).map((m) => m.className ?? '-'))].sort((a, b) =>
+    a.localeCompare(b, 'id', { numeric: true }),
+  );
+  const shown = (members.data ?? []).filter((m) => !classFilter || (m.className ?? '-') === classFilter);
   const hasReadOnly = (members.data ?? []).some(isReadOnlyRow);
 
   return (
     <div className="grid gap-3">
-      {canWrite && (
-        <div className="flex justify-end">
-          <AddMembers id={id} memberIds={memberIds} />
-        </div>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {classNames.length > 1 ? (
+          <SelectField
+            aria-label={t('className')}
+            className={`${TOUCH_SELECT} w-auto min-w-40`}
+            value={classFilter}
+            onChange={(e) => setClassFilter(e.target.value)}
+          >
+            <option value="">{t('allClasses')}</option>
+            {classNames.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </SelectField>
+        ) : (
+          <span />
+        )}
+        {canWrite && <AddMembers id={id} memberIds={memberIds} />}
+      </div>
       {hasReadOnly && <p className="text-muted-foreground text-xs">{t('graduatedHint')}</p>}
       {members.isPending && <Skeleton className="h-40 w-full" />}
       {members.data?.length === 0 && (
@@ -238,7 +273,7 @@ export function MembersPanel({ id, canWrite }: { id: string; canWrite: boolean }
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {members.data.map((m) => (
+                  {shown.map((m) => (
                     <TableRow key={m.studentId} className={isReadOnlyRow(m) ? 'bg-muted/40' : undefined}>
                       <TableCell className="font-medium">
                         <div className="flex flex-wrap items-center gap-2">
@@ -278,7 +313,7 @@ export function MembersPanel({ id, canWrite }: { id: string; canWrite: boolean }
           <DataRows
             cardsOnly
             cardsBelow="lg"
-            rows={members.data}
+            rows={shown}
             rowKey={(m) => m.studentId}
             actionsHeader=""
             columns={[
