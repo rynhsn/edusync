@@ -9,13 +9,14 @@ import {
   Download,
   GraduationCap,
   Lock,
+  LockOpen,
   MessageSquareText,
   Target,
   TriangleAlert,
   Users,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -45,6 +46,7 @@ import {
 } from '@/lib/objective-achievement';
 import { saveBlob } from '@/lib/sheet';
 import { cn } from '@/lib/utils';
+import { unprotectXlsx } from '@/lib/xlsx-unprotect';
 
 interface Props {
   semesterId: string;
@@ -293,6 +295,7 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
   const t = useTranslations('grades');
   const te = useTranslations();
   const [includeAll, setIncludeAll] = useState(false);
+  const unprotectInput = useRef<HTMLInputElement>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const locale = useLocale();
   const q = useAchievement(semesterId, classId, subjectId, includeAll);
@@ -342,6 +345,16 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
     },
     onSuccess: () => toast.success(t('oaEraporDone')),
     onError: (e) => toast.error(te(errorKey(e))),
+  });
+  const unprotect = useMutation({
+    mutationFn: async (file: File) => {
+      const { blob, sheets } = await unprotectXlsx(file);
+      if (sheets > 0) saveBlob(blob, `${file.name.replace(/\.xlsx$/i, '')}-terbuka.xlsx`);
+      return sheets;
+    },
+    onSuccess: (sheets) =>
+      sheets > 0 ? toast.success(t('oaUnprotectDone', { count: sheets })) : toast.info(t('oaUnprotectNone')),
+    onError: () => toast.error(t('oaUnprotectFailed')),
   });
 
   if (q.isPending)
@@ -456,19 +469,45 @@ export function ObjectiveAchievementPanel({ semesterId, classId, subjectId, onGo
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         {showAllToggle}
-        {total > 0 && data.objectives.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {total > 0 && data.objectives.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              className="max-lg:min-h-11"
+              disabled={exportErapor.isPending}
+              onClick={() => exportErapor.mutate(data)}
+            >
+              <Download className="size-4" aria-hidden /> {t('oaEraporExport')}
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
             className="max-lg:min-h-11"
-            disabled={exportErapor.isPending}
-            onClick={() => exportErapor.mutate(data)}
+            disabled={unprotect.isPending}
+            onClick={() => unprotectInput.current?.click()}
           >
-            <Download className="size-4" aria-hidden /> {t('oaEraporExport')}
+            <LockOpen className="size-4" aria-hidden /> {t('oaUnprotect')}
           </Button>
-        )}
+          <input
+            ref={unprotectInput}
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) unprotect.mutate(file);
+            }}
+          />
+        </div>
       </div>
-      <p className="text-muted-foreground -mt-2 text-xs">{t('oaEraporHelp')}</p>
+      <p className="text-muted-foreground -mt-2 text-xs">
+        {t('oaEraporHelp')} {t('oaUnprotectHelp')}
+      </p>
       {issueCount > 0 && (
         <p
           role="note"

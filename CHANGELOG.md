@@ -7,6 +7,14 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.29.0] - 2026-12-12
+
+### Ditambahkan
+
+- Penilaian, tab Ketercapaian TP: tombol **Buka proteksi templat e-Rapor**. Guru memilih templat impor nilai dari
+  e-Rapor yang terkunci, lalu Edusync mengunduh salinan yang proteksi sheet-nya dibuka agar nilai bisa ditempel sekaligus.
+  Berkas diproses di browser, tidak diunggah; isi, format, dan dropdown templat tidak diubah.
+
 ## [0.28.0] - 2026-12-12
 
 ### Ditambahkan
