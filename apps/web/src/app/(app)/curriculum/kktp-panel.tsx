@@ -76,6 +76,18 @@ interface Criteria {
     isAchieved: boolean;
     sortOrder: number;
   }[];
+  ruleId: string | null;
+  ruleName: string | null;
+}
+
+/** Mapel dan tingkat satu aturan KKTP dari baris-barisnya; tingkat kosong = semua tingkat. */
+function ruleTargets(all: Criteria[], ruleId: string) {
+  const own = all.filter((r) => r.ruleId === ruleId);
+  const codes = [...new Set(own.map((r) => r.levelCode))];
+  return {
+    subjectIds: [...new Set(own.map((r) => r.subjectId))],
+    levelCodes: codes.includes(null) ? [] : (codes as string[]),
+  };
 }
 
 /** Teks galat untuk pengguna; `report_final` diberi penjelasan khusus karena penyebabnya ada di rapor, bukan di isian. */
@@ -139,11 +151,17 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
   const [deleting, setDeleting] = useState<Criteria | null>(null);
 
   const all = (criteria.data?.criteria ?? []) as Criteria[];
-  const rows = all.filter(
-    (r) =>
+  // Satu baris per aturan KKTP (tampil bila salah satu barisnya cocok filter), baris satuan apa adanya.
+  const shownRules = new Set<string>();
+  const rows = all.filter((r) => {
+    const match =
       (subjectFilter === '' || r.subjectId === subjectFilter) &&
-      appliesTo(r, { levelCode: levelFilter, programId: programFilter }),
-  );
+      appliesTo(r, { levelCode: levelFilter, programId: programFilter });
+    if (!match || !r.ruleId) return match;
+    if (shownRules.has(r.ruleId)) return false;
+    shownRules.add(r.ruleId);
+    return true;
+  });
 
   const levelLabel = (code: string | null) =>
     code === null ? t('allLevels') : (levelList.find((l) => l.code === code)?.label ?? code);
@@ -155,10 +173,18 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
   const toastWithSync = useSyncedToast();
 
   const remove = useMutation({
-    mutationFn: async (id: string) =>
-      unwrap(await api.DELETE('/v1/achievement-criteria/{id}', { params: { ...header, path: { id } } })),
-    onSuccess: (removed) => {
-      toastWithSync(t('deleted'), removed);
+    mutationFn: async (r: Criteria) =>
+      r.ruleId
+        ? unwrap(
+            await api.DELETE('/v1/achievement-criteria/rules/{id}', {
+              params: { ...header, path: { id: r.ruleId } },
+            }),
+          )
+        : unwrap(
+            await api.DELETE('/v1/achievement-criteria/{id}', { params: { ...header, path: { id: r.id } } }),
+          ),
+    onSuccess: (removed, r) => {
+      toastWithSync(r.ruleId ? t('ruleDeleted') : t('deleted'), removed);
       refresh();
     },
     onError: (e) => toast.error(errorText(e)),
@@ -290,8 +316,13 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
               header: t('subject'),
               cell: (r) => (
                 <div className="min-w-0">
-                  <span className="font-medium">{r.subjectName}</span>
+                  <span className="font-medium">{r.ruleName ?? r.subjectName}</span>
                   <span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
+                    {r.ruleId && (
+                      <ToneBadge tone="teal" dot={false}>
+                        {t('ruleSubjects', { count: ruleTargets(all, r.ruleId).subjectIds.length })}
+                      </ToneBadge>
+                    )}
                     {r.objectiveId && <ToneBadge tone="slate">{t('badgeObjective')}</ToneBadge>}
                     {!r.active && <ToneBadge tone="amber">{t('badgeInactive')}</ToneBadge>}
                   </span>
@@ -303,7 +334,10 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
               header: t('scope'),
               cell: (r) => (
                 <span className="text-sm">
-                  {levelLabel(r.levelCode)} · {programName(r.programId)}
+                  {r.ruleId
+                    ? ruleTargets(all, r.ruleId).levelCodes.map(levelLabel).join(', ') || t('allLevels')
+                    : levelLabel(r.levelCode)}{' '}
+                  · {programName(r.programId)}
                 </span>
               ),
             },
@@ -365,13 +399,17 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
         />
       )}
       <ConfirmDelete
-        name={deleting ? `${deleting.subjectName} · ${levelLabel(deleting.levelCode)}` : null}
+        name={
+          deleting
+            ? (deleting.ruleName ?? `${deleting.subjectName} · ${levelLabel(deleting.levelCode)}`)
+            : null
+        }
         onClose={() => setDeleting(null)}
         pending={remove.isPending}
         onConfirm={async () => {
           if (!deleting) return;
           try {
-            await remove.mutateAsync(deleting.id);
+            await remove.mutateAsync(deleting);
           } catch {
             // Galat tampil sebagai toast.
           }
@@ -613,6 +651,10 @@ function CriteriaForm({
   const { school } = useSchool();
   const header = { header: schoolHeader(school.schoolId) };
 
+  const ruleId = row?.ruleId ?? null;
+  const targets = ruleId ? ruleTargets(all, ruleId) : null;
+  // Mengubah satu KKTP satuan: mapel dan tingkat tunggal. Selain itu (baru atau aturan): banyak mapel dan tingkat.
+  const single = !!row && !ruleId;
   const [scope, setScope] = useState(
     row
       ? { subjectId: row.subjectId, levelCode: row.levelCode ?? '', programId: row.programId ?? '' }
@@ -620,11 +662,18 @@ function CriteriaForm({
   );
   const initial = row ? toDraft(row) : emptyDraft('numeric');
   const [draft, setDraft] = useState<CriteriaDraft>(initial);
-  // Tambah baru: boleh banyak mapel sekaligus (dikirim lewat /bulk bila lebih dari satu).
-  const [picked, setPicked] = useState<string[]>(() => (scope.subjectId ? [scope.subjectId] : []));
+  const [picked, setPicked] = useState<string[]>(() =>
+    targets ? targets.subjectIds : scope.subjectId ? [scope.subjectId] : [],
+  );
+  // Kosong = semua tingkat.
+  const [pickedLevels, setPickedLevels] = useState<string[]>(() => targets?.levelCodes ?? []);
+  const [name, setName] = useState(row?.ruleName ?? '');
   const [replaceExisting, setReplaceExisting] = useState(false);
-  const multi = !row && picked.length > 1;
-  const subjectIds = row ? [scope.subjectId] : picked;
+  const asRule = !!ruleId || (!row && (picked.length > 1 || pickedLevels.length > 1));
+  const subjectIds = single ? [scope.subjectId] : picked;
+  const levelSlots = single ? [scope.levelCode] : pickedLevels.length ? pickedLevels : [''];
+  const levelName = (code: string) => levels.find((l) => l.code === code)?.label ?? code;
+  const autoName = `KKTP ${pickedLevels.length ? pickedLevels.map(levelName).join(', ') : t('allLevels')}`;
   const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -637,9 +686,10 @@ function CriteriaForm({
   const taken = all.filter(
     (r) =>
       r.id !== row?.id &&
+      (ruleId === null || r.ruleId !== ruleId) &&
       r.objectiveId === (row?.objectiveId ?? null) &&
       subjectIds.includes(r.subjectId) &&
-      (r.levelCode ?? '') === scope.levelCode &&
+      levelSlots.includes(r.levelCode ?? '') &&
       (r.programId ?? '') === scope.programId,
   );
   const duplicate = taken.length > 0;
@@ -648,22 +698,31 @@ function CriteriaForm({
     mutationFn: async () => {
       const built = buildBody(
         {
-          subjectId: row ? scope.subjectId : (picked[0] ?? ''),
-          levelCode: scope.levelCode === '' ? null : scope.levelCode,
+          subjectId: single ? scope.subjectId : (picked[0] ?? ''),
+          levelCode: single ? (scope.levelCode === '' ? null : scope.levelCode) : (pickedLevels[0] ?? null),
           programId: scope.programId === '' ? null : scope.programId,
           objectiveId: row?.objectiveId ?? null,
         } satisfies CriteriaScope,
         draft,
       );
       if (!built.ok) throw new Error('invalid');
-      if (multi) {
-        const { subjectId: _s, objectiveId: _o, ...rest } = built.body;
-        return unwrap(
-          await api.POST('/v1/achievement-criteria/bulk', {
-            params: header,
-            body: { ...rest, subjectIds: picked, replaceExisting },
-          }),
-        );
+      if (asRule) {
+        const { subjectId: _s, objectiveId: _o, levelCode: _l, ...rest } = built.body;
+        const body = {
+          ...rest,
+          name: name.trim() || autoName,
+          subjectIds: picked,
+          levelCodes: pickedLevels,
+          replaceExisting,
+        };
+        return ruleId
+          ? unwrap(
+              await api.PUT('/v1/achievement-criteria/rules/{id}', {
+                params: { ...header, path: { id: ruleId } },
+                body,
+              }),
+            )
+          : unwrap(await api.POST('/v1/achievement-criteria/rules', { params: header, body }));
       }
       if (row) {
         return unwrap(
@@ -676,14 +735,7 @@ function CriteriaForm({
       return unwrap(await api.POST('/v1/achievement-criteria', { params: header, body: built.body }));
     },
     onSuccess: (saved) => {
-      toastWithSync(
-        row
-          ? t('updated')
-          : 'created' in saved
-            ? t('createdMany', { created: saved.created, replaced: saved.replaced })
-            : t('created'),
-        saved,
-      );
+      toastWithSync(asRule ? t('ruleSaved') : row ? t('updated') : t('created'), saved);
       onSaved();
     },
     onError: (e) => {
@@ -695,7 +747,7 @@ function CriteriaForm({
   const setLevel = (index: number, patch: Partial<CriteriaDraft['levels'][number]>) =>
     setDraft((d) => ({ ...d, levels: d.levels.map((l, i) => (i === index ? { ...l, ...patch } : l)) }));
   const ranged = draft.mode === 'interval' || draft.mode === 'rubric';
-  const dirty = !row || !draftsEqual(draft, initial) || row.subjectId !== scope.subjectId;
+  const dirty = !single || !draftsEqual(draft, initial) || row.subjectId !== scope.subjectId;
 
   return (
     <FormDialog
@@ -706,7 +758,7 @@ function CriteriaForm({
       description={t('formHelp')}
       submitLabel={save.isPending ? t('saving') : t('save')}
       error={error}
-      disabled={!dirty || subjectIds.length === 0 || (multi && duplicate && !replaceExisting)}
+      disabled={!dirty || subjectIds.length === 0 || (asRule && duplicate && !replaceExisting)}
       onSubmit={async () => {
         setError(null);
         if (issues.length > 0) {
@@ -717,7 +769,21 @@ function CriteriaForm({
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        {row ? (
+        {asRule && (
+          <div className="grid content-start gap-2 sm:col-span-2">
+            <Label htmlFor="kktp-rule-name">{t('ruleName')}</Label>
+            <Input
+              id="kktp-rule-name"
+              maxLength={120}
+              autoComplete="off"
+              placeholder={autoName}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <p className="text-muted-foreground text-xs">{ruleId ? t('ruleEditNote') : t('ruleHelp')}</p>
+          </div>
+        )}
+        {single ? (
           <div className="grid content-start gap-2 sm:col-span-2">
             <Label htmlFor="kktp-subject">{t('subject')}</Label>
             <SelectField
@@ -772,22 +838,61 @@ function CriteriaForm({
             </div>
           </fieldset>
         )}
-        <div className="grid content-start gap-2">
-          <Label htmlFor="kktp-level">{t('level')}</Label>
-          <SelectField
-            id="kktp-level"
-            className={TOUCH_SELECT}
-            value={scope.levelCode}
-            onChange={(e) => setScope((s) => ({ ...s, levelCode: e.target.value }))}
-          >
-            <option value="">{t('allLevels')}</option>
-            {levels.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.label}
-              </option>
-            ))}
-          </SelectField>
-        </div>
+        {!single && (
+          <fieldset className="grid content-start gap-2 sm:col-span-2">
+            <legend className="mb-2 text-sm font-medium">{t('levelsPick')}</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border p-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="kktp-lv-all"
+                  checked={pickedLevels.length === 0}
+                  onCheckedChange={(v) => v === true && setPickedLevels([])}
+                />
+                <Label
+                  htmlFor="kktp-lv-all"
+                  className="cursor-pointer text-sm font-normal max-md:flex max-md:min-h-11 max-md:items-center"
+                >
+                  {t('allLevels')}
+                </Label>
+              </div>
+              {levels.map((l) => (
+                <div key={l.code} className="flex items-center gap-2">
+                  <Checkbox
+                    id={`kktp-lv-${l.code}`}
+                    checked={pickedLevels.includes(l.code)}
+                    onCheckedChange={(v) =>
+                      setPickedLevels((p) => (v === true ? [...p, l.code] : p.filter((x) => x !== l.code)))
+                    }
+                  />
+                  <Label
+                    htmlFor={`kktp-lv-${l.code}`}
+                    className="cursor-pointer text-sm font-normal max-md:flex max-md:min-h-11 max-md:items-center"
+                  >
+                    {l.label}
+                  </Label>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {single && (
+          <div className="grid content-start gap-2">
+            <Label htmlFor="kktp-level">{t('level')}</Label>
+            <SelectField
+              id="kktp-level"
+              className={TOUCH_SELECT}
+              value={scope.levelCode}
+              onChange={(e) => setScope((s) => ({ ...s, levelCode: e.target.value }))}
+            >
+              <option value="">{t('allLevels')}</option>
+              {levels.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+        )}
         <div className="grid content-start gap-2">
           <Label htmlFor="kktp-program">{t('program')}</Label>
           <SelectField
@@ -805,12 +910,12 @@ function CriteriaForm({
           </SelectField>
         </div>
       </div>
-      {duplicate && !multi && (
+      {duplicate && !asRule && (
         <Alert>
           <AlertDescription>{t('duplicateScope')}</AlertDescription>
         </Alert>
       )}
-      {duplicate && multi && (
+      {duplicate && asRule && (
         <Alert>
           <AlertDescription className="grid gap-2">
             <span>{t('duplicateMany', { names: taken.map((r) => r.subjectName).join(', ') })}</span>

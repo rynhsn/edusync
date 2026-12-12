@@ -209,6 +209,17 @@ function resolveRange(from: string | undefined, to: string | undefined) {
 const rangeQuery = z.object({ from: dateField.optional(), to: dateField.optional() });
 
 /** Ekstrakurikuler: kegiatan, anggota per tahun ajaran, pertemuan, absensi, penilaian, dan laporan. Modul `extracurricular`. */
+/** Nama kelas tiap murid pada tahun ajaran itu (murid tanpa kelas tidak ada di peta). */
+async function classNamesOf(tx: Tx, yearId: string, studentIds: string[]) {
+  if (studentIds.length === 0) return new Map<string, string>();
+  const rows = await tx
+    .select({ studentId: enrollment.studentId, className: classRoom.name })
+    .from(enrollment)
+    .innerJoin(classRoom, eq(classRoom.id, enrollment.classId))
+    .where(and(eq(enrollment.academicYearId, yearId), inArray(enrollment.studentId, studentIds)));
+  return new Map(rows.map((r) => [r.studentId, r.className]));
+}
+
 export async function extracurricularRoutes(instance: FastifyInstance) {
   const app = instance.withTypeProvider<ZodTypeProvider>();
   const tenant = <T>(request: { ctx?: TenantContext; server: FastifyInstance }, fn: (tx: Tx) => Promise<T>) =>
@@ -439,26 +450,16 @@ export async function extracurricularRoutes(instance: FastifyInstance) {
         await loadOrThrow(tx, request.params.id);
         const yearId = await resolveYear(tx, request.query.academicYearId);
         const members = await membersOf(tx, request.params.id, yearId, true);
-        const classes = members.length
-          ? await tx
-              .select({ studentId: enrollment.studentId, className: classRoom.name })
-              .from(enrollment)
-              .innerJoin(classRoom, eq(classRoom.id, enrollment.classId))
-              .where(
-                and(
-                  eq(enrollment.academicYearId, yearId),
-                  inArray(
-                    enrollment.studentId,
-                    members.map((m) => m.id),
-                  ),
-                ),
-              )
-          : [];
+        const classes = await classNamesOf(
+          tx,
+          yearId,
+          members.map((m) => m.id),
+        );
         return members.map((m) => ({
           studentId: m.id,
           name: m.name,
           nis: m.nis,
-          className: classes.find((c) => c.studentId === m.id)?.className ?? null,
+          className: classes.get(m.id) ?? null,
           studentStatus: rosterStudentStatus(m.studentStatus),
           joinedOn: m.joinedOn,
         }));
@@ -871,7 +872,8 @@ export async function extracurricularRoutes(instance: FastifyInstance) {
         summary: 'Penilaian ekstrakurikuler per semester',
         description:
           'Izin: `extracurricular:read`; modul `extracurricular`. Anggota (termasuk lulusan yang punya keanggotaan) pada tahun ajaran semester itu dengan ' +
-          'predikat A-D (null bila belum dinilai). Semester tak dikenal: 400 `invalid_reference`.',
+          'predikat A-D (null bila belum dinilai) dan `className` (kelas murid pada tahun ajaran itu). Semester tak dikenal: ' +
+          '400 `invalid_reference`.',
         headers: schoolHeader,
         params: idParams,
         querystring: z.object({ semesterId: z.uuid() }),
@@ -880,6 +882,7 @@ export async function extracurricularRoutes(instance: FastifyInstance) {
             z.object({
               studentId: z.uuid(),
               name: z.string(),
+              className: z.string().nullable(),
               studentStatus: studentStatusField,
               predicate: z.enum(PREDICATES).nullable(),
               note: z.string().nullable(),
@@ -896,6 +899,11 @@ export async function extracurricularRoutes(instance: FastifyInstance) {
         await loadOrThrow(tx, request.params.id);
         const sem = await semesterOrThrow(tx, request.query.semesterId);
         const members = await membersOf(tx, request.params.id, sem.academicYearId, true);
+        const classes = await classNamesOf(
+          tx,
+          sem.academicYearId,
+          members.map((m) => m.id),
+        );
         const marks = await tx
           .select()
           .from(extracurricularAssessment)
@@ -910,6 +918,7 @@ export async function extracurricularRoutes(instance: FastifyInstance) {
           return {
             studentId: m.id,
             name: m.name,
+            className: classes.get(m.id) ?? null,
             studentStatus: rosterStudentStatus(m.studentStatus),
             predicate: mark?.predicate ?? null,
             note: mark?.note ?? null,

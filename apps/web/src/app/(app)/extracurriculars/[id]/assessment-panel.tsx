@@ -33,6 +33,7 @@ export function AssessmentPanel({ id, canWrite }: { id: string; canWrite: boolea
   const [semesterChoice, setSemesterChoice] = useState('');
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [dirty, setDirty] = useState(false);
+  const [classFilter, setClassFilter] = useState('');
 
   const semesters = useQuery({
     queryKey: ['semesters', school.schoolId, 'all'],
@@ -64,6 +65,10 @@ export function AssessmentPanel({ id, canWrite }: { id: string; canWrite: boolea
 
   const readOnlyIds = new Set((assessment.data ?? []).filter(isReadOnlyRow).map((r) => r.studentId));
   const hasReadOnly = readOnlyIds.size > 0;
+  const classNames = [...new Set((assessment.data ?? []).map((r) => r.className ?? '-'))].sort((a, b) =>
+    a.localeCompare(b, 'id', { numeric: true }),
+  );
+  const shown = (assessment.data ?? []).filter((r) => !classFilter || (r.className ?? '-') === classFilter);
 
   const save = useMutation({
     mutationFn: async () =>
@@ -112,6 +117,22 @@ export function AssessmentPanel({ id, canWrite }: { id: string; canWrite: boolea
             </option>
           ))}
         </SelectField>
+        {classNames.length > 1 && (
+          <SelectField
+            aria-label={t('className')}
+            className="sm:w-48"
+            value={classFilter}
+            onChange={(e) => setClassFilter(e.target.value)}
+          >
+            <option value="">{t('allClasses')}</option>
+            {classNames.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        <span className="flex-1" />
         {canWrite && (
           <Button disabled={!dirty || save.isPending || !semesterId} onClick={() => save.mutate()}>
             {t('saveAssessment')}
@@ -138,7 +159,7 @@ export function AssessmentPanel({ id, canWrite }: { id: string; canWrite: boolea
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {assessment.data.map((r) => {
+                  {shown.map((r) => {
                     const readOnly = isReadOnlyRow(r);
                     return (
                       <TableRow key={r.studentId} className={readOnly ? 'bg-muted/40' : undefined}>
@@ -188,7 +209,7 @@ export function AssessmentPanel({ id, canWrite }: { id: string; canWrite: boolea
           <DataRows
             cardsOnly
             cardsBelow="lg"
-            rows={assessment.data}
+            rows={shown}
             rowKey={(r) => r.studentId}
             actionsHeader=""
             columns={[

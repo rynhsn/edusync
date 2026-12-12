@@ -207,6 +207,7 @@ const KNOWN = [
   'draft_exists',
   'too_many_items',
   'criteria_exists',
+  'criteria_in_rule',
   'overlapping_levels',
   'invalid_criteria',
   'invalid_subject_group',

@@ -1493,6 +1493,9 @@ export const achievementCriteria = pgTable(
     predicateC: integer('predicate_c'),
     note: text('note'),
     active: boolean('active').notNull().default(true),
+    /** Aturan KKTP (0145): baris-baris satu aturan berbagi rule_id dan rule_name; null = KKTP satuan. */
+    ruleId: uuid('rule_id'),
+    ruleName: text('rule_name'),
     createdBy: text('created_by'),
     createdAt: createdAt(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

@@ -7,6 +7,19 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.31.0] - 2026-12-12
+
+### Ditambahkan
+
+- Aturan KKTP: saat menambah KKTP untuk lebih dari satu mapel atau kelas (tingkat), isiannya disimpan sebagai satu aturan
+  bernama yang tampil satu baris di daftar dan cukup diubah atau dihapus sekali untuk semua mapel dan kelasnya; mapel
+  dan kelas punya pilihan pilih semua. Endpoint baru `GET/POST /v1/achievement-criteria/rules` dan
+  `PUT/DELETE /v1/achievement-criteria/rules/{id}`; baris KKTP membawa `ruleId` dan `ruleName`, dan mengubah atau
+  menghapus satu baris milik aturan ditolak 409 `criteria_in_rule`. Migrasi 0145 menggabungkan salinan KKTP angka yang
+  sama persis di banyak mapel menjadi satu aturan; KKM efektif tidak berubah.
+- Penilaian ekstrakurikuler: grid bisa disaring per kelas; `GET /v1/extracurriculars/{id}/assessments` kini membawa
+  `className`.
+
 ## [0.30.1] - 2026-12-12
 
 ### Ditambahkan

@@ -139,6 +139,41 @@ const criteriaOut = z.object({
     .nullable()
     .describe('Nilai terkecil yang tuntas menurut kriteria ini; null bila tak dapat dihitung'),
   levels: z.array(levelOut).optional().describe('Dihilangkan bila `includeRubric` false'),
+  ruleId: z.uuid().nullable().describe('Aturan KKTP pemilik baris ini; null = KKTP satuan'),
+  ruleName: z.string().nullable(),
+  updatedAt: z.string(),
+});
+
+const ruleBody = criteriaBody.omit({ subjectId: true, objectiveId: true, levelCode: true }).extend({
+  name: z.string().trim().min(1).max(120),
+  subjectIds: z.array(z.uuid()).min(1).max(200).describe('Mapel yang diatur (duplikat dihitung sekali)'),
+  levelCodes: z
+    .array(z.string().trim().min(1).max(20))
+    .max(30)
+    .default([])
+    .describe('Tingkat yang diatur; kosong = semua tingkat (satu baris tanpa tingkat per mapel)'),
+  replaceExisting: z
+    .boolean()
+    .default(false)
+    .describe(
+      'true: KKTP lain (satuan atau dari aturan lain) pada cakupan yang sama diganti. false: ditolak 409 `criteria_exists`.',
+    ),
+});
+type RuleBody = z.infer<typeof ruleBody>;
+
+const ruleOut = z.object({
+  ruleId: z.uuid(),
+  name: z.string(),
+  subjectIds: z.array(z.uuid()),
+  levelCodes: z.array(z.string()).describe('Kosong = semua tingkat'),
+  programId: z.uuid().nullable(),
+  mode: z.enum(CRITERIA_MODES),
+  threshold: z.number().nullable(),
+  note: z.string().nullable(),
+  active: z.boolean(),
+  predicate: criteriaOut.shape.predicate,
+  effectiveThreshold: z.number().nullable(),
+  levels: z.array(levelOut),
   updatedAt: z.string(),
 });
 
@@ -149,6 +184,7 @@ const syncedSemesterId = z
     'Id semester aktif yang salinan beku konfigurasinya ikut ditulis ulang (aturan tulis-tembus); dihilangkan bila tidak ada.',
   );
 const criteriaWriteOut = criteriaOut.extend({ syncedSemesterId });
+const ruleWriteOut = ruleOut.extend({ syncedSemesterId });
 const okSynced = ok.extend({ syncedSemesterId });
 
 const boolQuery = z.enum(['true', 'false']).optional();
@@ -228,9 +264,133 @@ async function loadViews(tx: Tx, where: ReturnType<typeof and>, includeRubric: b
             })),
           }
         : {}),
+      ruleId: c.ruleId,
+      ruleName: c.ruleName,
       updatedAt: c.updatedAt.toISOString(),
     };
   });
+}
+
+type CriteriaView = Awaited<ReturnType<typeof loadViews>>[number];
+
+/** Satukan baris-baris aturan menjadi satu tampilan per aturan; nilai kriteria diambil dari baris pertama (semuanya sama). */
+function groupRules(rows: CriteriaView[]): z.infer<typeof ruleOut>[] {
+  const byRule = new Map<string, CriteriaView[]>();
+  for (const r of rows) if (r.ruleId) byRule.set(r.ruleId, [...(byRule.get(r.ruleId) ?? []), r]);
+  return [...byRule.entries()]
+    .map(([ruleId, list]) => {
+      const first = list[0]!;
+      const codes = [...new Set(list.map((r) => r.levelCode))];
+      return {
+        ruleId,
+        name: first.ruleName ?? '',
+        subjectIds: [...new Set(list.map((r) => r.subjectId))],
+        levelCodes: codes.includes(null)
+          ? []
+          : (codes as string[]).sort((a, b) => a.localeCompare(b, 'id', { numeric: true })),
+        programId: first.programId,
+        mode: first.mode,
+        threshold: first.threshold,
+        note: first.note,
+        active: first.active,
+        predicate: first.predicate,
+        effectiveThreshold: first.effectiveThreshold,
+        levels: first.levels ?? [],
+        updatedAt: list
+          .map((r) => r.updatedAt)
+          .sort()
+          .at(-1)!,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }));
+}
+
+/** Baris aturan tak boleh diubah atau dihapus satuan; ubah lewat aturannya. */
+function assertNotRuleRow(row: { ruleName: string | null }) {
+  if (row.ruleName !== null) {
+    throw new HttpError(
+      409,
+      'criteria_in_rule',
+      `KKTP ini bagian dari aturan "${row.ruleName}"; ubah atau hapus lewat aturannya.`,
+    );
+  }
+}
+
+/**
+ * Tulis ulang seluruh baris satu aturan: hapus baris lamanya, periksa cakupan yang sudah terisi, lalu buat satu baris per
+ * (mapel, tingkat). Pemanggil sudah di dalam transaksi tenant.
+ */
+async function writeRule(tx: Tx, ctx: TenantContext, ruleId: string, b: RuleBody) {
+  const { name, subjectIds, levelCodes, replaceExisting, ...rest } = b;
+  const ids = [...new Set(subjectIds)].sort();
+  const codes = [...new Set(levelCodes)];
+  const slots: (string | null)[] = codes.length ? codes : [null];
+  // Bentuk kriteria dan jurusan diperiksa sekali; mapel dan tingkat sekaligus.
+  await validateBody(tx, { ...rest, subjectId: ids[0]!, levelCode: null, objectiveId: null });
+  const found = await tx.select({ id: subject.id }).from(subject).where(inArray(subject.id, ids));
+  if (found.length !== ids.length) throw bad('invalid_reference', 'Mata pelajaran tidak ditemukan.');
+  if (codes.length) {
+    const lv = await tx
+      .select({ code: schoolLevel.code })
+      .from(schoolLevel)
+      .where(inArray(schoolLevel.code, codes));
+    const missing = codes.filter((c) => !lv.some((l) => l.code === c));
+    if (missing.length)
+      throw bad('invalid_level', `Tingkat tidak ada di daftar tingkat sekolah: ${missing.join(', ')}.`);
+  }
+  for (const sid of ids) await lockSubject(tx, sid);
+  await assertLiveGradingConfigEditable(tx, ctx.schoolId);
+  await tx.delete(achievementCriteria).where(eq(achievementCriteria.ruleId, ruleId));
+
+  const programId = rest.programId ?? null;
+  const taken = await tx
+    .select({ id: achievementCriteria.id, subjectId: achievementCriteria.subjectId })
+    .from(achievementCriteria)
+    .where(
+      and(
+        inArray(achievementCriteria.subjectId, ids),
+        isNull(achievementCriteria.objectiveId),
+        programId ? eq(achievementCriteria.programId, programId) : isNull(achievementCriteria.programId),
+        codes.length ? inArray(achievementCriteria.levelCode, codes) : isNull(achievementCriteria.levelCode),
+      ),
+    );
+  if (taken.length > 0 && !replaceExisting) {
+    const names = await tx
+      .select({ name: subject.name })
+      .from(subject)
+      .where(inArray(subject.id, [...new Set(taken.map((r) => r.subjectId))]))
+      .orderBy(asc(subject.sortOrder), asc(subject.name));
+    throw new HttpError(
+      409,
+      'criteria_exists',
+      `Sudah ada KKTP untuk cakupan itu pada: ${names.map((n) => n.name).join(', ')}. Pilih ganti yang ada, atau keluarkan ` +
+        'mapel tersebut.',
+    );
+  }
+  if (taken.length) {
+    await tx.delete(achievementCriteria).where(
+      inArray(
+        achievementCriteria.id,
+        taken.map((r) => r.id),
+      ),
+    );
+  }
+  for (const subjectId of ids) {
+    for (const levelCode of slots) {
+      const [row] = await tx
+        .insert(achievementCriteria)
+        .values({
+          schoolId: ctx.schoolId,
+          ...scopeValues({ ...rest, subjectId, levelCode, objectiveId: null }),
+          ruleId,
+          ruleName: name,
+          createdBy: ctx.userId,
+        })
+        .returning({ id: achievementCriteria.id });
+      await writeLevels(tx, ctx, row!.id, rest.levels);
+    }
+  }
+  return { replaced: taken.length };
 }
 
 async function viewOf(tx: Tx, id: string) {
@@ -579,7 +739,7 @@ export async function achievementCriteriaRoutes(instance: FastifyInstance) {
             if (current) {
               await tx
                 .update(achievementCriteria)
-                .set({ ...scopeValues(b), updatedAt: new Date() })
+                .set({ ...scopeValues(b), ruleId: null, ruleName: null, updatedAt: new Date() })
                 .where(eq(achievementCriteria.id, current));
               await tx.delete(achievementRubricLevel).where(eq(achievementRubricLevel.criteriaId, current));
               await writeLevels(tx, ctx, current, b.levels);
@@ -623,7 +783,8 @@ export async function achievementCriteriaRoutes(instance: FastifyInstance) {
         summary: 'Ubah KKTP',
         description:
           'Izin: `curriculum:manage`; modul `grades`. Mengganti seluruh kriteria beserta seluruh level rubriknya (level yang tidak ' +
-          'dikirim dihapus); aturan dan galat sama dengan POST. 404 `not_found` bila tak ada.' +
+          'dikirim dihapus); aturan dan galat sama dengan POST. 404 `not_found` bila tak ada; 409 `criteria_in_rule` bila baris ' +
+          'ini bagian dari aturan KKTP (ubah lewat `PUT /v1/achievement-criteria/rules/{id}`).' +
           writeNote,
         headers: schoolHeader,
         params: idParams,
@@ -637,10 +798,15 @@ export async function achievementCriteriaRoutes(instance: FastifyInstance) {
       return conflictAs409('Kriteria untuk cakupan itu sudah ada.', () =>
         tenant(request, async (tx) => {
           const [current] = await tx
-            .select({ id: achievementCriteria.id, subjectId: achievementCriteria.subjectId })
+            .select({
+              id: achievementCriteria.id,
+              subjectId: achievementCriteria.subjectId,
+              ruleName: achievementCriteria.ruleName,
+            })
             .from(achievementCriteria)
             .where(eq(achievementCriteria.id, request.params.id));
           if (!current) throw notFound('Kriteria');
+          assertNotRuleRow(current);
           await validateBody(tx, b);
           // Kunci mapel lama dan baru (urut tetap) agar pemindahan cakupan tidak saling mengunci silang.
           for (const sid of [...new Set([current.subjectId, b.subjectId])].sort()) await lockSubject(tx, sid);
@@ -676,7 +842,7 @@ export async function achievementCriteriaRoutes(instance: FastifyInstance) {
         summary: 'Hapus KKTP',
         description:
           'Izin: `curriculum:manage`; modul `grades`. Menghapus kriteria beserta level rubriknya; KKM mapel itu kembali ke tingkat ' +
-          'berikutnya atau KKM sekolah. 404 `not_found` bila tak ada.' +
+          'berikutnya atau KKM sekolah. 404 `not_found` bila tak ada; 409 `criteria_in_rule` bila baris ini bagian dari aturan KKTP.' +
           writeNote,
         headers: schoolHeader,
         params: idParams,
@@ -687,16 +853,175 @@ export async function achievementCriteriaRoutes(instance: FastifyInstance) {
       const ctx = request.ctx as TenantContext;
       return tenant(request, async (tx) => {
         const [current] = await tx
-          .select({ id: achievementCriteria.id, subjectId: achievementCriteria.subjectId })
+          .select({
+            id: achievementCriteria.id,
+            subjectId: achievementCriteria.subjectId,
+            ruleName: achievementCriteria.ruleName,
+          })
           .from(achievementCriteria)
           .where(eq(achievementCriteria.id, request.params.id));
         if (!current) throw notFound('Kriteria');
+        assertNotRuleRow(current);
         await lockSubject(tx, current.subjectId);
         await assertLiveGradingConfigEditable(tx, ctx.schoolId);
         await tx.delete(achievementCriteria).where(eq(achievementCriteria.id, current.id));
         await audit(tx, ctx, 'achievement_criteria.delete', 'achievement_criteria', current.id, {
           subjectId: current.subjectId,
         });
+        const synced = await syncActiveSemesterFreeze(tx, ctx);
+        return { ok: true as const, ...(synced ? { syncedSemesterId: synced } : {}) };
+      });
+    },
+  );
+
+  const ruleParams = z.object({ id: z.uuid() });
+  const ruleRows = (tx: Tx, ruleId?: string) =>
+    loadViews(
+      tx,
+      ruleId ? eq(achievementCriteria.ruleId, ruleId) : sql`${achievementCriteria.ruleId} is not null`,
+      true,
+    );
+
+  app.get(
+    '/v1/achievement-criteria/rules',
+    {
+      onRequest: [requirePermission('subject:read')],
+      schema: {
+        tags: ['Curriculum'],
+        summary: 'Daftar aturan KKTP',
+        description:
+          'Izin: `subject:read`. Aturan KKTP: satu kriteria (nama, mode, ambang/rubrik, predikat) yang diterapkan ke banyak ' +
+          'mapel dan tingkat sekaligus. Tiap aturan disimpan sebagai satu baris KKTP per (mapel, tingkat) dengan `ruleId` yang ' +
+          'sama, jadi pemecah KKM memperlakukannya seperti KKTP biasa.',
+        headers: schoolHeader,
+        response: { 200: z.object({ rules: z.array(ruleOut) }), ...guarded },
+      },
+    },
+    async (request) => tenant(request, async (tx) => ({ rules: groupRules(await ruleRows(tx)) })),
+  );
+
+  const ruleWriteDoc =
+    'Satu baris KKTP dibuat per (mapel, tingkat); `levelCodes` kosong = satu baris tanpa tingkat per mapel (berlaku untuk ' +
+    'semua tingkat yang tidak punya KKTP lebih khusus). Cakupan yang sudah terisi KKTP lain ditolak 409 `criteria_exists` ' +
+    'kecuali `replaceExisting` true (KKTP itu dihapus). Mapel atau tingkat tak dikenal: 400 `invalid_reference` / ' +
+    '`invalid_level`; bentuk kriteria salah: 400 seperti POST /v1/achievement-criteria.';
+
+  app.post(
+    '/v1/achievement-criteria/rules',
+    {
+      onRequest: gradesGate('curriculum:manage'),
+      schema: {
+        tags: ['Curriculum'],
+        summary: 'Buat aturan KKTP',
+        description: `Izin: \`curriculum:manage\`; modul \`grades\`. ${ruleWriteDoc}${writeNote}`,
+        headers: schoolHeader,
+        body: ruleBody,
+        response: { 201: ruleWriteOut, 400: errorSchema, 409: errorSchema, ...guarded },
+      },
+    },
+    async (request, reply) => {
+      const ctx = request.ctx as TenantContext;
+      const out = await conflictAs409('Kriteria untuk cakupan itu sudah ada.', () =>
+        tenant(request, async (tx) => {
+          const ruleId = crypto.randomUUID();
+          const { replaced } = await writeRule(tx, ctx, ruleId, request.body);
+          await audit(tx, ctx, 'achievement_criteria.rule_create', 'achievement_criteria_rule', ruleId, {
+            name: request.body.name,
+            subjectIds: request.body.subjectIds,
+            levelCodes: request.body.levelCodes,
+            mode: request.body.mode,
+            replaced,
+          });
+          const synced = await syncActiveSemesterFreeze(tx, ctx);
+          const [view] = groupRules(await ruleRows(tx, ruleId));
+          return { ...view!, ...(synced ? { syncedSemesterId: synced } : {}) };
+        }),
+      );
+      return reply.code(201).send(out);
+    },
+  );
+
+  app.put(
+    '/v1/achievement-criteria/rules/:id',
+    {
+      onRequest: gradesGate('curriculum:manage'),
+      schema: {
+        tags: ['Curriculum'],
+        summary: 'Ubah aturan KKTP',
+        description:
+          `Izin: \`curriculum:manage\`; modul \`grades\`. Mengganti seluruh isi aturan: semua barisnya ditulis ulang dari ` +
+          `isi baru (mapel atau tingkat yang dikeluarkan kehilangan KKTP dari aturan ini). 404 \`not_found\` bila aturan tak ` +
+          `ada. ${ruleWriteDoc}${writeNote}`,
+        headers: schoolHeader,
+        params: ruleParams,
+        body: ruleBody,
+        response: { 200: ruleWriteOut, 400: errorSchema, 404: errorSchema, 409: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const ruleId = request.params.id;
+      return conflictAs409('Kriteria untuk cakupan itu sudah ada.', () =>
+        tenant(request, async (tx) => {
+          const [exists] = await tx
+            .select({ id: achievementCriteria.id })
+            .from(achievementCriteria)
+            .where(eq(achievementCriteria.ruleId, ruleId))
+            .limit(1);
+          if (!exists) throw notFound('Aturan KKTP');
+          const { replaced } = await writeRule(tx, ctx, ruleId, request.body);
+          await audit(tx, ctx, 'achievement_criteria.rule_update', 'achievement_criteria_rule', ruleId, {
+            name: request.body.name,
+            subjectIds: request.body.subjectIds,
+            levelCodes: request.body.levelCodes,
+            mode: request.body.mode,
+            replaced,
+          });
+          const synced = await syncActiveSemesterFreeze(tx, ctx);
+          const [view] = groupRules(await ruleRows(tx, ruleId));
+          return { ...view!, ...(synced ? { syncedSemesterId: synced } : {}) };
+        }),
+      );
+    },
+  );
+
+  app.delete(
+    '/v1/achievement-criteria/rules/:id',
+    {
+      onRequest: gradesGate('curriculum:manage'),
+      schema: {
+        tags: ['Curriculum'],
+        summary: 'Hapus aturan KKTP',
+        description:
+          'Izin: `curriculum:manage`; modul `grades`. Menghapus semua baris KKTP aturan itu; KKM mapel-mapelnya kembali ke ' +
+          'KKTP berikutnya atau KKM sekolah. 404 `not_found` bila aturan tak ada.' +
+          writeNote,
+        headers: schoolHeader,
+        params: ruleParams,
+        response: { 200: okSynced, 404: errorSchema, 409: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      return tenant(request, async (tx) => {
+        const rows = await tx
+          .select({ id: achievementCriteria.id, subjectId: achievementCriteria.subjectId })
+          .from(achievementCriteria)
+          .where(eq(achievementCriteria.ruleId, request.params.id));
+        if (rows.length === 0) throw notFound('Aturan KKTP');
+        for (const sid of [...new Set(rows.map((r) => r.subjectId))].sort()) await lockSubject(tx, sid);
+        await assertLiveGradingConfigEditable(tx, ctx.schoolId);
+        await tx.delete(achievementCriteria).where(eq(achievementCriteria.ruleId, request.params.id));
+        await audit(
+          tx,
+          ctx,
+          'achievement_criteria.rule_delete',
+          'achievement_criteria_rule',
+          request.params.id,
+          {
+            rows: rows.length,
+          },
+        );
         const synced = await syncActiveSemesterFreeze(tx, ctx);
         return { ok: true as const, ...(synced ? { syncedSemesterId: synced } : {}) };
       });

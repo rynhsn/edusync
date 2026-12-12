@@ -909,6 +909,100 @@ describe('predikat ikut KKTP dan KKTP banyak mapel', () => {
   });
 });
 
+describe('aturan KKTP', () => {
+  const rules = () => call('GET', '/v1/achievement-criteria/rules', cookie.admin);
+  let body: { name: string; subjectIds: string[]; levelCodes: string[]; mode: string; threshold: number };
+  beforeAll(() => {
+    body = {
+      name: 'KKTP kelas 7 dan 8',
+      subjectIds: [ids.mat, ids.ipa],
+      levelCodes: ['7', '8'],
+      mode: 'numeric',
+      threshold: 77,
+    };
+  });
+
+  it('satu aturan untuk banyak mapel dan tingkat: dibuat, diubah sekali, dan dihapus sekaligus', async () => {
+    await clearCriteria();
+    const made = await call('POST', '/v1/achievement-criteria/rules', cookie.admin, {
+      ...body,
+      subjectIds: [ids.mat, ids.ipa, ids.mat],
+    });
+    expect(made.statusCode).toBe(201);
+    const rule = made.json();
+    expect(rule).toMatchObject({ name: body.name, levelCodes: ['7', '8'], effectiveThreshold: 77 });
+    expect(rule.subjectIds.sort()).toEqual([ids.mat, ids.ipa].sort());
+    expect((await resolve(ids.ipa, '8')).kkm).toBe(77);
+    // Empat baris (2 mapel x 2 tingkat), semuanya milik aturan itu.
+    const list = (await call('GET', '/v1/achievement-criteria', cookie.admin)).json().criteria;
+    expect(list.filter((c: { ruleId: string }) => c.ruleId === rule.ruleId)).toHaveLength(4);
+    expect((await rules()).json().rules).toHaveLength(1);
+
+    // Baris aturan tidak bisa diubah atau dihapus satuan.
+    const one = list.find((c: { ruleId: string }) => c.ruleId === rule.ruleId);
+    expect(
+      (
+        await call('PUT', `/v1/achievement-criteria/${one.id}`, cookie.admin, numeric(one.subjectId, 60))
+      ).json().error.code,
+    ).toBe('criteria_in_rule');
+    expect((await call('DELETE', `/v1/achievement-criteria/${one.id}`, cookie.admin)).json().error.code).toBe(
+      'criteria_in_rule',
+    );
+
+    // Ubah sekali: ambang baru, IPA dikeluarkan, hanya tingkat 7.
+    const edited = await call('PUT', `/v1/achievement-criteria/rules/${rule.ruleId}`, cookie.admin, {
+      ...body,
+      subjectIds: [ids.mat],
+      levelCodes: ['7'],
+      threshold: 80,
+    });
+    expect(edited.statusCode).toBe(200);
+    expect(edited.json()).toMatchObject({ subjectIds: [ids.mat], levelCodes: ['7'], threshold: 80 });
+    expect((await resolve(ids.mat, '7')).kkm).toBe(80);
+    expect((await resolve(ids.ipa, '7')).scope).toBe('settings');
+
+    // Cakupan yang sudah terisi: 409, lalu diganti bila diminta.
+    const clash = await call('POST', '/v1/achievement-criteria/rules', cookie.admin, {
+      ...body,
+      name: 'Lain',
+    });
+    expect(clash.json().error.code).toBe('criteria_exists');
+    const took = await call('POST', '/v1/achievement-criteria/rules', cookie.admin, {
+      ...body,
+      name: 'Lain',
+      levelCodes: [],
+      replaceExisting: true,
+    });
+    expect(took.statusCode).toBe(201);
+    expect(took.json().levelCodes).toEqual([]);
+    expect((await rules()).json().rules).toHaveLength(2);
+
+    expect(
+      (
+        await call('POST', '/v1/achievement-criteria/rules', cookie.admin, { ...body, levelCodes: ['99'] })
+      ).json().error.code,
+    ).toBe('invalid_level');
+    expect((await call('POST', '/v1/achievement-criteria/rules', cookie.teacher, body)).statusCode).toBe(403);
+    expect((await call('DELETE', `/v1/achievement-criteria/rules/${FAKE}`, cookie.admin)).statusCode).toBe(
+      404,
+    );
+
+    const del = await call('DELETE', `/v1/achievement-criteria/rules/${rule.ruleId}`, cookie.admin);
+    expect(del.statusCode).toBe(200);
+    expect((await resolve(ids.mat, '7')).kkm).toBe(77);
+    await clearCriteria();
+  });
+
+  it('sekolah lain tidak melihat aturan kita', async () => {
+    await clearCriteria();
+    await call('POST', '/v1/achievement-criteria/rules', cookie.admin, body);
+    expect(
+      (await call('GET', '/v1/achievement-criteria/rules', cookie.other, undefined, otherId)).json().rules,
+    ).toEqual([]);
+    await clearCriteria();
+  });
+});
+
 describe('penjaga rapor final', () => {
   it('rapor final tidak berubah, dan perubahan kriteria ditolak 409 report_final', async () => {
     const fin = await call('POST', '/v1/report-cards/finalize', cookie.admin, {

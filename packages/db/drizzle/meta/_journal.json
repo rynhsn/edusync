@@ -1016,6 +1016,13 @@
       "when": 1800335000000,
       "tag": "0144_outcome_element",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1800336000000,
+      "tag": "0145_kktp_rule",
+      "breakpoints": true
     }
   ]
 }

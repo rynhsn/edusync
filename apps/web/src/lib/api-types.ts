@@ -35633,7 +35633,7 @@ export interface paths {
         };
         /**
          * Penilaian ekstrakurikuler per semester
-         * @description Izin: `extracurricular:read`; modul `extracurricular`. Anggota (termasuk lulusan yang punya keanggotaan) pada tahun ajaran semester itu dengan predikat A-D (null bila belum dinilai). Semester tak dikenal: 400 `invalid_reference`.
+         * @description Izin: `extracurricular:read`; modul `extracurricular`. Anggota (termasuk lulusan yang punya keanggotaan) pada tahun ajaran semester itu dengan predikat A-D (null bila belum dinilai) dan `className` (kelas murid pada tahun ajaran itu). Semester tak dikenal: 400 `invalid_reference`.
          */
         get: {
             parameters: {
@@ -35661,6 +35661,7 @@ export interface paths {
                             /** Format: uuid */
                             studentId: string;
                             name: string;
+                            className: string | null;
                             /**
                              * @description Status murid; `graduated` = lulusan yang hanya tampil untuk dibaca (tidak dapat diisi atau diubah)
                              * @enum {string}
@@ -78181,6 +78182,12 @@ export interface paths {
                                     isAchieved: boolean;
                                     sortOrder: number;
                                 }[];
+                                /**
+                                 * Format: uuid
+                                 * @description Aturan KKTP pemilik baris ini; null = KKTP satuan
+                                 */
+                                ruleId: string | null;
+                                ruleName: string | null;
                                 updatedAt: string;
                             }[];
                         };
@@ -78308,6 +78315,12 @@ export interface paths {
                                 isAchieved: boolean;
                                 sortOrder: number;
                             }[];
+                            /**
+                             * Format: uuid
+                             * @description Aturan KKTP pemilik baris ini; null = KKTP satuan
+                             */
+                            ruleId: string | null;
+                            ruleName: string | null;
                             updatedAt: string;
                             /**
                              * Format: uuid
@@ -78596,6 +78609,12 @@ export interface paths {
                                     isAchieved: boolean;
                                     sortOrder: number;
                                 }[];
+                                /**
+                                 * Format: uuid
+                                 * @description Aturan KKTP pemilik baris ini; null = KKTP satuan
+                                 */
+                                ruleId: string | null;
+                                ruleName: string | null;
                                 updatedAt: string;
                             }[];
                             /**
@@ -78680,7 +78699,7 @@ export interface paths {
         get?: never;
         /**
          * Ubah KKTP
-         * @description Izin: `curriculum:manage`; modul `grades`. Mengganti seluruh kriteria beserta seluruh level rubriknya (level yang tidak dikirim dihapus); aturan dan galat sama dengan POST. 404 `not_found` bila tak ada. Mengubah KKM efektif memengaruhi rapor draf semua kelas, jadi ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Modul `grades` wajib aktif (403 `module_disabled`). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan KKTP.
+         * @description Izin: `curriculum:manage`; modul `grades`. Mengganti seluruh kriteria beserta seluruh level rubriknya (level yang tidak dikirim dihapus); aturan dan galat sama dengan POST. 404 `not_found` bila tak ada; 409 `criteria_in_rule` bila baris ini bagian dari aturan KKTP (ubah lewat `PUT /v1/achievement-criteria/rules/{id}`). Mengubah KKM efektif memengaruhi rapor draf semua kelas, jadi ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Modul `grades` wajib aktif (403 `module_disabled`). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan KKTP.
          */
         put: {
             parameters: {
@@ -78762,6 +78781,560 @@ export interface paths {
                             effectiveThreshold: number | null;
                             /** @description Dihilangkan bila `includeRubric` false */
                             levels?: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                descriptor: string | null;
+                                minScore: number | null;
+                                maxScore: number | null;
+                                isAchieved: boolean;
+                                sortOrder: number;
+                            }[];
+                            /**
+                             * Format: uuid
+                             * @description Aturan KKTP pemilik baris ini; null = KKTP satuan
+                             */
+                            ruleId: string | null;
+                            ruleName: string | null;
+                            updatedAt: string;
+                            /**
+                             * Format: uuid
+                             * @description Id semester aktif yang salinan beku konfigurasinya ikut ditulis ulang (aturan tulis-tembus); dihilangkan bila tidak ada.
+                             */
+                            syncedSemesterId?: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Hapus KKTP
+         * @description Izin: `curriculum:manage`; modul `grades`. Menghapus kriteria beserta level rubriknya; KKM mapel itu kembali ke tingkat berikutnya atau KKM sekolah. 404 `not_found` bila tak ada; 409 `criteria_in_rule` bila baris ini bagian dari aturan KKTP. Mengubah KKM efektif memengaruhi rapor draf semua kelas, jadi ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Modul `grades` wajib aktif (403 `module_disabled`). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan KKTP.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /**
+                             * Format: uuid
+                             * @description Id semester aktif yang salinan beku konfigurasinya ikut ditulis ulang (aturan tulis-tembus); dihilangkan bila tidak ada.
+                             */
+                            syncedSemesterId?: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/achievement-criteria/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar aturan KKTP
+         * @description Izin: `subject:read`. Aturan KKTP: satu kriteria (nama, mode, ambang/rubrik, predikat) yang diterapkan ke banyak mapel dan tingkat sekaligus. Tiap aturan disimpan sebagai satu baris KKTP per (mapel, tingkat) dengan `ruleId` yang sama, jadi pemecah KKM memperlakukannya seperti KKTP biasa.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            rules: {
+                                /** Format: uuid */
+                                ruleId: string;
+                                name: string;
+                                subjectIds: string[];
+                                /** @description Kosong = semua tingkat */
+                                levelCodes: string[];
+                                /** Format: uuid */
+                                programId: string | null;
+                                /** @enum {string} */
+                                mode: "numeric" | "interval" | "descriptor" | "rubric";
+                                threshold: number | null;
+                                note: string | null;
+                                active: boolean;
+                                /** @description Batas predikat khusus KKTP ini; null = ikut batas sekolah */
+                                predicate: {
+                                    predicateA: number;
+                                    predicateB: number;
+                                    predicateC: number;
+                                } | null;
+                                effectiveThreshold: number | null;
+                                levels: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    descriptor: string | null;
+                                    minScore: number | null;
+                                    maxScore: number | null;
+                                    isAchieved: boolean;
+                                    sortOrder: number;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Buat aturan KKTP
+         * @description Izin: `curriculum:manage`; modul `grades`. Satu baris KKTP dibuat per (mapel, tingkat); `levelCodes` kosong = satu baris tanpa tingkat per mapel (berlaku untuk semua tingkat yang tidak punya KKTP lebih khusus). Cakupan yang sudah terisi KKTP lain ditolak 409 `criteria_exists` kecuali `replaceExisting` true (KKTP itu dihapus). Mapel atau tingkat tak dikenal: 400 `invalid_reference` / `invalid_level`; bentuk kriteria salah: 400 seperti POST /v1/achievement-criteria. Mengubah KKM efektif memengaruhi rapor draf semua kelas, jadi ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Modul `grades` wajib aktif (403 `module_disabled`). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan KKTP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        programId?: string | null;
+                        /** @enum {string} */
+                        mode: "numeric" | "interval" | "descriptor" | "rubric";
+                        threshold?: number | null;
+                        note?: string | null;
+                        /** @default true */
+                        active?: boolean;
+                        /** @default [] */
+                        levels?: {
+                            label: string;
+                            descriptor?: string | null;
+                            minScore?: number | null;
+                            maxScore?: number | null;
+                            /** @default false */
+                            isAchieved?: boolean;
+                        }[];
+                        /** @description Batas predikat A/B/C khusus KKTP ini (bilangan bulat 1..100, A > B > C); null atau dihilangkan = ikut batas sekolah. Dipakai hanya bila sumber predikat sekolah `criteria` (`PUT /v1/grading/settings`). Tidak boleh pada kriteria per TP. */
+                        predicate?: {
+                            predicateA: number;
+                            predicateB: number;
+                            predicateC: number;
+                        } | null;
+                        name: string;
+                        /** @description Mapel yang diatur (duplikat dihitung sekali) */
+                        subjectIds: string[];
+                        /**
+                         * @description Tingkat yang diatur; kosong = semua tingkat (satu baris tanpa tingkat per mapel)
+                         * @default []
+                         */
+                        levelCodes?: string[];
+                        /**
+                         * @description true: KKTP lain (satuan atau dari aturan lain) pada cakupan yang sama diganti. false: ditolak 409 `criteria_exists`.
+                         * @default false
+                         */
+                        replaceExisting?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            ruleId: string;
+                            name: string;
+                            subjectIds: string[];
+                            /** @description Kosong = semua tingkat */
+                            levelCodes: string[];
+                            /** Format: uuid */
+                            programId: string | null;
+                            /** @enum {string} */
+                            mode: "numeric" | "interval" | "descriptor" | "rubric";
+                            threshold: number | null;
+                            note: string | null;
+                            active: boolean;
+                            /** @description Batas predikat khusus KKTP ini; null = ikut batas sekolah */
+                            predicate: {
+                                predicateA: number;
+                                predicateB: number;
+                                predicateC: number;
+                            } | null;
+                            effectiveThreshold: number | null;
+                            levels: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                descriptor: string | null;
+                                minScore: number | null;
+                                maxScore: number | null;
+                                isAchieved: boolean;
+                                sortOrder: number;
+                            }[];
+                            updatedAt: string;
+                            /**
+                             * Format: uuid
+                             * @description Id semester aktif yang salinan beku konfigurasinya ikut ditulis ulang (aturan tulis-tembus); dihilangkan bila tidak ada.
+                             */
+                            syncedSemesterId?: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/achievement-criteria/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ubah aturan KKTP
+         * @description Izin: `curriculum:manage`; modul `grades`. Mengganti seluruh isi aturan: semua barisnya ditulis ulang dari isi baru (mapel atau tingkat yang dikeluarkan kehilangan KKTP dari aturan ini). 404 `not_found` bila aturan tak ada. Satu baris KKTP dibuat per (mapel, tingkat); `levelCodes` kosong = satu baris tanpa tingkat per mapel (berlaku untuk semua tingkat yang tidak punya KKTP lebih khusus). Cakupan yang sudah terisi KKTP lain ditolak 409 `criteria_exists` kecuali `replaceExisting` true (KKTP itu dihapus). Mapel atau tingkat tak dikenal: 400 `invalid_reference` / `invalid_level`; bentuk kriteria salah: 400 seperti POST /v1/achievement-criteria. Mengubah KKM efektif memengaruhi rapor draf semua kelas, jadi ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Modul `grades` wajib aktif (403 `module_disabled`). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan KKTP.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        programId?: string | null;
+                        /** @enum {string} */
+                        mode: "numeric" | "interval" | "descriptor" | "rubric";
+                        threshold?: number | null;
+                        note?: string | null;
+                        /** @default true */
+                        active?: boolean;
+                        /** @default [] */
+                        levels?: {
+                            label: string;
+                            descriptor?: string | null;
+                            minScore?: number | null;
+                            maxScore?: number | null;
+                            /** @default false */
+                            isAchieved?: boolean;
+                        }[];
+                        /** @description Batas predikat A/B/C khusus KKTP ini (bilangan bulat 1..100, A > B > C); null atau dihilangkan = ikut batas sekolah. Dipakai hanya bila sumber predikat sekolah `criteria` (`PUT /v1/grading/settings`). Tidak boleh pada kriteria per TP. */
+                        predicate?: {
+                            predicateA: number;
+                            predicateB: number;
+                            predicateC: number;
+                        } | null;
+                        name: string;
+                        /** @description Mapel yang diatur (duplikat dihitung sekali) */
+                        subjectIds: string[];
+                        /**
+                         * @description Tingkat yang diatur; kosong = semua tingkat (satu baris tanpa tingkat per mapel)
+                         * @default []
+                         */
+                        levelCodes?: string[];
+                        /**
+                         * @description true: KKTP lain (satuan atau dari aturan lain) pada cakupan yang sama diganti. false: ditolak 409 `criteria_exists`.
+                         * @default false
+                         */
+                        replaceExisting?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            ruleId: string;
+                            name: string;
+                            subjectIds: string[];
+                            /** @description Kosong = semua tingkat */
+                            levelCodes: string[];
+                            /** Format: uuid */
+                            programId: string | null;
+                            /** @enum {string} */
+                            mode: "numeric" | "interval" | "descriptor" | "rubric";
+                            threshold: number | null;
+                            note: string | null;
+                            active: boolean;
+                            /** @description Batas predikat khusus KKTP ini; null = ikut batas sekolah */
+                            predicate: {
+                                predicateA: number;
+                                predicateB: number;
+                                predicateC: number;
+                            } | null;
+                            effectiveThreshold: number | null;
+                            levels: {
                                 /** Format: uuid */
                                 id: string;
                                 label: string;
@@ -78854,8 +79427,8 @@ export interface paths {
         };
         post?: never;
         /**
-         * Hapus KKTP
-         * @description Izin: `curriculum:manage`; modul `grades`. Menghapus kriteria beserta level rubriknya; KKM mapel itu kembali ke tingkat berikutnya atau KKM sekolah. 404 `not_found` bila tak ada. Mengubah KKM efektif memengaruhi rapor draf semua kelas, jadi ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Modul `grades` wajib aktif (403 `module_disabled`). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan KKTP.
+         * Hapus aturan KKTP
+         * @description Izin: `curriculum:manage`; modul `grades`. Menghapus semua baris KKTP aturan itu; KKM mapel-mapelnya kembali ke KKTP berikutnya atau KKM sekolah. 404 `not_found` bila aturan tak ada. Mengubah KKM efektif memengaruhi rapor draf semua kelas, jadi ditolak 409 `report_final` selama semester aktif punya rapor final (buka kembali rapornya lebih dulu). Modul `grades` wajib aktif (403 `module_disabled`). Aturan tulis-tembus: bila semester aktif punya salinan konfigurasi beku, tidak punya rapor final, dan salinannya bukan kunci manual, salinan itu ikut ditulis ulang dari konfigurasi hidup di transaksi yang sama, dicatat di audit (`grading_config.sync`), dan respons membawa `syncedSemesterId` (dihilangkan bila tidak ada yang disinkronkan). Semester nonaktif yang beku tidak pernah berubah oleh perubahan KKTP.
          */
         delete: {
             parameters: {
