@@ -4,6 +4,7 @@ import { MoreHorizontal, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Pager, usePaged } from '@/components/pager';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -83,7 +84,7 @@ export interface Column<T> {
  * pasangan label dan nilai. `actions` dirender di kolom paling kanan (biasanya RowMenu).
  */
 export function DataRows<T>({
-  rows,
+  rows: allRows,
   rowKey,
   columns,
   actions,
@@ -91,6 +92,7 @@ export function DataRows<T>({
   onRowClick,
   cardsBelow = 'md',
   cardsOnly = false,
+  paginate = true,
 }: {
   rows: T[];
   rowKey: (row: T) => string;
@@ -108,7 +110,11 @@ export function DataRows<T>({
    * bila tabel desktop sudah ada dan hanya tampilan ponselnya yang perlu berupa kartu.
    */
   cardsOnly?: boolean;
+  /** Bagi daftar per halaman (bawaan 25 baris). Matikan bila pemanggil sudah memotong sendiri. */
+  paginate?: boolean;
 }) {
+  const paged = usePaged(allRows);
+  const rows = paginate ? paged.rows : allRows;
   const [first, ...rest] = columns;
   const wide = cardsBelow === 'lg';
   return (
@@ -185,6 +191,7 @@ export function DataRows<T>({
           </li>
         ))}
       </ul>
+      {paginate && <Pager pager={paged.pager} className="border-t px-3" />}
     </div>
   );
 }

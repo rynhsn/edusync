@@ -12,6 +12,7 @@ import { useSchool } from '@/components/app-shell';
 import { FormDialog } from '@/components/form-dialog';
 import { ListSkeleton } from '@/components/master-kit';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -122,6 +123,8 @@ export function CocurricularProgramsView() {
       }
     />
   );
+  const { rows: shown, pager } = usePaged(programs.data?.programs ?? []);
+
   if (!canRead) {
     return (
       <PageBody>
@@ -234,7 +237,7 @@ export function CocurricularProgramsView() {
       {list.length > 0 && (
         <>
           <ul className="grid gap-3 lg:hidden">
-            {list.map((p) => (
+            {shown.map((p) => (
               <li key={p.id}>
                 <Link
                   href={`/cocurricular/${p.id}`}
@@ -281,7 +284,7 @@ export function CocurricularProgramsView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {list.map((p) => (
+                {shown.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell className="max-w-xs whitespace-normal">
                       <Link
@@ -310,6 +313,7 @@ export function CocurricularProgramsView() {
               </TableBody>
             </Table>
           </div>
+          <Pager pager={pager} />
         </>
       )}
 

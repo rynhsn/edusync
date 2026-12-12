@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { CountCell, ENTER, ProgressRing, STATUS_TONE, stagger } from '@/components/access-kit';
 import { useSchool } from '@/components/app-shell';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -192,6 +193,7 @@ export function ReportView() {
   const shownRows = rows.filter(
     (r) => q === '' || r.name.toLowerCase().includes(q) || (r.nis ?? '').toLowerCase().includes(q),
   );
+  const { rows: pageRows, pager } = usePaged(shownRows);
   const rateOf = (d: { present: number; late: number; excused: number; sick: number; absent: number }) => {
     const total = d.present + d.late + d.excused + d.sick + d.absent;
     return total === 0 ? null : Math.round(((d.present + d.late) / total) * 100);
@@ -415,7 +417,7 @@ export function ReportView() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {shownRows.map((r, i) => {
+                    {pageRows.map((r, i) => {
                       const rate = rateOf(r.days);
                       return (
                         <TableRow key={r.studentId}>
@@ -482,7 +484,7 @@ export function ReportView() {
 
               {/* Layar sempit: kartu bertumpuk, tanpa scroll horizontal */}
               <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 md:hidden">
-                {shownRows.map((r, i) => (
+                {pageRows.map((r, i) => (
                   <li
                     key={r.studentId}
                     style={stagger(i)}
@@ -510,6 +512,7 @@ export function ReportView() {
                   </li>
                 ))}
               </ul>
+              <Pager pager={pager} />
             </section>
           )}
         </>

@@ -9,6 +9,7 @@ import { useSchool } from '@/components/app-shell';
 import { FormDialog } from '@/components/form-dialog';
 import { FieldError, TOUCH_INPUT, TOUCH_SELECT, useFormValidation } from '@/components/form-field-error';
 import { DataRows } from '@/components/master-kit';
+import { Pager, usePaged } from '@/components/pager';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -225,7 +226,8 @@ export function MembersPanel({ id, canWrite }: { id: string; canWrite: boolean }
   const classNames = [...new Set((members.data ?? []).map((m) => m.className ?? '-'))].sort((a, b) =>
     a.localeCompare(b, 'id', { numeric: true }),
   );
-  const shown = (members.data ?? []).filter((m) => !classFilter || (m.className ?? '-') === classFilter);
+  const filtered = (members.data ?? []).filter((m) => !classFilter || (m.className ?? '-') === classFilter);
+  const { rows: shown, pager } = usePaged(filtered);
   const hasReadOnly = (members.data ?? []).some(isReadOnlyRow);
 
   return (
@@ -312,6 +314,7 @@ export function MembersPanel({ id, canWrite }: { id: string; canWrite: boolean }
           </div>
           <DataRows
             cardsOnly
+            paginate={false}
             cardsBelow="lg"
             rows={shown}
             rowKey={(m) => m.studentId}
@@ -360,6 +363,7 @@ export function MembersPanel({ id, canWrite }: { id: string; canWrite: boolean }
                 : undefined
             }
           />
+          <Pager pager={pager} />
         </>
       )}
     </div>

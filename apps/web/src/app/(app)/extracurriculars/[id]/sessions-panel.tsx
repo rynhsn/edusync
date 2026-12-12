@@ -9,6 +9,7 @@ import { useSchool } from '@/components/app-shell';
 import { FormDialog } from '@/components/form-dialog';
 import { FieldError, TOUCH_INPUT, useFormValidation } from '@/components/form-field-error';
 import { DataRows } from '@/components/master-kit';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -270,6 +271,8 @@ export function SessionsPanel({ id, canWrite }: { id: string; canWrite: boolean 
     onError: (e) => toast.error(te(errorKey(e))),
   });
 
+  const { rows: pageSessions, pager } = usePaged(sessions.data ?? []);
+
   if (open) return <SessionSheet sessionId={open} id={id} onClose={() => setOpen(null)} />;
 
   return (
@@ -336,7 +339,7 @@ export function SessionsPanel({ id, canWrite }: { id: string; canWrite: boolean 
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sessions.data.map((s) => {
+                  {pageSessions.map((s) => {
                     const done = s.total > 0 && s.filled >= s.total;
                     return (
                       <TableRow key={s.id}>
@@ -378,8 +381,9 @@ export function SessionsPanel({ id, canWrite }: { id: string; canWrite: boolean 
           </div>
           <DataRows
             cardsOnly
+            paginate={false}
             cardsBelow="lg"
-            rows={sessions.data}
+            rows={pageSessions}
             rowKey={(s) => s.id}
             actionsHeader=""
             columns={[
@@ -426,6 +430,7 @@ export function SessionsPanel({ id, canWrite }: { id: string; canWrite: boolean 
               </span>
             )}
           />
+          <Pager pager={pager} />
         </>
       )}
     </div>

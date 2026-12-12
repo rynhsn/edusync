@@ -7,6 +7,16 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.32.0] - 2026-12-12
+
+### Ditambahkan
+
+- Paginasi di daftar dan tabel: 25 baris per halaman dengan pilihan 10/25/50/100, tampil bila data lebih dari 10 baris.
+  Komponen daftar bersama membagi halaman sendiri, dan tabel lain seperti penilaian, rekap absensi, ekstrakurikuler,
+  laporan keuangan, kartu rapor, ujian, kelas, mapel, pengumuman, dan UKK ikut dibagi. Ringkasan dan "pilih semua"
+  tetap menghitung seluruh data. Lembar input nilai dan absensi, grid matriks (legger, rekap, jadwal), serta daftar
+  yang sudah dipaginasi server tidak berubah.
+
 ## [0.31.1] - 2026-12-12
 
 ### Diperbaiki

@@ -466,6 +466,7 @@ export function StudentsView() {
 
       {list.data && list.data.items.length > 0 && (
         <DataRows
+          paginate={false}
           rows={list.data.items}
           rowKey={(s) => s.id}
           actionsHeader={tm('actions')}

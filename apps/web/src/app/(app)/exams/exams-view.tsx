@@ -11,12 +11,13 @@ import { useSchool } from '@/components/app-shell';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { type PrerequisiteKind, PrerequisiteNotice } from '@/components/prerequisite-notice';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyPanel, ToneBadge, Toolbar } from '@/components/ui-kit';
+import { ToneBadge, Toolbar } from '@/components/ui-kit';
 import type { Locale } from '@/i18n/config';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
@@ -93,6 +94,7 @@ export function ExamsView() {
   });
 
   const list = (exams.data ?? []) as ExamRow[];
+  const { rows: shown, pager } = usePaged(list);
   const subjectList = subjects.data ?? [];
   // Prasyarat: ujian butuh mapel dan semester; jenis ujian tidak wajib tetapi dianjurkan.
   const missing: PrerequisiteKind[] = [];
@@ -192,75 +194,78 @@ export function ExamsView() {
           }
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {list.map((x) => (
-            <article key={x.id} className="bg-card relative grid content-start gap-3 rounded-xl border p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <ToneBadge tone="violet">{x.typeShort}</ToneBadge>
-                <ToneBadge tone={x.status === 'ready' ? 'emerald' : 'amber'}>
-                  {t(`status_${x.status}`)}
-                </ToneBadge>
-                <ToneBadge tone="sky" dot={false}>
-                  {t(`mode_${x.mode}`)}
-                </ToneBadge>
-                {author && (
-                  <span className="ml-auto">
-                    <ActionMenu
-                      label={t('examActions', { name: x.title })}
-                      items={[
-                        {
-                          label: t('edit'),
-                          icon: Pencil,
-                          onSelect: () => {
-                            setEditing(x);
-                            setOpen(true);
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {shown.map((x) => (
+              <article key={x.id} className="bg-card relative grid content-start gap-3 rounded-xl border p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToneBadge tone="violet">{x.typeShort}</ToneBadge>
+                  <ToneBadge tone={x.status === 'ready' ? 'emerald' : 'amber'}>
+                    {t(`status_${x.status}`)}
+                  </ToneBadge>
+                  <ToneBadge tone="sky" dot={false}>
+                    {t(`mode_${x.mode}`)}
+                  </ToneBadge>
+                  {author && (
+                    <span className="ml-auto">
+                      <ActionMenu
+                        label={t('examActions', { name: x.title })}
+                        items={[
+                          {
+                            label: t('edit'),
+                            icon: Pencil,
+                            onSelect: () => {
+                              setEditing(x);
+                              setOpen(true);
+                            },
                           },
-                        },
-                        {
-                          label: t('delete'),
-                          icon: Trash2,
-                          destructive: true,
-                          onSelect: () => setDeleting(x),
-                        },
-                      ]}
-                    />
-                  </span>
-                )}
-              </div>
-              <div className="min-w-0">
-                <h2 className="font-heading text-base font-semibold">
-                  <Link href={`/exams/${x.id}`} className="after:absolute after:inset-0 hover:underline">
-                    {x.title}
-                  </Link>
-                </h2>
-                <p className="text-muted-foreground truncate text-xs">
-                  {x.subjectName} · {x.semesterName}
-                </p>
-              </div>
-              <ul className="text-muted-foreground grid gap-1 text-xs">
-                <li className="flex items-center gap-1.5">
-                  <Users className="size-3.5 shrink-0" aria-hidden /> {x.classNames.join(', ') || '-'}
-                </li>
-                <li className="flex items-center gap-1.5">
-                  <CalendarDays className="size-3.5 shrink-0" aria-hidden />
-                  {x.examDate ? formatCalendarDate(locale, x.examDate) : t('noDate')}
-                </li>
-                {(x.startTime || x.durationMinutes) && (
+                          {
+                            label: t('delete'),
+                            icon: Trash2,
+                            destructive: true,
+                            onSelect: () => setDeleting(x),
+                          },
+                        ]}
+                      />
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-heading text-base font-semibold">
+                    <Link href={`/exams/${x.id}`} className="after:absolute after:inset-0 hover:underline">
+                      {x.title}
+                    </Link>
+                  </h2>
+                  <p className="text-muted-foreground truncate text-xs">
+                    {x.subjectName} · {x.semesterName}
+                  </p>
+                </div>
+                <ul className="text-muted-foreground grid gap-1 text-xs">
                   <li className="flex items-center gap-1.5">
-                    <Clock className="size-3.5 shrink-0" aria-hidden />
-                    {[x.startTime, x.durationMinutes ? t('minutes', { n: x.durationMinutes }) : null]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    <Users className="size-3.5 shrink-0" aria-hidden /> {x.classNames.join(', ') || '-'}
                   </li>
-                )}
-                <li className="flex items-center gap-1.5">
-                  <FileQuestion className="size-3.5 shrink-0" aria-hidden />
-                  {t('questionsPoints', { n: x.questionCount, pts: x.totalPoints })}
-                </li>
-              </ul>
-            </article>
-          ))}
-        </div>
+                  <li className="flex items-center gap-1.5">
+                    <CalendarDays className="size-3.5 shrink-0" aria-hidden />
+                    {x.examDate ? formatCalendarDate(locale, x.examDate) : t('noDate')}
+                  </li>
+                  {(x.startTime || x.durationMinutes) && (
+                    <li className="flex items-center gap-1.5">
+                      <Clock className="size-3.5 shrink-0" aria-hidden />
+                      {[x.startTime, x.durationMinutes ? t('minutes', { n: x.durationMinutes }) : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </li>
+                  )}
+                  <li className="flex items-center gap-1.5">
+                    <FileQuestion className="size-3.5 shrink-0" aria-hidden />
+                    {t('questionsPoints', { n: x.questionCount, pts: x.totalPoints })}
+                  </li>
+                </ul>
+              </article>
+            ))}
+          </div>
+          <Pager pager={pager} />
+        </>
       )}
 
       <ExamDialog

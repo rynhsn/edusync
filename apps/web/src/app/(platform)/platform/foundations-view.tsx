@@ -18,6 +18,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -106,6 +107,7 @@ export function FoundationsView() {
     if (filter === 'none') return f.subscription === null;
     return f.subscription?.status === filter;
   });
+  const { rows: shown, pager } = usePaged(rows);
   const o = overview.data;
   const selected = list.data?.find((f) => f.id === openId) ?? null;
   const filtered = dq !== '' || filter !== 'all';
@@ -283,7 +285,7 @@ export function FoundationsView() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.map((f) => (
+                  {shown.map((f) => (
                     <TableRow key={f.id} className="hover:bg-muted/40">
                       <TableCell>
                         <button
@@ -319,7 +321,7 @@ export function FoundationsView() {
             </div>
 
             <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 md:hidden">
-              {rows.map((f) => (
+              {shown.map((f) => (
                 <li
                   key={f.id}
                   className="bg-card grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border p-3.5"
@@ -354,6 +356,7 @@ export function FoundationsView() {
                 </li>
               ))}
             </ul>
+            <Pager pager={pager} />
           </>
         )}
       </section>

@@ -18,6 +18,7 @@ import {
 } from '@/components/form-field-error';
 import { ConfirmDelete, ListSkeleton, REVEAL, RowMenu, SearchBox } from '@/components/master-kit';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -326,6 +327,8 @@ export function SubjectsView() {
     .filter((s) => !needle || s.name.toLowerCase().includes(needle) || s.code.toLowerCase().includes(needle))
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name));
 
+  const { rows: shown, pager } = usePaged(rows);
+
   const usedGroupKeys = new Set((list.data ?? []).flatMap((s) => (s.subjectGroup ? [s.subjectGroup] : [])));
 
   const openEdit = (s: SubjectRow) => {
@@ -446,7 +449,7 @@ export function SubjectsView() {
 
       {rows.length > 0 && (
         <ul className={cn('grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 xl:grid-cols-3', REVEAL)}>
-          {rows.map((s) => (
+          {shown.map((s) => (
             <li
               key={s.id}
               className={cn(
@@ -512,6 +515,7 @@ export function SubjectsView() {
           ))}
         </ul>
       )}
+      <Pager pager={pager} />
 
       <ConfirmDelete
         name={deleting?.name ?? null}

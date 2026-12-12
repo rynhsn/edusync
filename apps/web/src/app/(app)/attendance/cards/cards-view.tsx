@@ -14,6 +14,7 @@ import { FormDialog } from '@/components/form-dialog';
 import { FORM_GRID } from '@/components/form-field';
 import { FieldError, TOUCH_INPUT, TOUCH_SELECT, useFormValidation } from '@/components/form-field-error';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,6 +91,12 @@ export function CardsView() {
     onError: (e) => toast.error(te(errorKey(e))),
   });
 
+  const cardList = cards.data ?? [];
+  const cardFq = filter.trim().toLowerCase();
+  const { rows: pageCards, pager } = usePaged(
+    cardList.filter((c) => cardFq === '' || c.studentName.toLowerCase().includes(cardFq)),
+  );
+
   if (!allowed) {
     return (
       <PageBody>
@@ -107,8 +114,6 @@ export function CardsView() {
   }
 
   const all = cards.data ?? [];
-  const fq = filter.trim().toLowerCase();
-  const shown = all.filter((c) => fq === '' || c.studentName.toLowerCase().includes(fq));
   const total = activeStudents.data?.total;
   const withoutCard = total === undefined ? undefined : Math.max(0, total - all.length);
 
@@ -245,7 +250,7 @@ export function CardsView() {
             </p>
           </Toolbar>
           <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
-            {shown.map((c, i) => (
+            {pageCards.map((c, i) => (
               <li
                 key={c.id}
                 style={stagger(i)}
@@ -272,6 +277,7 @@ export function CardsView() {
               </li>
             ))}
           </ul>
+          <Pager pager={pager} />
         </section>
       )}
 

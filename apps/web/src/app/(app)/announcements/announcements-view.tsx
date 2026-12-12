@@ -25,6 +25,7 @@ import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -201,6 +202,7 @@ export function AnnouncementsView() {
       (!audience || r.audience === audience) &&
       matchesQuery(r, q),
   );
+  const { rows: shown, pager } = usePaged(rows);
 
   const openNew = () => {
     setError(null);
@@ -335,7 +337,7 @@ export function AnnouncementsView() {
 
       {rows.length > 0 && (
         <ul className="site-root grid gap-3">
-          {rows.map((r) => {
+          {shown.map((r) => {
             const status = announcementStatus(r, now);
             return (
               <li
@@ -445,6 +447,7 @@ export function AnnouncementsView() {
           })}
         </ul>
       )}
+      <Pager pager={pager} />
 
       {editor && (
         <AnnouncementEditor

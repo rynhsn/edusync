@@ -361,7 +361,12 @@
     "back": "Balik",
     "pickTime": "Pilih jam",
     "hour": "Jam",
-    "minute": "Menit"
+    "minute": "Menit",
+    "pagerLabel": "Navigasi kaca",
+    "pagerSize": "Baris per kaca",
+    "pagerRange": "{from}–{to} ti {total}",
+    "pagerPrev": "Kaca saméméhna",
+    "pagerNext": "Kaca salajengna"
   },
   "support": {
     "title": "Laporan",

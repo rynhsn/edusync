@@ -9,6 +9,7 @@ import { useSchool } from '@/components/app-shell';
 import { BackLink } from '@/components/back-link';
 import { EmptyState } from '@/components/empty-state';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
@@ -42,6 +43,7 @@ export function OnlineChargesView() {
       ),
   });
   const items = list.data?.items ?? [];
+  const { rows: shown, pager } = usePaged(items);
 
   const when = (iso: string) =>
     new Intl.DateTimeFormat(locale === 'su' ? 'id' : locale, {
@@ -114,7 +116,7 @@ export function OnlineChargesView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {items.map((c) => (
+                {shown.map((c) => (
                   <TableRow key={c.orderId}>
                     <TableCell className="font-mono text-xs">{c.orderId}</TableCell>
                     <TableCell className="font-medium">
@@ -138,7 +140,7 @@ export function OnlineChargesView() {
             </Table>
           </div>
           <ul className="grid content-start gap-2 md:hidden">
-            {items.map((c) => (
+            {shown.map((c) => (
               <li key={c.orderId} className="bg-background grid gap-1.5 rounded-xl border p-3">
                 <div className="flex items-start justify-between gap-2">
                   <p className="min-w-0 truncate font-medium">{c.studentName}</p>
@@ -153,6 +155,7 @@ export function OnlineChargesView() {
               </li>
             ))}
           </ul>
+          <Pager pager={pager} />
         </>
       )}
     </PageBody>

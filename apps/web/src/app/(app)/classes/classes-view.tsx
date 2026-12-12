@@ -25,6 +25,7 @@ import { FieldError, TOUCH_INPUT, TOUCH_SELECT, useFormValidation } from '@/comp
 import { LevelField } from '@/components/level-field';
 import { ConfirmDelete, ListSkeleton, REVEAL, RowMenu, SearchBox } from '@/components/master-kit';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -681,6 +682,7 @@ export function ClassesView() {
       c.level.toLowerCase().includes(needle) ||
       (c.homeroomTeacherName ?? '').toLowerCase().includes(needle),
   );
+  const { rows: shownPage, pager } = usePaged(shown);
   const totalStudents = classRows.reduce((n, c) => n + c.studentCount, 0);
   const biggest = Math.max(1, ...classRows.map((c) => c.studentCount));
   const noHomeroom = classRows.filter((c) => !c.homeroomTeacherId).length;
@@ -1032,7 +1034,7 @@ export function ClassesView() {
 
           {shown.length > 0 && (
             <ul className={cn('grid gap-3 sm:grid-cols-2 xl:grid-cols-3', REVEAL)}>
-              {shown.map((c) => (
+              {shownPage.map((c) => (
                 <li
                   key={c.id}
                   className="bg-card flex flex-col gap-3 rounded-2xl border p-4 transition-shadow hover:shadow-sm"
@@ -1119,6 +1121,7 @@ export function ClassesView() {
               ))}
             </ul>
           )}
+          <Pager pager={pager} />
         </>
       )}
 

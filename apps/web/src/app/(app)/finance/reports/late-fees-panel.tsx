@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useSchool } from '@/components/app-shell';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -56,6 +57,7 @@ export function LateFeesPanel() {
 
   const data = preview.data;
   const items = data?.items ?? [];
+  const { rows: shown, pager } = usePaged(items);
   const canApply = can('finance:manage') && !!data?.enabled && (data?.pendingCount ?? 0) > 0;
 
   return (
@@ -145,7 +147,7 @@ export function LateFeesPanel() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {items.map((i) => (
+                    {shown.map((i) => (
                       <TableRow key={i.invoiceId}>
                         <TableCell>
                           <PersonCell
@@ -186,7 +188,7 @@ export function LateFeesPanel() {
               </div>
 
               <ul className="grid content-start gap-2 md:hidden">
-                {items.map((i) => (
+                {shown.map((i) => (
                   <li key={i.invoiceId} className="bg-card grid gap-3 rounded-xl border p-3">
                     <div className="flex items-start justify-between gap-2">
                       <PersonCell
@@ -222,6 +224,7 @@ export function LateFeesPanel() {
                   </li>
                 ))}
               </ul>
+              <Pager pager={pager} />
             </>
           )}
         </div>

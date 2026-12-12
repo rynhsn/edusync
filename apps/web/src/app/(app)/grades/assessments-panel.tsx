@@ -24,6 +24,7 @@ import { useSchool } from '@/components/app-shell';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormDialog } from '@/components/form-dialog';
 import { FieldError, TOUCH_INPUT, TOUCH_SELECT, useFormValidation } from '@/components/form-field-error';
+import { Pager, usePaged } from '@/components/pager';
 import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -308,6 +309,8 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, classLev
     setEditing(id);
   }
 
+  const { rows: shown, pager } = usePaged(list.data ?? []);
+
   if (open) {
     return (
       <ScoreSheet
@@ -424,7 +427,7 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, classLev
             <span className="w-28" />
           </div>
           <ul className="divide-y">
-            {items.map((a, idx) => {
+            {shown.map((a, idx) => {
               const done = a.total > 0 && a.filled >= a.total;
               const pct = a.total ? (a.filled / a.total) * 100 : 0;
               const ct = componentTone(a.componentId);
@@ -607,6 +610,7 @@ export function AssessmentsPanel({ semesterId, academicYearId, classId, classLev
               );
             })}
           </ul>
+          <Pager pager={pager} className="border-t px-3" />
         </div>
       )}
 

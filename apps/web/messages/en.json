@@ -361,7 +361,12 @@
     "back": "Back",
     "pickTime": "Pick a time",
     "hour": "Hour",
-    "minute": "Minute"
+    "minute": "Minute",
+    "pagerLabel": "Pagination",
+    "pagerSize": "Rows per page",
+    "pagerRange": "{from}–{to} of {total}",
+    "pagerPrev": "Previous page",
+    "pagerNext": "Next page"
   },
   "support": {
     "title": "Reports",

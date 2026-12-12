@@ -5,6 +5,7 @@ import { History, Search } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
@@ -46,6 +47,7 @@ export function AuditView() {
         a.action.toLowerCase().includes(needle) ||
         JSON.stringify(a.details).toLowerCase().includes(needle)),
   );
+  const { rows: shown, pager } = usePaged(rows);
 
   return (
     <PageBody>
@@ -107,7 +109,7 @@ export function AuditView() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((a) => (
+              {shown.map((a) => (
                 <TableRow key={a.id} className="align-top">
                   <TableCell className="whitespace-nowrap tabular-nums">
                     {format.dateTime(new Date(a.createdAt), { dateStyle: 'short', timeStyle: 'short' })}
@@ -124,6 +126,7 @@ export function AuditView() {
               ))}
             </TableBody>
           </Table>
+          <Pager pager={pager} className="border-t px-3" />
         </div>
       )}
     </PageBody>

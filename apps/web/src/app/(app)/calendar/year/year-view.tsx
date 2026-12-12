@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { BackLink } from '@/components/back-link';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
@@ -131,6 +132,8 @@ export function YearView() {
     }
   }
 
+  const { rows: shownEvents, pager } = usePaged(calendar.data?.events ?? []);
+
   if (years.isPending) return <Skeleton className="h-64 w-full" />;
   if (!year) return <p className="text-muted-foreground text-sm">{t('noYears')}</p>;
 
@@ -232,7 +235,7 @@ export function YearView() {
         <section className="bg-card rounded-xl border p-4">
           <h2 className="font-heading mb-3 text-lg font-semibold">{t('eventsTitle')}</h2>
           <ul className="divide-y">
-            {calendar.data.events.map((e) => (
+            {shownEvents.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
                 <span
                   className="w-20 rounded-md px-2 py-0.5 text-center text-xs font-medium"
@@ -250,6 +253,7 @@ export function YearView() {
               </li>
             ))}
           </ul>
+          <Pager pager={pager} />
         </section>
       )}
     </PageBody>

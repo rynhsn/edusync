@@ -361,7 +361,12 @@
     "back": "Kembali",
     "pickTime": "Pilih jam",
     "hour": "Jam",
-    "minute": "Menit"
+    "minute": "Menit",
+    "pagerLabel": "Navigasi halaman",
+    "pagerSize": "Baris per halaman",
+    "pagerRange": "{from}–{to} dari {total}",
+    "pagerPrev": "Halaman sebelumnya",
+    "pagerNext": "Halaman berikutnya"
   },
   "support": {
     "title": "Laporan",

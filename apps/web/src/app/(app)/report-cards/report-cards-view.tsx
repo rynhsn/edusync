@@ -25,6 +25,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { RowMenu } from '@/components/row-menu';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -235,6 +236,7 @@ export function ReportCardsView() {
       unwrap(await api.GET('/v1/report-cards', { params: { ...header, query: { semesterId, classId } } })),
   });
   const rows = list.data ?? [];
+  const { rows: shown, pager } = usePaged(rows);
   const finalCount = rows.filter((r) => r.status === 'final').length;
   const allFinal = rows.length > 0 && finalCount === rows.length;
   // Mode rapor kelas dan daftar mapelnya dibaca dari rapor siswa pertama (daftar rapor tidak membawanya).
@@ -546,7 +548,7 @@ export function ReportCardsView() {
           />
 
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {rows.map((r, i) => {
+            {shown.map((r, i) => {
               const target = { studentId: r.studentId, name: r.name };
               const isFinal = r.status === 'final';
               const complete = isComplete(r);
@@ -661,6 +663,7 @@ export function ReportCardsView() {
               );
             })}
           </ul>
+          <Pager pager={pager} />
         </>
       )}
 

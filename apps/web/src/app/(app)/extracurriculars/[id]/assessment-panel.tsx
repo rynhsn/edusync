@@ -208,6 +208,7 @@ export function AssessmentPanel({ id, canWrite }: { id: string; canWrite: boolea
           </div>
           <DataRows
             cardsOnly
+            paginate={false}
             cardsBelow="lg"
             rows={shown}
             rowKey={(r) => r.studentId}

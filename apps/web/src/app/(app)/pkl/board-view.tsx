@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { useSchool } from '@/components/app-shell';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -443,6 +444,7 @@ function Kanban({ items, statusFilter }: { items: PklPlacement[]; statusFilter: 
 function PlacementTable({ items }: { items: PklPlacement[] }) {
   const t = useTranslations('pkl');
   const locale = useLocale();
+  const { rows: shown, pager } = usePaged(items);
   if (items.length === 0) {
     return <p className="text-muted-foreground py-10 text-center text-sm">{t('noMatch')}</p>;
   }
@@ -460,7 +462,7 @@ function PlacementTable({ items }: { items: PklPlacement[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {items.map((p) => (
+          {shown.map((p) => (
             <TableRow key={p.id} className="hover:bg-muted/50">
               <TableCell>
                 <Link href={`/pkl/placements/${p.id}`} className="flex items-center gap-2.5 hover:underline">
@@ -495,6 +497,7 @@ function PlacementTable({ items }: { items: PklPlacement[] }) {
           ))}
         </TableBody>
       </Table>
+      <Pager pager={pager} className="border-t px-3" />
     </div>
   );
 }

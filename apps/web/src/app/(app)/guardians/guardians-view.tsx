@@ -266,6 +266,7 @@ export function GuardiansView() {
 
       {list.data && list.data.items.length > 0 && (
         <DataRows
+          paginate={false}
           rows={list.data.items}
           rowKey={(g) => g.id}
           actionsHeader={tm('actions')}

@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormDialog } from '@/components/form-dialog';
 import { FieldError, TOUCH_INPUT, useFormValidation } from '@/components/form-field-error';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -240,6 +241,7 @@ export function MembersView() {
       (query === '' || m.name.toLowerCase().includes(query) || m.email.toLowerCase().includes(query)),
   );
   const filtering = query !== '' || statusFilter !== 'all' || roleFilter !== '';
+  const { rows: shown, pager } = usePaged(filtered);
   const ROW_GRID = 'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.5fr)_7rem_2rem]';
 
   return (
@@ -455,7 +457,7 @@ export function MembersView() {
                 <span>{t('status')}</span>
                 <span />
               </li>
-              {filtered.map((m, i) => {
+              {shown.map((m, i) => {
                 const self = m.userId === userId;
                 const active = m.status === 'active';
                 return (
@@ -545,6 +547,7 @@ export function MembersView() {
               })}
             </ul>
           )}
+          <Pager pager={pager} />
         </section>
       )}
 

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { DataRows } from '@/components/master-kit';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -35,6 +36,8 @@ export function ReportPanel({ id }: { id: string }) {
         }),
       ),
   });
+
+  const { rows: pageStudents, pager } = usePaged(report.data?.students ?? []);
 
   async function exportExcel() {
     const data = report.data;
@@ -100,7 +103,7 @@ export function ReportPanel({ id }: { id: string }) {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {report.data.students.map((m) => (
+                      {pageStudents.map((m) => (
                         <TableRow key={m.studentId}>
                           <TableCell>
                             <div className="font-medium">{m.name}</div>
@@ -120,8 +123,9 @@ export function ReportPanel({ id }: { id: string }) {
               </div>
               <DataRows
                 cardsOnly
+                paginate={false}
                 cardsBelow="lg"
-                rows={report.data.students}
+                rows={pageStudents}
                 rowKey={(m) => m.studentId}
                 actionsHeader=""
                 columns={[
@@ -147,6 +151,7 @@ export function ReportPanel({ id }: { id: string }) {
                   },
                 ]}
               />
+              <Pager pager={pager} />
             </>
           )}
         </>

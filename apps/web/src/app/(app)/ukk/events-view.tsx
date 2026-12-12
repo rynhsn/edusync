@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useSchool } from '@/components/app-shell';
 import { TOUCH_SELECT } from '@/components/form-field-error';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -60,6 +61,7 @@ export function EventsView() {
       ),
   });
   const list = events.data ?? [];
+  const { rows: shown, pager } = usePaged(list);
   const filtered = !!concentrationId || !!status || !!pattern;
   const dates = (e: UkkEventRow) =>
     e.startsOn
@@ -182,7 +184,7 @@ export function EventsView() {
       ) : (
         <>
           <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">
-            {list.map((e) => (
+            {shown.map((e) => (
               <li key={e.id}>
                 <Link
                   href={`/ukk/${e.id}`}
@@ -219,7 +221,7 @@ export function EventsView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {list.map((e) => (
+                {shown.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell className="font-medium">
                       <Link href={`/ukk/${e.id}`} className="hover:underline">
@@ -241,6 +243,7 @@ export function EventsView() {
               </TableBody>
             </Table>
           </div>
+          <Pager pager={pager} />
         </>
       )}
     </PageBody>

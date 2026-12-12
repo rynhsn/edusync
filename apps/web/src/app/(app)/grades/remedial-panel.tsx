@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -304,6 +305,13 @@ export function RemedialPanel({ semesterId, classId, subjectId }: Scope) {
     },
   });
 
+  const { rows: pageStudents, pager: studentPager } = usePaged(
+    filterCandidates(candidates.data?.students ?? [], { onlyStillBelow, query }),
+  );
+  const { rows: pageSupports, pager: supportPager } = usePaged(
+    (supports.data ?? []).filter((s) => kindFilter === '' || s.kind === kindFilter),
+  );
+
   if (candidates.isPending || supports.isPending)
     return (
       <div className="grid gap-4" aria-busy>
@@ -418,17 +426,20 @@ export function RemedialPanel({ semesterId, classId, subjectId }: Scope) {
               {shown.length === 0 ? (
                 <p className="text-muted-foreground text-sm">{t('rmCandNoMatch')}</p>
               ) : (
-                <ul className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                  {shown.map((s) => (
-                    <CandidateCard
-                      key={s.studentId}
-                      student={s}
-                      kkm={data.kkm}
-                      canRecord={canInput}
-                      onRecord={(assessmentId) => setRecording({ student: s, assessmentId })}
-                    />
-                  ))}
-                </ul>
+                <>
+                  <ul className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+                    {pageStudents.map((s) => (
+                      <CandidateCard
+                        key={s.studentId}
+                        student={s}
+                        kkm={data.kkm}
+                        canRecord={canInput}
+                        onRecord={(assessmentId) => setRecording({ student: s, assessmentId })}
+                      />
+                    ))}
+                  </ul>
+                  <Pager pager={studentPager} />
+                </>
               )}
             </>
           )}
@@ -479,18 +490,21 @@ export function RemedialPanel({ semesterId, classId, subjectId }: Scope) {
               body={t('rmSupportEmptyBody')}
             />
           ) : (
-            <ul className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-              {visibleSupports.map((s) => (
-                <SupportCard
-                  key={s.id}
-                  support={s}
-                  disabled={locked}
-                  onEdit={() => setFormFor({ support: s })}
-                  onParticipants={() => setPartFor(s.id)}
-                  onDelete={() => setDeleting(s)}
-                />
-              ))}
-            </ul>
+            <>
+              <ul className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+                {pageSupports.map((s) => (
+                  <SupportCard
+                    key={s.id}
+                    support={s}
+                    disabled={locked}
+                    onEdit={() => setFormFor({ support: s })}
+                    onParticipants={() => setPartFor(s.id)}
+                    onDelete={() => setDeleting(s)}
+                  />
+                ))}
+              </ul>
+              <Pager pager={supportPager} />
+            </>
           )}
         </section>
       </div>

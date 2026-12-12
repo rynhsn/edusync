@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { BackLink } from '@/components/back-link';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
@@ -81,6 +82,8 @@ export function ReportView({ initialPeriodId }: { initialPeriodId: string }) {
     }
   }
 
+  const { rows: shown, pager } = usePaged(data?.rows ?? []);
+
   return (
     <PageBody>
       <PageHeader
@@ -152,7 +155,7 @@ export function ReportView({ initialPeriodId }: { initialPeriodId: string }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.rows.map((r) => (
+              {shown.map((r) => (
                 <TableRow key={r.placementId}>
                   <TableCell>
                     <Link href={`/pkl/placements/${r.placementId}`} className="font-medium hover:underline">
@@ -174,6 +177,7 @@ export function ReportView({ initialPeriodId }: { initialPeriodId: string }) {
               ))}
             </TableBody>
           </Table>
+          <Pager pager={pager} className="border-t px-3" />
         </div>
       ) : null}
     </PageBody>

@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { BackLink } from '@/components/back-link';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -121,6 +122,8 @@ export function ReportsView() {
   const arrearsRows = arrears.data?.rows ?? [];
   const arrearsTotals = sumArrears(arrearsRows);
   const dailyData = daily.data;
+  const { rows: shownArrears, pager: arrearsPager } = usePaged(arrearsRows);
+  const { rows: shownDays, pager: daysPager } = usePaged(dailyData?.byDay ?? []);
   const avgPerDay =
     dailyData && dailyData.byDay.length > 0
       ? Math.round(dailyData.totals.amount / dailyData.byDay.length)
@@ -406,9 +409,11 @@ export function ReportsView() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {arrearsRows.map((r, i) => (
+                        {shownArrears.map((r, i) => (
                           <TableRow key={r.studentId}>
-                            <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
+                            <TableCell className="text-muted-foreground tabular-nums">
+                              {(arrearsPager.page - 1) * arrearsPager.size + i + 1}
+                            </TableCell>
                             <TableCell>
                               <PersonCell name={r.name} sub={r.nis} />
                             </TableCell>
@@ -445,7 +450,7 @@ export function ReportsView() {
                   </div>
 
                   <ul className="grid content-start gap-2 md:hidden">
-                    {arrearsRows.map((r) => (
+                    {shownArrears.map((r) => (
                       <li key={r.studentId} className="bg-card grid gap-3 rounded-xl border p-3">
                         <PersonCell name={r.name} sub={[r.nis, r.className].filter(Boolean).join(' · ')} />
                         <dl className="grid grid-cols-3 gap-2 text-xs">
@@ -474,6 +479,7 @@ export function ReportsView() {
                       </li>
                     ))}
                   </ul>
+                  <Pager pager={arrearsPager} />
                 </>
               )}
             </div>
@@ -595,7 +601,7 @@ export function ReportsView() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {dailyData.byDay.map((d) => (
+                        {shownDays.map((d) => (
                           <TableRow key={d.date}>
                             <TableCell>{date(d.date)}</TableCell>
                             <TableCell className="text-right tabular-nums">{d.receipts}</TableCell>
@@ -606,6 +612,7 @@ export function ReportsView() {
                         ))}
                       </TableBody>
                     </Table>
+                    <Pager pager={daysPager} className="border-t px-3" />
                   </div>
                 </>
               )}

@@ -176,6 +176,7 @@ export function TransfersView() {
 
       {list.data && list.data.items.length > 0 && (
         <DataRows
+          paginate={false}
           rows={list.data.items}
           rowKey={(r) => r.id}
           cardsBelow="lg"

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useSchool } from '@/components/app-shell';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { type InviteTarget, PortalInviteFlow } from '@/components/portal-invite-flow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -105,6 +106,8 @@ export function PortalAdminView() {
 
   const items = invites.data ?? [];
   const accountItems = accounts.data ?? [];
+  const { rows: shownInvites, pager: invitePager } = usePaged(items);
+  const { rows: shownAccounts, pager: accountPager } = usePaged(accountItems);
   const targets: InviteTarget[] = student
     ? [
         { kind: 'student', id: student.id, name: student.name, email: student.email },
@@ -240,7 +243,7 @@ export function PortalAdminView() {
         )}
         {items.length > 0 && (
           <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
-            {items.map((inv) => (
+            {shownInvites.map((inv) => (
               <li key={inv.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <PersonCell
                   name={inv.targetName}
@@ -271,6 +274,7 @@ export function PortalAdminView() {
             ))}
           </ul>
         )}
+        <Pager pager={invitePager} />
       </section>
 
       <section className="grid gap-3" aria-labelledby="pa-accounts">
@@ -288,7 +292,7 @@ export function PortalAdminView() {
         )}
         {accountItems.length > 0 && (
           <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
-            {accountItems.map((acc) => (
+            {shownAccounts.map((acc) => (
               <li key={acc.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <PersonCell
                   name={acc.userName}
@@ -319,6 +323,7 @@ export function PortalAdminView() {
             ))}
           </ul>
         )}
+        <Pager pager={accountPager} />
       </section>
 
       <PortalInviteFlow

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormDialog } from '@/components/form-dialog';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -389,6 +390,8 @@ export function CouponsView() {
           c.endsAt ? new Date(c.endsAt).toLocaleDateString(locale) : '…'
         }`;
 
+  const { rows: shown, pager } = usePaged(coupons.data ?? []);
+
   return (
     <PageBody>
       <PageHeader
@@ -431,7 +434,7 @@ export function CouponsView() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {coupons.data.map((c) => (
+              {shown.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell>
                     <div className="font-mono font-medium">{c.code}</div>
@@ -490,6 +493,7 @@ export function CouponsView() {
               ))}
             </TableBody>
           </Table>
+          <Pager pager={pager} className="border-t px-3" />
         </Card>
       )}
 

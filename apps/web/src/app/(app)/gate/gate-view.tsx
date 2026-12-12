@@ -20,6 +20,7 @@ import { useMemo, useState } from 'react';
 import { ENTER, ProgressRing, STATUS_TONE, stagger } from '@/components/access-kit';
 import { useSchool } from '@/components/app-shell';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { Pager, usePaged } from '@/components/pager';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { SelectField } from '@/components/ui/select-field';
@@ -123,6 +124,8 @@ export function GateView() {
     late: { label: t('eventLate'), tone: 'amber', icon: Clock },
     out: { label: t('eventOut'), tone: 'sky', icon: LogOut },
   } as const;
+
+  const { rows: shown, pager } = usePaged(students);
 
   return (
     <PageBody>
@@ -236,7 +239,7 @@ export function GateView() {
               />
             ) : (
               <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
-                {students.map((s, i) => (
+                {shown.map((s, i) => (
                   <li
                     key={s.studentId}
                     style={stagger(i)}
@@ -267,6 +270,7 @@ export function GateView() {
                 ))}
               </ul>
             )}
+            <Pager pager={pager} />
           </section>
 
           <aside className="bg-card grid gap-3 rounded-2xl border p-4 lg:sticky lg:top-4">
