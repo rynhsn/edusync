@@ -37,16 +37,22 @@ export function eraporGradeRows(
   students: readonly { name: string; nisn: string | null; cells: readonly EraporCellIn[] }[],
   finalOf: (index: number) => number | null,
 ): EraporGradeRow[] {
-  return students.map((s, i) => {
-    const final = finalOf(i);
-    return {
-      no: i + 1,
-      nisn: s.nisn ?? '',
-      name: s.name,
-      score: final === null ? null : Math.round(final),
-      marks: s.cells.map((c) => (c.achieved === null ? '' : c.achieved ? 'T' : 'R')),
-    };
-  });
+  // Urut nama (A–Z) agar mudah disalin ke templat e-Rapor yang juga urut nama.
+  return students
+    .map((s, i) => {
+      const final = finalOf(i);
+      return {
+        no: 0,
+        nisn: s.nisn ?? '',
+        name: s.name,
+        score: final === null ? null : Math.round(final),
+        marks: s.cells.map((c): EraporGradeRow['marks'][number] =>
+          c.achieved === null ? '' : c.achieved ? 'T' : 'R',
+        ),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }))
+    .map((row, i) => ({ ...row, no: i + 1 }));
 }
 
 export async function buildEraporGrades(
@@ -79,6 +85,8 @@ export async function buildEraporGrades(
     row.font = { bold: r === 3 };
     row.alignment = { wrapText: true, vertical: 'top' };
   }
+  // Uraian TP panjang membuat baris 4 sangat tinggi; disembunyikan (bisa ditampilkan lagi di Excel), kode TP di baris 3 cukup.
+  sheet.getRow(4).hidden = true;
   rows.forEach((r, i) => {
     sheet.getRow(5 + i).values = [r.no, r.nisn, r.name, r.score ?? '', ...r.marks];
   });

@@ -7,6 +7,14 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.29.1] - 2026-12-12
+
+### Diubah
+
+- Ekspor untuk e-Rapor (Ketercapaian TP): baris murid diurutkan menurut nama (A–Z) agar mudah disalin ke templat
+  e-Rapor, dan baris uraian TP (baris 4) disembunyikan supaya kepala tabel tidak terlalu tinggi; kode TP tetap di baris 3
+  dan murid tetap mulai di baris 5.
+
 ## [0.29.0] - 2026-12-12
 
 ### Ditambahkan
