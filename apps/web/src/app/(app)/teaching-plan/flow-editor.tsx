@@ -11,6 +11,7 @@ import {
   Lock,
   Pencil,
   Plus,
+  Printer,
   Save,
   Send,
   Trash2,
@@ -52,6 +53,7 @@ import {
 } from '@/lib/teaching-plan';
 import { cn } from '@/lib/utils';
 import { FlowMetaForm } from './flow-meta-form';
+import { downloadFlowDocs, loadDocContext } from './pdf/download';
 
 /** Status ATP sebagai lencana: draf (kuning) atau terbit (hijau). */
 export function FlowStatusBadge({ status }: { status: 'draft' | 'published' }) {
@@ -140,6 +142,7 @@ export function FlowEditor({
   const [draft, setDraft] = useState<{ key: string; items: DraftItem[] } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editingMeta, setEditingMeta] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const key = data ? `${data.id}:${data.updatedAt}` : '';
@@ -292,6 +295,26 @@ export function FlowEditor({
     if (long > 0) toast.warning(t('exportEraporLong', { count: long, max: ERAPOR_TP_MAX }));
   }
 
+  async function printDocs() {
+    if (!data) return;
+    setPrinting(true);
+    try {
+      const ctx = await loadDocContext(queryClient, school.schoolId, null);
+      await downloadFlowDocs({
+        kop: ctx.kop,
+        schoolName: ctx.schoolName || school.schoolName,
+        flow: data,
+        items: data.items,
+        semesters: semesters.data ?? [],
+        sign: ctx.sign,
+      });
+    } catch (e) {
+      toast.error(te(errorKey(e)));
+    } finally {
+      setPrinting(false);
+    }
+  }
+
   function setField(index: number, field: keyof DraftItem, value: string) {
     setItems(items.map((it, i) => (i === index ? { ...it, [field]: value } : it)));
   }
@@ -330,6 +353,9 @@ export function FlowEditor({
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={data.items.length === 0} onClick={exportErapor}>
             <Download className="size-4" aria-hidden /> {t('exportErapor')}
+          </Button>
+          <Button variant="outline" disabled={data.items.length === 0 || printing} onClick={printDocs}>
+            <Printer className="size-4" aria-hidden /> {t('printFlowPdf')}
           </Button>
           {editable && (
             <Button variant="outline" onClick={() => setEditingMeta(true)}>

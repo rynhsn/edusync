@@ -1569,6 +1569,8 @@
     "deleteDraft": "Hapus draf",
     "versionWarningAssessed": "Khusus TP yang sudah dikaitkan ke penilaian: mengubah teksnya membuat versi baru, dan penilaian yang sudah ada tetap memakai teks lama beserta skornya. Bila ingin penilaian memakai teks baru, ubah TP di penilaian tersebut. TP yang sudah dikaitkan ke penilaian tidak bisa dihapus; nonaktifkan saja.",
     "exportErapor": "Ekspor TP e-Rapor",
+    "printFlowPdf": "Cetak ATP, Prota, Promes (PDF)",
+    "printPdf": "Cetak PDF",
     "exportEraporLong": "{count} TP lebih dari {max} karakter. e-Rapor bisa menolaknya, jadi persingkat dulu sebelum diimpor."
   },
   "errors": {

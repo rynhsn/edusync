@@ -7,6 +7,15 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.30.0] - 2026-12-12
+
+### Ditambahkan
+
+- Perangkat ajar bisa dicetak sebagai PDF berkop sekolah dengan kolom tanda tangan kepala sekolah dan guru: tombol
+  **Cetak ATP, Prota, Promes (PDF)** di ATP (satu berkas berisi ATP, Program Tahunan, dan Program Semester per bulan dan
+  minggu, dihitung dari minggu dan JP di ATP) serta **Cetak PDF** di menu tiap modul ajar. Dibuat di browser; tidak ada
+  endpoint baru.
+
 ## [0.29.1] - 2026-12-12
 
 ### Diubah

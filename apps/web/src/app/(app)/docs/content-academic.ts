@@ -2129,6 +2129,16 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             tip: 'e-Rapor membatasi teks TP sampai 100 karakter. Bila ada TP yang lebih panjang, muncul peringatan; persingkat TP tersebut sebelum mengimpor. Baris yang semesternya belum diisi dikosongkan kolom Semester-nya.',
           },
           {
+            heading: 'Mencetak ATP, Prota, Promes, dan Modul Ajar (PDF)',
+            body: 'Perangkat ajar bisa dicetak sebagai PDF untuk diserahkan ke kepala sekolah atau pengawas. Semua dokumen memakai kop sekolah, dan di bagian akhir ada kolom tanda tangan kepala sekolah serta guru mata pelajaran. Nama kepala sekolah dan kota diambil dari Penandatangan atau Pengaturan rapor; bila tidak tersedia, kolom nama dibiarkan kosong untuk diisi tangan.',
+            steps: [
+              'Untuk ATP, Prota, dan Promes: buka bagian Alur tujuan, buka ATP-nya, lalu klik Cetak ATP, Prota, Promes (PDF). Satu berkas berisi ATP, Program Tahunan (TP dan JP per semester), dan Program Semester (sebaran JP per minggu dalam tiap bulan).',
+              'Untuk Modul Ajar: buka bagian Perencanaan, klik menu titik tiga pada modul ajar, lalu pilih Cetak PDF.',
+            ],
+            href: '/teaching-plan',
+            tip: 'Promes menyusun minggu TP berurutan dari tanggal mulai semester tanpa memperhitungkan libur dan pekan ujian, jadi sesuaikan dengan kalender pendidikan sekolah bila perlu. Isi minggu dan JP di ATP agar Prota dan Promes terisi.',
+          },
+          {
             heading: 'Perencanaan pembelajaran (opsional)',
             body: 'Perencanaan pembelajaran adalah catatan rencana mengajar yang sederhana: tujuan, langkah, dan asesmen, dengan tautan berkas pendukung bila ada. Fitur ini mati bawaan. Admin sekolah atau kurikulum menyalakannya per sekolah lewat tab Perencanaan; selama belum dinyalakan, tab itu tidak tampil bagi guru dan tidak ada yang berubah di sekolah Anda. Perencanaan dibuat per mata pelajaran dan tahun ajaran, boleh khusus satu semester atau satu tingkat, dan boleh dikaitkan ke maksimal 20 TP aktif mata pelajaran itu. Perencanaan boleh disunting kapan saja (tanpa versi atau penerbitan), tidak memengaruhi nilai, rapor, atau kenaikan kelas, dan tidak disalin otomatis saat pergantian tahun ajaran.',
             steps: [
@@ -2258,6 +2268,16 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             tip: 'e-Rapor limits objective text to 100 characters. If an objective is longer, a warning appears; shorten it before importing. Rows without a semester leave the Semester column empty.',
           },
           {
+            heading: 'Printing the ATP, annual plan, semester plan, and teaching module (PDF)',
+            body: 'Teaching documents can be printed as PDF to hand to the principal or supervisor. Every document uses the school letterhead and ends with signature spaces for the principal and the subject teacher. The principal name and city come from Signers or Report card settings; when unavailable, the name is left blank to fill in by hand.',
+            steps: [
+              'For the ATP and the annual and semester plans: open Objective flows (ATP), open the ATP, then click Print ATP, annual and semester plans (PDF). One file holds the ATP, the annual plan (objectives and periods per semester), and the semester plan (periods per week in each month).',
+              'For a teaching module: open Lesson plans, click the three-dot menu on the module, then choose Print PDF.',
+            ],
+            href: '/teaching-plan',
+            tip: 'The semester plan places the objective weeks in order from the semester start date without skipping holidays or exam weeks, so adjust it to the school calendar if needed. Fill in weeks and periods in the ATP so the annual and semester plans are filled.',
+          },
+          {
             heading: 'Lesson planning (optional)',
             body: 'Lesson planning is a simple record of how you plan to teach: goals, steps, and assessment, with a link to supporting files if you have any. It is off by default. The school admin or curriculum lead turns it on per school in the Lesson plans tab; until then the tab is hidden from teachers and nothing changes at your school. A plan belongs to a subject and an academic year, can be limited to one semester or one level, and can be linked to at most 20 active TP of that subject. Plans can be edited at any time (no versions or publishing), do not affect grades, report cards, or promotion, and are not copied automatically when the academic year rolls over.',
             steps: [
@@ -2385,6 +2405,16 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             ],
             href: '/teaching-plan',
             tip: 'e-Rapor ngawatesan téks TP nepi ka 100 karakter. Upami aya TP nu leuwih panjang, mucunghul pépéling; pondokkeun heula saméméh diimpor. Baris nu can dieusian semesterna, kolom Semester-na dikosongkeun.',
+          },
+          {
+            heading: 'Nyitak ATP, Prota, Promes, jeung Modul Ajar (PDF)',
+            body: 'Parabot ngajar bisa dicitak jadi PDF pikeun diserahkeun ka kapala sakola atawa pengawas. Sadaya dokumén maké kop sakola, sarta di tungtungna aya kolom tanda tangan kapala sakola jeung guru mata pelajaran. Ngaran kapala sakola jeung kota dicandak tina Penandatangan atawa Setélan rapor; upami teu aya, kolom ngaran dikosongkeun pikeun dieusian ku leungeun.',
+            steps: [
+              'Pikeun ATP, Prota, jeung Promes: buka bagian Alur tujuan, buka ATP-na, tuluy klik Citak ATP, Prota, Promes (PDF). Hiji berkas eusina ATP, Program Taunan (TP jeung JP per semester), jeung Program Semester (sebaran JP per minggu dina unggal bulan).',
+              'Pikeun Modul Ajar: buka bagian Rencana pangajaran, klik ménu titik tilu dina modul ajar, tuluy pilih Citak PDF.',
+            ],
+            href: '/teaching-plan',
+            tip: 'Promes nyusun minggu TP sacara runtuy ti tanggal mimiti semester tanpa ngitung pakansi jeung minggu ujian, jadi saluyukeun jeung kalénder pendidikan sakola upami perlu. Eusian minggu jeung JP dina ATP supaya Prota jeung Promes kaeusian.',
           },
           {
             heading: 'Rencana pangajaran (opsional)',

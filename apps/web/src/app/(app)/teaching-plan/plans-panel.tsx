@@ -2,7 +2,7 @@
 
 import { MAX_PLAN_TEXT } from '@edusync/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, ClipboardList, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, ClipboardList, ExternalLink, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -24,6 +24,7 @@ import { errorKey } from '@/lib/errors';
 import { useSchoolLevels } from '@/lib/school-settings';
 import { cn } from '@/lib/utils';
 import { ObjectivePicker } from '../grades/objective-picker';
+import { downloadPlanDoc, loadDocContext } from './pdf/download';
 import { usePlanSettings } from './plan-settings';
 
 interface PlanRow {
@@ -110,6 +111,21 @@ export function PlansPanel({
   const [semesterFilter, setSemesterFilter] = useState('');
   const [form, setForm] = useState<{ plan: PlanRow | null } | null>(null);
   const [deleting, setDeleting] = useState<PlanRow | null>(null);
+
+  async function printPlan(p: PlanRow) {
+    try {
+      const ctx = await loadDocContext(queryClient, school.schoolId, p.teacherName);
+      await downloadPlanDoc({
+        kop: ctx.kop,
+        schoolName: ctx.schoolName || school.schoolName,
+        academicYearName: yearList.find((y) => y.id === yearId)?.name ?? '',
+        plan: { ...p, subjectName },
+        sign: ctx.sign,
+      });
+    } catch (e) {
+      toast.error(te(errorKey(e)));
+    }
+  }
 
   const years = useQuery({
     queryKey: ['academic-years', school.schoolId],
@@ -262,18 +278,21 @@ export function PlansPanel({
           )}
           <div className="grid gap-3">
             {list.map((p) => {
-              const actions: MenuAction[] = canWrite
-                ? [
-                    { label: t('edit'), icon: Pencil, onSelect: () => setForm({ plan: p }) },
-                    {
-                      label: t('delete'),
-                      icon: Trash2,
-                      destructive: true,
-                      separated: true,
-                      onSelect: () => setDeleting(p),
-                    },
-                  ]
-                : [];
+              const actions: MenuAction[] = [
+                { label: t('printPdf'), icon: Printer, onSelect: () => printPlan(p) },
+                ...(canWrite
+                  ? [
+                      { label: t('edit'), icon: Pencil, onSelect: () => setForm({ plan: p }) },
+                      {
+                        label: t('delete'),
+                        icon: Trash2,
+                        destructive: true,
+                        separated: true,
+                        onSelect: () => setDeleting(p),
+                      },
+                    ]
+                  : []),
+              ];
               return (
                 <article key={p.id} className="bg-card grid gap-3 rounded-2xl border p-4">
                   <div className="flex items-start justify-between gap-3">

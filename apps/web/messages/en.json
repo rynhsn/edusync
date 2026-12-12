@@ -1569,6 +1569,8 @@
     "deleteDraft": "Delete draft",
     "versionWarningAssessed": "For a TP already linked to an assessment: changing its text creates a new version, and existing assessments keep the old text together with their scores. To make an assessment use the new text, change its TP in that assessment. A TP linked to an assessment cannot be deleted; deactivate it instead.",
     "exportErapor": "Export TP for e-Rapor",
+    "printFlowPdf": "Print ATP, annual and semester plans (PDF)",
+    "printPdf": "Print PDF",
     "exportEraporLong": "{count} learning objectives are longer than {max} characters. e-Rapor may reject them, so shorten them before importing."
   },
   "errors": {

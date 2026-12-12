@@ -23,6 +23,7 @@ import type { CertificateDoc } from './pkl/pdf/types';
 import { SklDocument } from './promotion/graduation/pdf/skl-pdf';
 import { ReportCardDocument } from './report-cards/pdf/report-card-pdf';
 import type { ReportCardDoc } from './report-cards/pdf/types';
+import { FlowDocsPdf, PlanPdf } from './teaching-plan/pdf/teaching-docs-pdf';
 
 /** Isi PDF_OUT dengan folder untuk menyimpan hasil render (pratinjau visual). */
 const OUT = process.env.PDF_OUT;
@@ -858,5 +859,82 @@ describe('PDF kalender akademik', () => {
       );
       expect(pageCount(await render(`kalender-banyak-${locale}`, el))).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe('PDF perangkat ajar', () => {
+  const kop: KopSource = {
+    name: SCHOOL,
+    address: ADDRESS,
+    phone: null,
+    fax: null,
+    email: null,
+    website: null,
+    logo: PNG_PIXEL,
+    schoolKop: DEFAULT_SCHOOL_KOP,
+  };
+  const semesters = [
+    { id: 's1', name: 'Ganjil', startsOn: '2026-07-13', endsOn: '2026-12-18' },
+    { id: 's2', name: 'Genap', startsOn: '2027-01-04', endsOn: '2027-06-20' },
+  ];
+  const items = Array.from({ length: 16 }, (_, i) => ({
+    objectiveCode: `XI.${i < 8 ? 1 : 2}.${(i % 8) + 1}`,
+    objectiveDescription:
+      'Peserta didik mampu mengonfigurasi router jaringan lokal meliputi static routing, DHCP, dan NAT',
+    weeks: 2,
+    periods: 10,
+    semesterId: i < 8 ? 's1' : 's2',
+    outcomeCode: 'AIJ-F-3',
+  }));
+  const sign = {
+    city: 'Bandung',
+    date: '2026-07-13',
+    principal: { name: LONG_NAME, nip: '1970' },
+    teacher: null,
+  };
+
+  it('ATP, Prota, dan dua Promes dalam satu berkas', async () => {
+    const el = (
+      <FlowDocsPdf
+        kop={kop}
+        schoolName={SCHOOL}
+        flow={{
+          name: 'ATP AIJ XI',
+          subjectName: 'Administrasi Infrastruktur Jaringan',
+          levelCode: 'XI',
+          phase: 'F',
+          academicYearName: '2026/2027',
+        }}
+        items={items}
+        semesters={semesters}
+        sign={sign}
+      />
+    );
+    expect(pageCount(await render('perangkat-ajar-atp', el))).toBeGreaterThanOrEqual(4);
+  });
+
+  it('modul ajar dengan teks panjang dan tanpa kop', async () => {
+    const el = (
+      <PlanPdf
+        kop={null}
+        schoolName={SCHOOL}
+        academicYearName="2026/2027"
+        plan={{
+          title: 'Modul Ajar AIJ Kelas XI Semester Ganjil',
+          subjectName: 'Administrasi Infrastruktur Jaringan',
+          levelCode: 'XI',
+          semesterName: 'Ganjil',
+          goals: 'Tujuan:\n- satu\n- dua',
+          steps: 'Langkah pembelajaran. '.repeat(300),
+          assessmentPlan: 'Formatif dan sumatif.',
+          linkUrl: null,
+          objectives: items
+            .slice(0, 5)
+            .map((i) => ({ code: i.objectiveCode, description: i.objectiveDescription })),
+        }}
+        sign={{ ...sign, principal: null, teacher: 'Guru Contoh' }}
+      />
+    );
+    expect(pageCount(await render('perangkat-ajar-modul', el))).toBeGreaterThanOrEqual(2);
   });
 });
