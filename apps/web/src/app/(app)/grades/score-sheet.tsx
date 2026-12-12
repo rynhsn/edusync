@@ -89,6 +89,9 @@ export function ScoreSheet({ assessmentId, onClose }: { assessmentId: string; on
       queryClient.invalidateQueries({ queryKey: key });
       queryClient.invalidateQueries({ queryKey: ['assessments', school.schoolId] });
       queryClient.invalidateQueries({ queryKey: ['grading-recap', school.schoolId] });
+      // Legger dan rapor membaca nilai yang sama; tanpa ini tombol Back HP menampilkan salinan lama sampai refresh.
+      for (const k of ['report-card-ledger', 'report-cards', 'report-card'])
+        queryClient.invalidateQueries({ queryKey: [k, school.schoolId] });
     },
     onError: (e) => toast.error(te(errorKey(e))),
   });
