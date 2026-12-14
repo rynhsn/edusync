@@ -3747,6 +3747,7 @@
     "skippedHint": "Present at the gate but absent from a lesson.",
     "short": {
       "present": "P",
+      "late": "L",
       "excused": "E",
       "sick": "S",
       "absent": "A"

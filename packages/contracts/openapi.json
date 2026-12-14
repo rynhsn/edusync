@@ -58268,6 +58268,11 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
+                            "late": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
                             "excused": {
                               "type": "integer",
                               "minimum": -9007199254740991,
@@ -58286,6 +58291,7 @@
                           },
                           "required": [
                             "present",
+                            "late",
                             "excused",
                             "sick",
                             "absent"
@@ -58389,6 +58395,11 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "late": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
                               "excused": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -58407,6 +58418,7 @@
                             },
                             "required": [
                               "present",
+                              "late",
                               "excused",
                               "sick",
                               "absent"
@@ -75320,6 +75332,7 @@
                             "type": "string",
                             "enum": [
                               "present",
+                              "late",
                               "excused",
                               "sick",
                               "absent"
@@ -75501,6 +75514,7 @@
                           "type": "string",
                           "enum": [
                             "present",
+                            "late",
                             "excused",
                             "sick",
                             "absent"
@@ -75873,6 +75887,7 @@
                             "type": "string",
                             "enum": [
                               "present",
+                              "late",
                               "excused",
                               "sick",
                               "absent"
@@ -76127,6 +76142,7 @@
                           "type": "string",
                           "enum": [
                             "present",
+                            "late",
                             "excused",
                             "sick",
                             "absent"

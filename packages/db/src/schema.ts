@@ -2039,7 +2039,7 @@ export const lessonAttendance = pgTable(
       .notNull()
       .references(() => student.id),
     date: date('date').notNull(),
-    status: text('status', { enum: ['present', 'excused', 'sick', 'absent'] }).notNull(),
+    status: text('status', { enum: ['present', 'late', 'excused', 'sick', 'absent'] }).notNull(),
     note: text('note'),
     recordedBy: text('recorded_by').notNull(),
     substitute: boolean('substitute').notNull().default(false),

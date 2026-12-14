@@ -30,7 +30,7 @@ import { assertStudentsReportNotFinalOnDate } from '../report-lock-lib';
 import { entryAppliesOn, scheduleAppliesOn } from '../schedule-lib';
 import { audit, guarded, schoolHeader } from './helpers';
 
-const STATUSES = ['present', 'excused', 'sick', 'absent'] as const;
+const STATUSES = ['present', 'late', 'excused', 'sick', 'absent'] as const;
 const dateField = z.iso.date();
 const tag = ['Lesson attendance'];
 const gate = [requirePermission('attendance:read'), requireModule('attendance')];

@@ -50,7 +50,7 @@ const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.
 const DAY_MS = 86_400_000;
 
 const DAY_KEYS = ['present', 'late', 'excused', 'sick', 'absent', 'notRecorded'] as const;
-const LESSON_KEYS = ['present', 'excused', 'sick', 'absent'] as const;
+const LESSON_KEYS = ['present', 'late', 'excused', 'sick', 'absent'] as const;
 
 /** Rekap absensi: hari gerbang, jam pelajaran, dan bolos kelas per siswa dalam rentang tanggal, dengan ekspor. */
 export function ReportView() {

@@ -3747,6 +3747,7 @@
     "skippedHint": "Hadir di gerbang tetapi alpa di jam pelajaran.",
     "short": {
       "present": "H",
+      "late": "T",
       "excused": "I",
       "sick": "S",
       "absent": "A"

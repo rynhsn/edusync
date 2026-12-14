@@ -3747,6 +3747,7 @@
     "skippedHint": "Hadir di gerbang tapi alpa dina jam pangajaran.",
     "short": {
       "present": "H",
+      "late": "T",
       "excused": "I",
       "sick": "G",
       "absent": "A"

@@ -48,6 +48,7 @@ const gateDays = z.object({
 });
 const lessonCounts = z.object({
   present: z.number().int(),
+  late: z.number().int(),
   excused: z.number().int(),
   sick: z.number().int(),
   absent: z.number().int(),
@@ -141,7 +142,7 @@ export async function attendanceReportRoutes(instance: FastifyInstance) {
           summary: {
             students: 0,
             days: { present: 0, late: 0, excused: 0, sick: 0, absent: 0, notRecorded: 0 },
-            lessons: { present: 0, excused: 0, sick: 0, absent: 0 },
+            lessons: { present: 0, late: 0, excused: 0, sick: 0, absent: 0 },
             skipped: 0,
           },
           students: [],
@@ -269,6 +270,7 @@ export async function attendanceReportRoutes(instance: FastifyInstance) {
             days,
             lessons: {
               present: lessonN(r.studentId, 'present'),
+              late: lessonN(r.studentId, 'late'),
               excused: lessonN(r.studentId, 'excused'),
               sick: lessonN(r.studentId, 'sick'),
               absent: lessonN(r.studentId, 'absent'),
@@ -279,7 +281,7 @@ export async function attendanceReportRoutes(instance: FastifyInstance) {
 
         const sum = <K extends 'present' | 'late' | 'excused' | 'sick' | 'absent' | 'notRecorded'>(key: K) =>
           students.reduce((t, s) => t + s.days[key], 0);
-        const sumLessons = (key: 'present' | 'excused' | 'sick' | 'absent') =>
+        const sumLessons = (key: 'present' | 'late' | 'excused' | 'sick' | 'absent') =>
           students.reduce((t, s) => t + s.lessons[key], 0);
         return {
           from,
@@ -298,6 +300,7 @@ export async function attendanceReportRoutes(instance: FastifyInstance) {
             },
             lessons: {
               present: sumLessons('present'),
+              late: sumLessons('late'),
               excused: sumLessons('excused'),
               sick: sumLessons('sick'),
               absent: sumLessons('absent'),

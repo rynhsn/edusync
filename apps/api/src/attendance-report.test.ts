@@ -191,7 +191,7 @@ beforeAll(async () => {
   await daily(ids.budi, D2, 'sick');
   await daily(ids.ani, D3, 'present');
   await daily(ids.citra, D1, 'present');
-  const lesson = (studentId: string, date: string, status: 'present' | 'excused' | 'sick' | 'absent') =>
+  const lesson = (studentId: string, date: string, status: 'present' | 'late' | 'excused' | 'sick' | 'absent') =>
     db
       .insert(lessonAttendance)
       .values({ schoolId, scheduleEntryId: ids.entryA1, studentId, date, status, recordedBy: 'uji' });
@@ -199,6 +199,7 @@ beforeAll(async () => {
   await lesson(ids.budi, D1, 'absent'); // hadir di gerbang, alpa di kelas: bolos
   await lesson(ids.ani, D2, 'absent'); // terlambat di gerbang, alpa di kelas: bolos
   await lesson(ids.budi, D2, 'absent'); // sakit di gerbang: bukan bolos
+  await lesson(ids.ani, D3, 'late'); // hadir terlambat di kelas: bukan bolos
   await call('POST', `/v1/academic-years/${yearId}/events`, adminCookie, {
     type: 'holiday',
     title: 'Libur Uji',
@@ -252,7 +253,7 @@ describe('laporan absensi', () => {
     expect(body.students.map((s: Row) => s.name)).toEqual(['Ani', 'Budi']);
     expect(row(body, 'Ani')).toMatchObject({
       days: { present: 2, late: 1, excused: 0, sick: 0, absent: 0, notRecorded: 0 },
-      lessons: { present: 1, absent: 1 },
+      lessons: { present: 1, late: 1, absent: 1 },
       skipped: 1,
     });
     expect(row(body, 'Budi')).toMatchObject({
@@ -260,7 +261,7 @@ describe('laporan absensi', () => {
       lessons: { absent: 2 },
       skipped: 1,
     });
-    expect(body.summary).toMatchObject({ students: 2, skipped: 2, lessons: { present: 1, absent: 3 } });
+    expect(body.summary).toMatchObject({ students: 2, skipped: 2, lessons: { present: 1, late: 1, absent: 3 } });
     expect(body.summary.days).toMatchObject({ present: 3, late: 1, sick: 1, notRecorded: 1 });
   });
 

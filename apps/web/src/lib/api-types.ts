@@ -25012,6 +25012,7 @@ export interface paths {
                                 };
                                 lessons: {
                                     present: number;
+                                    late: number;
                                     excused: number;
                                     sick: number;
                                     absent: number;
@@ -25038,6 +25039,7 @@ export interface paths {
                                 };
                                 lessons: {
                                     present: number;
+                                    late: number;
                                     excused: number;
                                     sick: number;
                                     absent: number;
@@ -31164,7 +31166,7 @@ export interface paths {
                                 name: string;
                                 nis: string | null;
                                 /** @enum {string|null} */
-                                status: "present" | "excused" | "sick" | "absent" | null;
+                                status: "present" | "late" | "excused" | "sick" | "absent" | null;
                                 note: string | null;
                                 /** @enum {string|null} */
                                 gate: "present" | "late" | "excused" | "sick" | "absent" | null;
@@ -31241,7 +31243,7 @@ export interface paths {
                             /** Format: uuid */
                             studentId: string;
                             /** @enum {string} */
-                            status: "present" | "excused" | "sick" | "absent";
+                            status: "present" | "late" | "excused" | "sick" | "absent";
                             /** @default null */
                             note?: string | null;
                         }[];
@@ -31400,7 +31402,7 @@ export interface paths {
                                 classId: string;
                                 className: string;
                                 /** @enum {string|null} */
-                                status: "present" | "excused" | "sick" | "absent" | null;
+                                status: "present" | "late" | "excused" | "sick" | "absent" | null;
                                 note: string | null;
                                 /** @enum {string|null} */
                                 gate: "present" | "late" | "excused" | "sick" | "absent" | null;
@@ -31505,7 +31507,7 @@ export interface paths {
                             /** Format: uuid */
                             studentId: string;
                             /** @enum {string} */
-                            status: "present" | "excused" | "sick" | "absent";
+                            status: "present" | "late" | "excused" | "sick" | "absent";
                             /** @default null */
                             note?: string | null;
                         }[];

@@ -20,11 +20,12 @@ import { cn } from '@/lib/utils';
 import { MyProctorDutiesCard } from '../exams/proctors/my-duties-card';
 import { JournalSection } from './journal-section';
 
-const STATUSES = ['present', 'excused', 'sick', 'absent'] as const;
+const STATUSES = ['present', 'late', 'excused', 'sick', 'absent'] as const;
 type Status = (typeof STATUSES)[number];
 
 const ACTIVE_STYLE: Record<Status, string> = {
   present: 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-600/90',
+  late: 'bg-orange-500 text-white border-orange-500 hover:bg-orange-500/90',
   excused: 'bg-sky-600 text-white border-sky-600 hover:bg-sky-600/90',
   sick: 'bg-amber-500 text-white border-amber-500 hover:bg-amber-500/90',
   absent: 'bg-red-600 text-white border-red-600 hover:bg-red-600/90',
