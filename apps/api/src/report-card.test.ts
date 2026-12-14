@@ -508,6 +508,23 @@ describe('pengaturan', () => {
     });
     expect(reset.json().reportLayout).toEqual(DEFAULT_REPORT_LAYOUT);
   });
+
+  it('mapel rapor sekolah: bersama, hanya kelola, mapel sekolah lain ditolak', async () => {
+    const url = '/v1/report-cards/settings/school-report';
+    const before = (await call('GET', '/v1/report-cards/settings', adminCookie)).json();
+    expect((await call('GET', url, waliCookie)).json()).toEqual({ subjectIds: null });
+    expect((await call('PUT', url, waliCookie, { subjectIds: [ids.ipa] })).statusCode).toBe(403);
+    const put = await call('PUT', url, adminCookie, { subjectIds: [ids.ipa, ids.ipa] });
+    expect(put.json()).toEqual({ subjectIds: [ids.ipa] });
+    expect((await call('GET', url, waliCookie)).json()).toEqual({ subjectIds: [ids.ipa] });
+    // Pengaturan rapor lain tidak tersentuh.
+    expect((await call('GET', '/v1/report-cards/settings', adminCookie)).json()).toEqual(before);
+    const [foreign] = await app.platformDb.insert(subject).values({ schoolId: otherId, code: 'LN', name: 'Lain' }).returning();
+    const bad = await call('PUT', url, adminCookie, { subjectIds: [foreign!.id] });
+    expect(bad.json().error.code).toBe('invalid_reference');
+    expect((await call('PUT', url, adminCookie, { subjectIds: [] })).statusCode).toBe(400);
+    expect((await call('PUT', url, adminCookie, { subjectIds: null })).json()).toEqual({ subjectIds: null });
+  });
 });
 
 describe('wali kelas pada kelas', () => {

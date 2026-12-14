@@ -2521,6 +2521,8 @@ export const reportSetting = pgTable('report_setting', {
   /** Templat rapor sementara (ATS): kolom, judul, penanda tangan; bentuk divalidasi zod di API. NULL = belum diatur. */
   interimTemplate: jsonb('interim_template'),
   reportLayout: jsonb('report_layout'),
+  /** Mapel rapor sekolah (unduhan "pilih mapel"), mis. yang tidak dicetak di e-Rapor; NULL = belum diatur (semua mapel). */
+  schoolReportSubjects: uuid('school_report_subjects').array(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

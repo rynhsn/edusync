@@ -7,6 +7,18 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.35.0] - 2026-12-14
+
+### Ditambahkan
+
+- Pengaturan rapor: tab "Rapor sekolah" untuk memilih mapel rapor sekolah sekali untuk semua guru. Jendela "Unduh rapor
+  pilih mapel" langsung tercentang sesuai pengaturan dan masih bisa diubah per unduhan. Endpoint baru
+  `GET/PUT /v1/report-cards/settings/school-report`; kolom `report_setting.school_report_subjects` (migrasi 0146).
+
+### Diubah
+
+- Pilihan mapel unduhan rapor sekolah tidak lagi disimpan di browser; sumbernya pengaturan sekolah.
+
 ## [0.34.0] - 2026-12-14
 
 ### Ditambahkan

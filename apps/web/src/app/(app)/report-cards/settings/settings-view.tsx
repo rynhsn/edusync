@@ -42,6 +42,7 @@ import {
   validateReportSettings,
 } from '../report-card-validation';
 import { Textarea } from '../textarea';
+import { SchoolReportCard } from './school-report-card';
 import { VocationalReportCard } from './vocational-card';
 
 const TEXT_KEYS = ['principalName', 'principalNip', 'city', 'address'] as const;
@@ -102,7 +103,7 @@ export function ReportCardSettingsView() {
   // ?tab= dari tautan lama designer atau petunjuk lain (dibaca setelah hidrasi).
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get('tab');
-    if (q && ['general', 'descriptions', 'report', 'interim', 'smk'].includes(q)) setTab(q);
+    if (q && ['general', 'descriptions', 'report', 'interim', 'school', 'smk'].includes(q)) setTab(q);
   }, []);
   const validation = useFormValidation<ReportSettingsField>({
     errors: validateReportSettings(form),
@@ -213,12 +214,14 @@ export function ReportCardSettingsView() {
             { id: 'descriptions', label: t('tabDescriptions') },
             { id: 'report', label: t('tabReport') },
             { id: 'interim', label: t('tabInterim') },
+            { id: 'school', label: t('tabSchoolReport') },
             ...(vocational ? [{ id: 'smk', label: t('tabSmk') }] : []),
           ]}
         />
       )}
 
       {(tab === 'report' || tab === 'interim') && <ReportDesignerView doc={tab} />}
+      {tab === 'school' && <SchoolReportCard />}
       {tab === 'smk' && <VocationalReportCard />}
 
       {settings.data && (tab === 'general' || tab === 'descriptions') && (

@@ -21,6 +21,7 @@ import {
   reportSetting,
   semester,
   student,
+  subject,
   type Tx,
   withTenant,
 } from '@edusync/db';
@@ -314,6 +315,77 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           ...optional,
         });
         return settingsView(tx, ctx.schoolId);
+      });
+    },
+  );
+
+  const schoolReportSchema = z.object({
+    subjectIds: z
+      .array(z.uuid())
+      .nullable()
+      .describe('Mapel rapor sekolah; null = belum diatur (unduhan memakai semua mapel kelas)'),
+  });
+
+  app.get(
+    '/v1/report-cards/settings/school-report',
+    {
+      onRequest: readGate,
+      schema: {
+        tags: tag,
+        summary: 'Mapel rapor sekolah',
+        description:
+          'Izin: `report_card:read`; modul `grades`. Daftar mapel bawaan untuk unduhan rapor sekolah "pilih mapel" ' +
+          '(mis. mapel yang tidak dicetak di e-Rapor), sama untuk semua pengguna sekolah. null = belum diatur.',
+        headers: schoolHeader,
+        response: { 200: schoolReportSchema, ...guarded },
+      },
+    },
+    async (request) =>
+      tenant(request, async (tx) => {
+        const [s] = await tx.select({ ids: reportSetting.schoolReportSubjects }).from(reportSetting);
+        return { subjectIds: s?.ids ?? null };
+      }),
+  );
+
+  app.put(
+    '/v1/report-cards/settings/school-report',
+    {
+      onRequest: [requirePermission('report_card:manage'), requireModule(MODULE)],
+      schema: {
+        tags: tag,
+        summary: 'Ubah mapel rapor sekolah',
+        description:
+          'Izin: `report_card:manage`; modul `grades`. Mengganti daftar mapel rapor sekolah; null = hapus pengaturan ' +
+          '(semua mapel). Daftar kosong ditolak 400 galat validasi; mapel yang bukan milik sekolah ditolak 400 ' +
+          '`invalid_reference`. Pengaturan rapor lain tidak berubah.',
+        headers: schoolHeader,
+        body: z.object({
+          subjectIds: z.array(z.uuid()).min(1).max(200).nullable().describe('null = semua mapel'),
+        }),
+        response: { 200: schoolReportSchema, 400: errorSchema, ...guarded },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      return tenant(request, async (tx) => {
+        const ids = request.body.subjectIds && [...new Set(request.body.subjectIds)];
+        if (ids) {
+          const found = await tx.select({ id: subject.id }).from(subject).where(inArray(subject.id, ids));
+          if (found.length !== ids.length) {
+            throw new HttpError(400, 'invalid_reference', 'Mapel tidak ditemukan.');
+          }
+        }
+        await tx
+          .insert(reportSetting)
+          .values({ schoolId: ctx.schoolId, schoolReportSubjects: ids })
+          .onConflictDoUpdate({
+            target: reportSetting.schoolId,
+            set: { schoolReportSubjects: ids, updatedAt: new Date() },
+          });
+        await audit(tx, ctx, 'report_card.school_report_update', 'report_setting', ctx.schoolId, {
+          subjectIds: ids,
+        });
+        return { subjectIds: ids };
       });
     },
   );

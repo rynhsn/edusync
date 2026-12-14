@@ -1023,6 +1023,13 @@
       "when": 1800336000000,
       "tag": "0145_kktp_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1800337000000,
+      "tag": "0146_school_report_subjects",
+      "breakpoints": true
     }
   ]
 }
