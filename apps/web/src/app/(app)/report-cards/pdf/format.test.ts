@@ -5,6 +5,7 @@ import {
   formatGrade,
   formatIdDate,
   ledgerWidths,
+  pickSubjects,
   reportCardFileName,
   safeSheetName,
   slugify,
@@ -68,5 +69,18 @@ describe('format rapor', () => {
     expect(safeSheetName('Leger 7/A: [x]').length).toBeLessThanOrEqual(31);
     expect(safeSheetName('Leger 7/A')).not.toContain('/');
     expect(safeSheetName('   ')).toBe('Leger');
+  });
+});
+
+describe('pickSubjects', () => {
+  it('menyisakan mapel terpilih sesuai urutan asli dan membuang peringkat', () => {
+    const doc = {
+      subjects: [{ subjectId: 'a' }, { subjectId: 'b' }, { subjectId: 'c' }],
+      rank: { position: 1, of: 30 },
+    };
+    const out = pickSubjects(doc, new Set(['c', 'a']));
+    expect(out.subjects.map((s) => s.subjectId)).toEqual(['a', 'c']);
+    expect(out.rank).toBeNull();
+    expect(doc.subjects).toHaveLength(3);
   });
 });

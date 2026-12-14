@@ -7,6 +7,14 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.34.0] - 2026-12-14
+
+### Ditambahkan
+
+- Rapor: menu kelas "Unduh rapor pilih mapel (PDF)" untuk mencetak rapor sekolah sekelas berisi kelompok mapel dan mapel
+  yang dipilih saja (misalnya mapel yang tidak masuk e-Rapor). Pilihan disimpan per sekolah di browser, dan peringkat
+  tidak dicetak karena dihitung dari semua mapel.
+
 ## [0.33.0] - 2026-12-14
 
 ### Ditambahkan

@@ -64,7 +64,7 @@ import { InterimDialog } from './interim-dialog';
 import { NarrativesPanel } from './narratives-panel';
 import { NotesDialog } from './notes-dialog';
 import { downloadClassReportCardsPdf, downloadReportCardPdf, exportLedgerExcel } from './pdf/download';
-import { slugify } from './pdf/format';
+import { pickSubjects, slugify } from './pdf/format';
 import { loadPrintSetup } from './pdf/print';
 import type { ReportCardDoc } from './pdf/types';
 import { useSignLabels } from './pdf/use-sign-labels';
@@ -72,6 +72,7 @@ import { ReportCardPreview } from './preview';
 import { ReadinessPanel } from './readiness-panel';
 import { useReportCard, useReportDisplay } from './report-data';
 import { ResponsesDialog } from './responses-dialog';
+import { SubjectPickDialog } from './subject-pick-dialog';
 
 /** Jumlah permintaan rapor yang berjalan bersamaan saat mengunduh satu kelas. */
 const CONCURRENCY = 3;
@@ -198,6 +199,7 @@ export function ReportCardsView() {
   const [interimFor, setInterimFor] = useState<Target | null>(null);
   const [dialog, setDialog] = useState<'finalize' | 'incomplete' | 'reopen' | 'interim' | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [pickOpen, setPickOpen] = useState(false);
   const [ledgerBusy, setLedgerBusy] = useState(false);
   const [busyStudent, setBusyStudent] = useState<string | null>(null);
 
@@ -315,7 +317,8 @@ export function ReportCardsView() {
     }
   }
 
-  async function downloadAll() {
+  /** Unduh rapor sekelas; `subjectIds` membatasi mapel (rapor sekolah di luar e-Rapor). */
+  async function downloadAll(subjectIds?: Set<string>) {
     if (rows.length === 0) return;
     setProgress({ done: 0, total: rows.length });
     try {
@@ -326,14 +329,15 @@ export function ReportCardsView() {
       const worker = async () => {
         while (next < rows.length) {
           const i = next++;
-          docs[i] = await fetchDoc((rows[i] as (typeof rows)[number]).studentId);
+          const doc = await fetchDoc((rows[i] as (typeof rows)[number]).studentId);
+          docs[i] = subjectIds ? pickSubjects(doc, subjectIds) : doc;
           setProgress({ done: ++done, total: rows.length });
         }
       };
       await Promise.all(Array.from({ length: Math.min(CONCURRENCY, rows.length) }, worker));
       await downloadClassReportCardsPdf(
         docs,
-        `rapor-${slugify(className)}-${slugify(semester?.name ?? '')}.pdf`,
+        `rapor-${subjectIds ? 'sekolah-' : ''}${slugify(className)}-${slugify(semester?.name ?? '')}.pdf`,
         signLabels,
         await loadPrint(),
       );
@@ -341,6 +345,7 @@ export function ReportCardsView() {
       toast.error(e instanceof ApiError ? te(errorKey(e)) : t('pdfError'));
     } finally {
       setProgress(null);
+      setPickOpen(false);
     }
   }
 
@@ -384,7 +389,11 @@ export function ReportCardsView() {
               <Button variant="outline" nativeButton={false} render={<Link href="/report-cards/ledger" />}>
                 <Table2 className="size-4" aria-hidden /> {t('openLedger')}
               </Button>
-              <Button variant="outline" disabled={rows.length === 0 || !!progress} onClick={downloadAll}>
+              <Button
+                variant="outline"
+                disabled={rows.length === 0 || !!progress}
+                onClick={() => downloadAll()}
+              >
                 <Download className="size-4" />{' '}
                 {progress
                   ? t('downloadingAll', { done: progress.done, total: progress.total })
@@ -399,6 +408,13 @@ export function ReportCardsView() {
               <RowMenu
                 label={t('classActions')}
                 items={[
+                  {
+                    key: 'pick',
+                    label: t('pickMenu'),
+                    icon: Download,
+                    disabled: rows.length === 0 || classSubjects.length === 0 || !!progress,
+                    onSelect: () => setPickOpen(true),
+                  },
                   {
                     key: 'ledger',
                     label: t('ledger'),
@@ -668,6 +684,13 @@ export function ReportCardsView() {
       )}
 
       <PreviewDialog semesterId={semesterId} target={preview} onClose={() => setPreview(null)} />
+      <SubjectPickDialog
+        open={pickOpen}
+        subjects={classSubjects}
+        busyLabel={progress ? t('downloadingAll', { done: progress.done, total: progress.total }) : null}
+        onClose={() => !progress && setPickOpen(false)}
+        onDownload={(ids) => downloadAll(ids)}
+      />
       <NotesDialog semesterId={semesterId} target={noteFor} onClose={() => setNoteFor(null)} />
       <ResponsesDialog semesterId={semesterId} target={responsesFor} onClose={() => setResponsesFor(null)} />
 

@@ -84,3 +84,14 @@ export function safeSheetName(name: string): string {
   const cleaned = name.replace(/[/?*[\]:]/g, ' ').trim();
   return (cleaned || 'Leger').slice(0, 31);
 }
+
+/**
+ * Rapor dengan mapel terpilih saja (rapor sekolah untuk mapel di luar e-Rapor). Peringkat dibuang karena dihitung
+ * dari seluruh mapel.
+ */
+export function pickSubjects<D extends { subjects: { subjectId: string }[]; rank?: unknown }>(
+  doc: D,
+  subjectIds: ReadonlySet<string>,
+): D {
+  return { ...doc, subjects: doc.subjects.filter((s) => subjectIds.has(s.subjectId)), rank: null };
+}
