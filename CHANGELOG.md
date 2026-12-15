@@ -7,6 +7,20 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.39.0] - 2026-12-15
+
+### Ditambahkan
+
+- `GET /v1/academic-years/{id}/mapping` (izin `class:read`): tingkat dan jurusan tiap kelas, pasangan kelas–mapel yang
+  diampu, dan struktur kurikulum satu tahun ajaran.
+
+### Diubah
+
+- Pilihan tingkat, jurusan, kelas, dan mapel saling menyaring: struktur mapel (jurusan per tingkat; mapel lain dilipat),
+  KKTP, aturan pilihan mapel, nilai (mapel per kelas, juga untuk admin), perangkat ajar, ujian (kelas per mapel), bank
+  soal dan impornya (tingkat per mapel), serta penugasan kelas (mapel struktur kurikulum di atas, yang sudah diampu
+  disembunyikan). Hasil saringan kosong kembali ke daftar penuh; nilai tersimpan tetap terlihat.
+
 ## [0.38.0] - 2026-12-15
 
 ### Dihapus
