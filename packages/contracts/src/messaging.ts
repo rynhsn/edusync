@@ -56,8 +56,8 @@ export const EVENT_PLACEHOLDERS: Readonly<Record<EventKey, readonly Placeholder[
   report_card: ['student', 'class', 'school', 'semester'],
 };
 
-// Bentuk kartu: judul tebal, salam, rincian per baris, penutup. Migrasi 0147 memperbarui templat sekolah yang
-// masih sama persis dengan teks bawaan lama.
+// Bentuk kartu: judul tebal, salam, rincian per baris, penutup. `upgradeLegacyTemplates` (dipanggil migrate.ts)
+// memperbarui templat sekolah yang masih sama persis dengan LEGACY_DEFAULT_TEMPLATES.
 export const DEFAULT_TEMPLATES: Readonly<Record<EventKey, string>> = {
   arrival: [
     '✅ *Kabar Kedatangan*',
@@ -152,6 +152,29 @@ export const DEFAULT_TEMPLATES: Readonly<Record<EventKey, string>> = {
     '',
     'Silakan hubungi {{school}} untuk pengambilan rapor. Terima kasih.',
   ].join('\n'),
+};
+
+/** Teks bawaan sebelum 0.36.0; hanya untuk mengenali templat sekolah yang belum pernah diubah. */
+export const LEGACY_DEFAULT_TEMPLATES: Readonly<Record<EventKey, string>> = {
+  arrival:
+    'Yth. Bapak/Ibu, {{student}} ({{class}}) telah tiba di {{school}} pada pukul {{time}}. Terima kasih.',
+  departure:
+    'Yth. Bapak/Ibu, {{student}} ({{class}}) telah meninggalkan {{school}} pada pukul {{time}}. Terima kasih.',
+  absent:
+    'Yth. Bapak/Ibu, hingga saat ini {{student}} ({{class}}) belum tercatat hadir di {{school}} pada {{date}}. ' +
+    'Mohon konfirmasi bila berhalangan hadir.',
+  skipped_class:
+    'Yth. Bapak/Ibu, {{student}} ({{class}}) tercatat hadir di {{school}} tetapi tidak mengikuti pelajaran ' +
+    '{{subject}} pada {{date}} ({{time}}). Mohon perhatiannya.',
+  payment:
+    'Yth. Bapak/Ibu, pembayaran {{title}} untuk {{student}} sebesar {{amount}} telah kami terima ' +
+    '(kwitansi {{receipt}}, {{date}}). Terima kasih. {{school}}',
+  overdue:
+    'Yth. Bapak/Ibu, tagihan {{title}} untuk {{student}} sebesar {{amount}} telah jatuh tempo pada {{due}}. ' +
+    'Mohon segera diselesaikan. Terima kasih. {{school}}',
+  report_card:
+    'Yth. Bapak/Ibu, rapor {{student}} ({{class}}) semester {{semester}} telah terbit. ' +
+    'Silakan menghubungi {{school}} untuk pengambilan rapor.',
 };
 
 const PLACEHOLDER_RE = /\{\{\s*([a-zA-Z_]+)\s*\}\}/g;

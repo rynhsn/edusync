@@ -7,6 +7,14 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.36.1] - 2026-12-15
+
+### Diperbaiki
+
+- Templat WhatsApp sekolah yang masih bertekskan bawaan lama kini benar-benar diperbarui ke bentuk kartu. Migrasi SQL 0147
+  tidak menyentuh baris apa pun karena tabel `msg_template` ber-RLS; pembaruan dipindah ke langkah koneksi platform di
+  `migrate.ts` (`upgradeLegacyTemplates`, idempoten).
+
 ## [0.36.0] - 2026-12-15
 
 ### Diubah

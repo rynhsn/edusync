@@ -2,6 +2,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { seedCatalog } from './catalog';
 import { createDb } from './client';
 import { backfillSemesterGradingConfigs } from './grading-backfill';
+import { upgradeLegacyTemplates } from './messaging';
 import { syncSystemRolePermissions } from './roles';
 
 const url = process.env.DATABASE_OWNER_URL;
@@ -20,6 +21,8 @@ if (platformUrl) {
   const platform = createDb(platformUrl);
   const added = await syncSystemRolePermissions(platform.db);
   if (added > 0) console.log(`Izin peran bawaan dilengkapi: ${added}`);
+  const waTemplates = await upgradeLegacyTemplates(platform.db);
+  if (waTemplates > 0) console.log(`Templat WhatsApp bawaan diperbarui: ${waTemplates}`);
   // Konfigurasi nilai beku untuk semester lama (tabel ber-RLS, jadi tidak bisa di SQL migrasi). Gagal KERAS bila koneksi
   // ternyata tunduk RLS; idempoten (tidak menimpa salinan yang ada). Pool baru ditutup SESUDAH backfill.
   let frozen: Awaited<ReturnType<typeof backfillSemesterGradingConfigs>>;

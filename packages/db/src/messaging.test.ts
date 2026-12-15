@@ -1,4 +1,5 @@
-import { eq } from 'drizzle-orm';
+import { DEFAULT_TEMPLATES, LEGACY_DEFAULT_TEMPLATES } from '@edusync/contracts';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createDb,
@@ -15,6 +16,7 @@ import {
   school,
   student,
   studentGuardian,
+  upgradeLegacyTemplates,
   withTenant,
 } from './index';
 
@@ -233,5 +235,25 @@ describe('pengaturan platform', () => {
       maxAttempts: 9,
       backoffMinutes: [1, 5, 30, 120, 360],
     });
+  });
+});
+
+describe('upgradeLegacyTemplates', () => {
+  it('teks bawaan lama diganti, teks ubahan sekolah dibiarkan', async () => {
+    await platform.db.delete(msgTemplate).where(eq(msgTemplate.schoolId, schoolId));
+    await platform.db.insert(msgTemplate).values([
+      { schoolId, eventKey: 'arrival', body: LEGACY_DEFAULT_TEMPLATES.arrival },
+      { schoolId, eventKey: 'absent', body: 'Teks ubahan sekolah {{student}}' },
+    ]);
+    expect(await upgradeLegacyTemplates(platform.db)).toBeGreaterThanOrEqual(1);
+    const body = async (k: string) =>
+      (
+        await platform.db
+          .select({ b: msgTemplate.body })
+          .from(msgTemplate)
+          .where(and(eq(msgTemplate.schoolId, schoolId), eq(msgTemplate.eventKey, k)))
+      )[0]?.b;
+    expect(await body('arrival')).toBe(DEFAULT_TEMPLATES.arrival);
+    expect(await body('absent')).toBe('Teks ubahan sekolah {{student}}');
   });
 });

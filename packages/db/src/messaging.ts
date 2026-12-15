@@ -1,4 +1,12 @@
-import { DEFAULT_DAILY_LIMIT_MAX, type EventKey, normalizePhone, renderTemplate } from '@edusync/contracts';
+import {
+  DEFAULT_DAILY_LIMIT_MAX,
+  DEFAULT_TEMPLATES,
+  EVENT_KEYS,
+  type EventKey,
+  LEGACY_DEFAULT_TEMPLATES,
+  normalizePhone,
+  renderTemplate,
+} from '@edusync/contracts';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Db, Tx } from './client';
 import { guardian, msgMessage, msgSetting, msgTemplate, platformSetting, studentGuardian } from './schema';
@@ -234,4 +242,21 @@ export async function enqueueRaw(tx: Tx, input: EnqueueRawInput): Promise<{ queu
     .onConflictDoNothing({ target: [msgMessage.schoolId, msgMessage.dedupeKey] })
     .returning({ id: msgMessage.id });
   return { queued: inserted.length };
+}
+
+/**
+ * Templat sekolah yang masih sama persis dengan teks bawaan lama diganti teks bawaan sekarang; yang sudah diubah sekolah
+ * dibiarkan. Idempoten. Tabel ber-FORCE RLS, jadi wajib koneksi BYPASSRLS (koneksi platform di migrate.ts).
+ */
+export async function upgradeLegacyTemplates(db: Db): Promise<number> {
+  let n = 0;
+  for (const k of EVENT_KEYS) {
+    const rows = await db
+      .update(msgTemplate)
+      .set({ body: DEFAULT_TEMPLATES[k], updatedAt: new Date() })
+      .where(and(eq(msgTemplate.eventKey, k), eq(msgTemplate.body, LEGACY_DEFAULT_TEMPLATES[k])))
+      .returning({ k: msgTemplate.eventKey });
+    n += rows.length;
+  }
+  return n;
 }
