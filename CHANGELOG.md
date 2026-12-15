@@ -7,6 +7,15 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.38.0] - 2026-12-15
+
+### Dihapus
+
+- Alat "Gabungkan mapel" (v0.37.0) beserta `POST /v1/subjects/merge/preview` dan `POST /v1/subjects/merge`. Memindahkan data
+  antarmapel tidak menjangkau ujian, bank soal, alokasi JP, dan kirim nilai ujian (yang mengembalikan penilaian ke mapel
+  ujian). Untuk mapel kelompok e-Rapor pakai label gabungan rapor di struktur kurikulum (v0.10.0): mapel, perangkat ajar,
+  penilaian, ujian, dan jadwal tetap per mapel, sedangkan rapor, leger, transkrip, dan portal menampilkannya sebagai satu baris.
+
 ## [0.37.1] - 2026-12-15
 
 ### Diperbaiki
