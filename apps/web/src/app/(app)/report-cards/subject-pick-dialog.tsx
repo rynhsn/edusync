@@ -115,28 +115,39 @@ export function SubjectGroupPicker({
   );
 }
 
+/** Pilihan unduhan: `school` = mapel rapor sekolah (null = tidak diunduh). */
+export type DownloadChoice = { report: boolean; school: Set<string> | null; ledger: boolean };
+
 /**
- * Unduh rapor sekolah dengan mapel terpilih, mis. hanya mapel yang tidak dicetak di e-Rapor. Pilihan awal dari
- * Pengaturan rapor (sama untuk semua pengguna); perubahan di sini hanya untuk unduhan ini.
+ * Satu dialog untuk semua unduhan rapor: rapor, rapor sekolah (mapel terpilih, mis. yang tidak dicetak di
+ * e-Rapor), dan leger (hanya sekelas). Mapel rapor sekolah mulai dari Pengaturan rapor; perubahan di sini hanya
+ * untuk unduhan ini.
  */
-export function SubjectPickDialog({
+export function DownloadDialog({
   open,
+  studentName,
   subjects,
   busyLabel,
   onClose,
   onDownload,
 }: {
   open: boolean;
+  /** Nama murid untuk unduhan per murid; null = sekelas (leger ikut ditawarkan). */
+  studentName: string | null;
   /** Mapel rapor kelas, urut seperti di rapor. */
   subjects: { subjectId: string; name: string }[];
   /** Teks tombol saat unduhan berjalan; null = tidak sedang mengunduh. */
   busyLabel: string | null;
   onClose: () => void;
-  onDownload: (subjectIds: Set<string>) => void;
+  onDownload: (choice: DownloadChoice) => void;
 }) {
   const t = useTranslations('reportCards');
+  const [report, setReport] = useState(true);
+  const [school, setSchool] = useState(false);
+  const [ledger, setLedger] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const saved = useSchoolReportSubjects(open);
+  const classWide = studentName === null;
 
   // Saat dibuka: mapel pengaturan sekolah yang ada di kelas ini, selain itu semua mapel kelas.
   const subjectKey = subjects.map((s) => s.subjectId).join(',');
@@ -148,23 +159,57 @@ export function SubjectPickDialog({
     setPicked(new Set(kept.length ? kept : ids));
   }, [open, subjectKey, savedKey]);
 
+  const kinds = [
+    { id: 'dl-report', label: t('kindReport'), checked: report, set: setReport, show: true },
+    {
+      id: 'dl-school',
+      label: t('kindSchool'),
+      hint: t('kindSchoolHint'),
+      checked: school,
+      set: setSchool,
+      show: subjects.length > 0,
+    },
+    { id: 'dl-ledger', label: t('ledger'), checked: ledger, set: setLedger, show: classWide },
+  ].filter((k) => k.show);
+  const wantSchool = school && subjects.length > 0;
+  const wantLedger = ledger && classWide;
+  const nothing = !report && !wantSchool && !wantLedger;
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-heading text-lg">{t('pickTitle')}</DialogTitle>
-          <DialogDescription>{t('pickHint')}</DialogDescription>
+          <DialogTitle className="font-heading text-lg">
+            {classWide ? t('downloadTitle') : t('downloadStudentTitle', { name: studentName })}
+          </DialogTitle>
+          <DialogDescription>{t('downloadHint')}</DialogDescription>
         </DialogHeader>
-        <SubjectGroupPicker subjects={subjects} picked={picked} onChange={setPicked} idPrefix="pick" />
+        <ul className="grid gap-2">
+          {kinds.map((k) => (
+            <li key={k.id} className="flex items-start gap-2 rounded-xl border p-3">
+              <Checkbox id={k.id} checked={k.checked} onCheckedChange={(v) => k.set(v === true)} />
+              <div className="grid gap-0.5">
+                <Label htmlFor={k.id}>{k.label}</Label>
+                {k.hint && <p className="text-muted-foreground text-xs">{k.hint}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {wantSchool && (
+          <div className="grid gap-2">
+            <p className="text-muted-foreground text-sm">{t('pickHint')}</p>
+            <SubjectGroupPicker subjects={subjects} picked={picked} onChange={setPicked} idPrefix="pick" />
+            <p className="text-muted-foreground text-sm">
+              {t('pickCount', { count: picked.size, total: subjects.length })}
+            </p>
+          </div>
+        )}
         <DialogFooter>
-          <span className="text-muted-foreground mr-auto self-center text-sm">
-            {t('pickCount', { count: picked.size, total: subjects.length })}
-          </span>
           <Button
-            disabled={picked.size === 0 || !!busyLabel || saved.isPending}
-            onClick={() => onDownload(picked)}
+            disabled={nothing || (wantSchool && (picked.size === 0 || saved.isPending)) || !!busyLabel}
+            onClick={() => onDownload({ report, school: wantSchool ? picked : null, ledger: wantLedger })}
           >
-            <Download className="size-4" /> {busyLabel ?? t('pickDownload')}
+            <Download className="size-4" /> {busyLabel ?? t('download')}
           </Button>
         </DialogFooter>
       </DialogContent>

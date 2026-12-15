@@ -6,7 +6,6 @@ import {
   CalendarRange,
   Download,
   Eye,
-  FileSpreadsheet,
   FileText,
   Gauge,
   ListChecks,
@@ -72,7 +71,7 @@ import { ReportCardPreview } from './preview';
 import { ReadinessPanel } from './readiness-panel';
 import { useReportCard, useReportDisplay } from './report-data';
 import { ResponsesDialog } from './responses-dialog';
-import { SubjectPickDialog } from './subject-pick-dialog';
+import { type DownloadChoice, DownloadDialog } from './subject-pick-dialog';
 
 /** Jumlah permintaan rapor yang berjalan bersamaan saat mengunduh satu kelas. */
 const CONCURRENCY = 3;
@@ -199,9 +198,8 @@ export function ReportCardsView() {
   const [interimFor, setInterimFor] = useState<Target | null>(null);
   const [dialog, setDialog] = useState<'finalize' | 'incomplete' | 'reopen' | 'interim' | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [pickOpen, setPickOpen] = useState(false);
-  const [ledgerBusy, setLedgerBusy] = useState(false);
-  const [busyStudent, setBusyStudent] = useState<string | null>(null);
+  const [downloadFor, setDownloadFor] = useState<Target | 'class' | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const semesters = useQuery({
     queryKey: ['semesters', school.schoolId, 'all'],
@@ -306,51 +304,55 @@ export function ReportCardsView() {
   /** Bendera tampilan, tata letak, dan kop; menunggu semuanya termuat supaya hasil unduhan konsisten. */
   const loadPrint = async () => (await loadPrintSetup(queryClient, school.schoolId)).print;
 
-  async function downloadOne(studentId: string) {
-    setBusyStudent(studentId);
-    try {
-      await downloadReportCardPdf(await fetchDoc(studentId), signLabels, await loadPrint());
-    } catch (e) {
-      toast.error(e instanceof ApiError ? te(errorKey(e)) : t('pdfError'));
-    } finally {
-      setBusyStudent(null);
-    }
-  }
-
-  /** Unduh rapor sekelas; `subjectIds` membatasi mapel (rapor sekolah di luar e-Rapor). */
-  async function downloadAll(subjectIds?: Set<string>) {
-    if (rows.length === 0) return;
-    setProgress({ done: 0, total: rows.length });
+  /** Rapor dan/atau rapor sekolah (mapel terpilih) untuk satu murid atau sekelas. */
+  async function downloadPdfs(choice: DownloadChoice, student: Target | null) {
+    const ids = student ? [student.studentId] : rows.map((r) => r.studentId);
+    if (ids.length === 0) return;
+    setProgress({ done: 0, total: ids.length });
     try {
       // Kumpulan kecil pekerja supaya server tidak dibanjiri, urutan hasil tetap mengikuti daftar siswa.
-      const docs = new Array<ReportCardDoc>(rows.length);
+      const docs = new Array<ReportCardDoc>(ids.length);
       let next = 0;
       let done = 0;
       const worker = async () => {
-        while (next < rows.length) {
+        while (next < ids.length) {
           const i = next++;
-          const doc = await fetchDoc((rows[i] as (typeof rows)[number]).studentId);
-          docs[i] = subjectIds ? pickSubjects(doc, subjectIds) : doc;
-          setProgress({ done: ++done, total: rows.length });
+          docs[i] = await fetchDoc(ids[i] as string);
+          setProgress({ done: ++done, total: ids.length });
         }
       };
-      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, rows.length) }, worker));
-      await downloadClassReportCardsPdf(
-        docs,
-        `rapor-${subjectIds ? 'sekolah-' : ''}${slugify(className)}-${slugify(semester?.name ?? '')}.pdf`,
-        signLabels,
-        await loadPrint(),
-      );
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ids.length) }, worker));
+      const print = await loadPrint();
+      const tail = `${slugify(student?.name ?? className)}-${slugify(semester?.name ?? '')}.pdf`;
+      if (choice.report) {
+        if (student) await downloadReportCardPdf(docs[0] as ReportCardDoc, signLabels, print);
+        else await downloadClassReportCardsPdf(docs, `rapor-${tail}`, signLabels, print);
+      }
+      const picked = choice.school;
+      if (picked) {
+        const schoolDocs = docs.map((d) => pickSubjects(d, picked));
+        await downloadClassReportCardsPdf(schoolDocs, `rapor-sekolah-${tail}`, signLabels, print);
+      }
     } catch (e) {
       toast.error(e instanceof ApiError ? te(errorKey(e)) : t('pdfError'));
     } finally {
       setProgress(null);
-      setPickOpen(false);
+    }
+  }
+
+  async function runDownload(choice: DownloadChoice) {
+    const student = downloadFor === 'class' ? null : downloadFor;
+    setBusy(true);
+    try {
+      if (choice.report || choice.school) await downloadPdfs(choice, student);
+      if (choice.ledger) await downloadLedger();
+    } finally {
+      setBusy(false);
+      setDownloadFor(null);
     }
   }
 
   async function downloadLedger() {
-    setLedgerBusy(true);
     try {
       const recap = unwrap(
         await api.GET('/v1/grading/recap/class', { params: { ...header, query: { semesterId, classId } } }),
@@ -363,8 +365,6 @@ export function ReportCardsView() {
       });
     } catch (e) {
       toast.error(e instanceof ApiError ? te(errorKey(e)) : t('ledgerError'));
-    } finally {
-      setLedgerBusy(false);
     }
   }
 
@@ -391,13 +391,10 @@ export function ReportCardsView() {
               </Button>
               <Button
                 variant="outline"
-                disabled={rows.length === 0 || !!progress}
-                onClick={() => downloadAll()}
+                disabled={rows.length === 0 || busy}
+                onClick={() => setDownloadFor('class')}
               >
-                <Download className="size-4" />{' '}
-                {progress
-                  ? t('downloadingAll', { done: progress.done, total: progress.total })
-                  : t('downloadAll')}
+                <Download className="size-4" /> {t('download')}
               </Button>
               <Button variant="outline" disabled={rows.length === 0} onClick={() => setDialog('interim')}>
                 <FileText className="size-4" /> {t('interimButton')}
@@ -408,20 +405,6 @@ export function ReportCardsView() {
               <RowMenu
                 label={t('classActions')}
                 items={[
-                  {
-                    key: 'pick',
-                    label: t('pickMenu'),
-                    icon: Download,
-                    disabled: rows.length === 0 || classSubjects.length === 0 || !!progress,
-                    onSelect: () => setPickOpen(true),
-                  },
-                  {
-                    key: 'ledger',
-                    label: t('ledger'),
-                    icon: FileSpreadsheet,
-                    disabled: ledgerBusy,
-                    onSelect: downloadLedger,
-                  },
                   ...(manage
                     ? [
                         {
@@ -656,11 +639,11 @@ export function ReportCardsView() {
                               ]
                             : []),
                           {
-                            key: 'pdf',
-                            label: t('downloadPdf'),
+                            key: 'download',
+                            label: t('download'),
                             icon: Download,
-                            disabled: busyStudent === r.studentId,
-                            onSelect: () => downloadOne(r.studentId),
+                            disabled: busy,
+                            onSelect: () => setDownloadFor(target),
                           },
                           {
                             key: 'interim',
@@ -684,12 +667,19 @@ export function ReportCardsView() {
       )}
 
       <PreviewDialog semesterId={semesterId} target={preview} onClose={() => setPreview(null)} />
-      <SubjectPickDialog
-        open={pickOpen}
+      <DownloadDialog
+        open={downloadFor !== null}
+        studentName={downloadFor && downloadFor !== 'class' ? downloadFor.name : null}
         subjects={classSubjects}
-        busyLabel={progress ? t('downloadingAll', { done: progress.done, total: progress.total }) : null}
-        onClose={() => !progress && setPickOpen(false)}
-        onDownload={(ids) => downloadAll(ids)}
+        busyLabel={
+          progress
+            ? t('downloadingAll', { done: progress.done, total: progress.total })
+            : busy
+              ? `${t('download')}…`
+              : null
+        }
+        onClose={() => !busy && setDownloadFor(null)}
+        onDownload={runDownload}
       />
       <NotesDialog semesterId={semesterId} target={noteFor} onClose={() => setNoteFor(null)} />
       <ResponsesDialog semesterId={semesterId} target={responsesFor} onClose={() => setResponsesFor(null)} />

@@ -562,8 +562,8 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             body: 'Rapor bisa diunduh sebagai PDF per murid atau sekaligus satu kelas. Leger kelas, yaitu tabel nilai seluruh murid, diunduh sebagai Excel. Rapor juga memuat ekstrakurikuler yang diikuti murid beserta predikatnya, dan jumlah ketidakhadiran (sakit, izin, tanpa keterangan) dalam rentang semester.',
             steps: [
               'Buka menu Rapor, lalu pilih semester dan kelas.',
-              'Klik unduh pada baris murid untuk satu rapor, atau klik Unduh semua (PDF) untuk satu kelas.',
-              'Untuk leger kelas, pilih unduhan Excel.',
+              'Klik Unduh di atas untuk satu kelas, atau Unduh di menu baris murid untuk satu murid.',
+              'Centang yang mau diunduh, boleh lebih dari satu: Rapor (PDF), Rapor sekolah (PDF) berisi mapel terpilih saja (mis. mapel yang tidak ada di e-Rapor), dan Leger (Excel) untuk sekelas.',
             ],
             href: '/report-cards',
           },
@@ -748,8 +748,8 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             body: 'Report cards can be downloaded as PDF per student or for the whole class at once. The class ledger, a table of all student scores, is downloaded as Excel. A report card also lists the extracurriculars the student joined with their predicates, and the number of absences (sick, excused, unexcused) within the semester range.',
             steps: [
               'Open the Report cards menu, then pick the semester and class.',
-              'Click download on a student row for one report card, or click Download all (PDF) for the whole class.',
-              'For the class ledger, choose the Excel download.',
+              'Click Download at the top for the whole class, or Download in a student row menu for one student.',
+              'Tick what to download, as many as you need: Report card (PDF), School report (PDF) with the chosen subjects only (e.g. subjects not in e-Rapor), and Ledger (Excel) for the whole class.',
             ],
             href: '/report-cards',
           },
@@ -934,8 +934,8 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             body: 'Rapor tiasa diunduh jadi PDF per siswa atanapi sakelas sakaligus. Leger kelas, nyaéta tabel nilai sadaya siswa, diunduh jadi Excel. Rapor ogé eusina ékstrakurikuler nu dilongok siswa sareng predikatna, ogé jumlah teu hadir (gering, idin, tanpa katerangan) dina rentang semester.',
             steps: [
               'Buka menu Rapor, tuluy pilih semester sareng kelas.',
-              'Klik unduh dina baris siswa kanggo hiji rapor, atanapi klik Unduh semua (PDF) kanggo sakelas.',
-              'Kanggo leger kelas, pilih unduhan Excel.',
+              'Klik Undeur di luhur kanggo sakelas, atanapi Undeur dina ménu baris siswa kanggo hiji siswa.',
+              'Céntang nu badé diundeur, tiasa langkung ti hiji: Rapor (PDF), Rapor sakola (PDF) nu eusina ngan mapel nu dipilih (contona mapel nu teu aya dina e-Rapor), sareng Léger (Excel) kanggo sakelas.',
             ],
             href: '/report-cards',
           },
