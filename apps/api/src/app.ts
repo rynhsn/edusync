@@ -110,7 +110,6 @@ import { semesterRoutes } from './routes/semesters';
 import { studentImportRoutes } from './routes/student-import';
 import { studentTransferRoutes } from './routes/student-transfer';
 import { subjectChoiceRoutes } from './routes/subject-choice';
-import { subjectMergeRoutes } from './routes/subject-merge';
 import { supportRoutes } from './routes/support';
 import { tahfidzRoutes } from './routes/tahfidz';
 import { teacherImportRoutes } from './routes/teacher-import';
@@ -306,7 +305,6 @@ export async function buildApp(env: Env, deps: { dns?: DomainDns } = {}) {
   await app.register(memberRoutes);
   await app.register(roleRoutes);
   await app.register(academicStructureRoutes);
-  await app.register(subjectMergeRoutes);
   await app.register(promotionRoutes);
   await app.register(councilMeetingRoutes);
   await app.register(cocurricularRoutes);
