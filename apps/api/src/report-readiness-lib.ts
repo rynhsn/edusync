@@ -60,7 +60,7 @@ export async function reportReadiness(tx: Tx, semesterId: string, cls: ClassRow)
     tx
       .select({
         subjectId: teachingAssignment.subjectId,
-        teacherName: teacher.name,
+        teacherName: teacher.fullName,
         memberId: teacher.memberId,
       })
       .from(teachingAssignment)

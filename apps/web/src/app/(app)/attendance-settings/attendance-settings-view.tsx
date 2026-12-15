@@ -674,7 +674,7 @@ function RosterPanel() {
                   }
                 />
                 <UserAvatar name={x.name} size="sm" />
-                <span className="min-w-0 truncate">{x.name}</span>
+                <span className="min-w-0 truncate">{x.fullName}</span>
               </Label>
             );
           })}

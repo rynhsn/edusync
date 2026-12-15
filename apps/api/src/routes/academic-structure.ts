@@ -576,7 +576,7 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
             name: classRoom.name,
             level: classRoom.level,
             homeroomTeacherId: classRoom.homeroomTeacherId,
-            homeroomTeacherName: teacher.name,
+            homeroomTeacherName: teacher.fullName,
             homeroomMemberId: teacher.memberId,
           })
           .from(classRoom)
@@ -669,7 +669,7 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
         name: classRoom.name,
         level: classRoom.level,
         homeroomTeacherId: classRoom.homeroomTeacherId,
-        homeroomTeacherName: teacher.name,
+        homeroomTeacherName: teacher.fullName,
       })
       .from(classRoom)
       .leftJoin(program, eq(program.id, classRoom.programId))
@@ -857,7 +857,7 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
             subjectCode: subject.code,
             subjectName: subject.name,
             teacherId: teacher.id,
-            teacherName: teacher.name,
+            teacherName: teacher.fullName,
           })
           .from(teachingAssignment)
           .innerJoin(subject, eq(subject.id, teachingAssignment.subjectId))
@@ -868,7 +868,7 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
           .select({
             subjectId: teachingAssignmentCoTeacher.subjectId,
             teacherId: teacher.id,
-            teacherName: teacher.name,
+            teacherName: teacher.fullName,
             partLabel: teachingAssignmentCoTeacher.partLabel,
           })
           .from(teachingAssignmentCoTeacher)
@@ -1068,7 +1068,7 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
         return tx
           .select({
             teacherId: teacher.id,
-            teacherName: teacher.name,
+            teacherName: teacher.fullName,
             partLabel: teachingAssignmentCoTeacher.partLabel,
           })
           .from(teachingAssignmentCoTeacher)

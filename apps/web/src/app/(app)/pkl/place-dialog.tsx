@@ -247,7 +247,7 @@ export function PlaceDialog({ defaultPeriodId }: { defaultPeriodId: string }) {
                     .filter((x) => x.status === 'active')
                     .map((x) => (
                       <option key={x.id} value={x.id}>
-                        {x.name}
+                        {x.fullName}
                       </option>
                     ))}
                 </SelectField>

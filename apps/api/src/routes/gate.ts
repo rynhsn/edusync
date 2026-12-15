@@ -1051,7 +1051,7 @@ export async function gateRoutes(instance: FastifyInstance) {
       }
       return tenant(request, (tx) =>
         tx
-          .select({ date: dutyRoster.date, teacherId: dutyRoster.teacherId, teacherName: teacher.name })
+          .select({ date: dutyRoster.date, teacherId: dutyRoster.teacherId, teacherName: teacher.fullName })
           .from(dutyRoster)
           .innerJoin(teacher, eq(teacher.id, dutyRoster.teacherId))
           .where(and(gte(dutyRoster.date, from), lte(dutyRoster.date, to)))

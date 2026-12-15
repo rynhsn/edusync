@@ -19841,6 +19841,10 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            titlePrefix: string | null;
+                            titleSuffix: string | null;
+                            /** @description Nama bergelar: gelar depan, nama, lalu ", " dan gelar belakang. */
+                            fullName: string;
                             nip: string | null;
                             /** @enum {string} */
                             status: "active" | "inactive";
@@ -19917,6 +19921,10 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
+                        /** @description Gelar depan, mis. "Dr." atau "Drs. H.". */
+                        titlePrefix?: string | null;
+                        /** @description Gelar belakang, mis. "S.Pd., M.Pd.". */
+                        titleSuffix?: string | null;
                         nip?: string | null;
                         /**
                          * @default active
@@ -19966,6 +19974,10 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            titlePrefix: string | null;
+                            titleSuffix: string | null;
+                            /** @description Nama bergelar: gelar depan, nama, lalu ", " dan gelar belakang. */
+                            fullName: string;
                             nip: string | null;
                             /** @enum {string} */
                             status: "active" | "inactive";
@@ -20071,6 +20083,10 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
+                        /** @description Gelar depan, mis. "Dr." atau "Drs. H.". */
+                        titlePrefix?: string | null;
+                        /** @description Gelar belakang, mis. "S.Pd., M.Pd.". */
+                        titleSuffix?: string | null;
                         nip?: string | null;
                         /**
                          * @default active
@@ -20120,6 +20136,10 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            titlePrefix: string | null;
+                            titleSuffix: string | null;
+                            /** @description Nama bergelar: gelar depan, nama, lalu ", " dan gelar belakang. */
+                            fullName: string;
                             nip: string | null;
                             /** @enum {string} */
                             status: "active" | "inactive";
@@ -20332,6 +20352,10 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            titlePrefix: string | null;
+                            titleSuffix: string | null;
+                            /** @description Nama bergelar: gelar depan, nama, lalu ", " dan gelar belakang. */
+                            fullName: string;
                             nip: string | null;
                             /** @enum {string} */
                             status: "active" | "inactive";
@@ -20421,6 +20445,10 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
+                        /** @description Gelar depan, mis. "Dr." atau "Drs. H.". */
+                        titlePrefix?: string | null;
+                        /** @description Gelar belakang, mis. "S.Pd., M.Pd.". */
+                        titleSuffix?: string | null;
                         /** @default null */
                         nik?: string | null;
                         /**
@@ -20464,6 +20492,10 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            titlePrefix: string | null;
+                            titleSuffix: string | null;
+                            /** @description Nama bergelar: gelar depan, nama, lalu ", " dan gelar belakang. */
+                            fullName: string;
                             nip: string | null;
                             /** @enum {string} */
                             status: "active" | "inactive";
@@ -20599,6 +20631,10 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            titlePrefix: string | null;
+                            titleSuffix: string | null;
+                            /** @description Nama bergelar: gelar depan, nama, lalu ", " dan gelar belakang. */
+                            fullName: string;
                             nip: string | null;
                             /** @enum {string} */
                             status: "active" | "inactive";
@@ -22094,6 +22130,8 @@ export interface paths {
                                     excused: number;
                                     absent: number;
                                     late: number;
+                                    /** @enum {boolean} */
+                                    manual?: true;
                                 };
                                 homeroomNote: string | null;
                                 homeroomTeacher: {
@@ -42556,7 +42594,7 @@ export interface paths {
         };
         /**
          * Dokumen rapor satu murid
-         * @description Izin: `report_card:read`; modul `grades`. Rapor final dikembalikan dari snapshot saat finalisasi; rapor draft dihitung langsung dari nilai terkini memakai rumus yang sama dengan rekap penilaian. Mapel = yang punya penilaian di kelas murid pada semester itu; deskripsi capaian diisi otomatis dari pengaturan rapor menurut predikat. `attendance` menghitung hari yang tercatat pada rentang semester. `rank` hanya ada bila pengaturan menampilkan peringkat (rata-rata sama berbagi peringkat). Hanya pemegang `report_card:manage`, kepala sekolah, kurikulum, atau wali kelas murid itu (selain itu 403). 404 `not_found` bila murid tidak ada atau tidak terdaftar di kelas pada tahun ajaran semester itu. Bagian v2 hanya ada bila dipakai (sparse): `schemaVersion` (hanya bila 2; draf membawa versi yang akan ditulis bila difinalkan), `reportMode` (`descriptive` bila tingkat kelas bermode deskriptif Fase A; angka tetap ada untuk staf), `cocurricularNote`, `cocurricular` (penilaian kokurikuler terstruktur per program: butir, tingkat rubrik, catatan; hanya bila murid punya penilaian pada program yang tampil di rapor; label dibekukan di snapshot; server tidak pernah mengisi `cocurricularNote` otomatis), `schoolNsm` (NSM madrasah untuk kop, hanya bila terisi; dibekukan di snapshot), `expertise` (bidang/program/konsentrasi keahlian untuk kop SMK, hanya bila sakelar `reportGrouped` menyala dan jurusan rombel ditautkan ke konsentrasi), `subjects[].group` (kelompok mapel beku {key,label,section}, hanya bila sakelar `reportGrouped` menyala dan mapel punya kelompok; mapel diurut per kelompok), `developmentNote` (hanya mode deskriptif), `subjects[].descriptionSource` (`manual` bila ada deskripsi manual, `objectives` bila dari TP berstatus murid itu; absen = dari predikat), `subjects[].objectives` (ringkasan TP, hanya bila ada TP berstatus) dan `guardianResponses` (tanggapan wali, bukan isi snapshot; terlihat staf yang berhak). Rapor final v1 dikembalikan persis seperti dulu.
+         * @description Izin: `report_card:read`; modul `grades`. Rapor final dikembalikan dari snapshot saat finalisasi; rapor draft dihitung langsung dari nilai terkini memakai rumus yang sama dengan rekap penilaian. Mapel = yang punya penilaian di kelas murid pada semester itu ditambah mapel yang diampu di kelas itu (belum dinilai: `final` null); deskripsi capaian diisi otomatis dari pengaturan rapor menurut predikat. `attendance` menghitung hari yang tercatat pada rentang semester, kecuali sakit/izin/alpa diisi tangan lewat `PUT /v1/report-cards/attendance` (`attendance.manual` true). `rank` hanya ada bila pengaturan menampilkan peringkat (rata-rata sama berbagi peringkat). Hanya pemegang `report_card:manage`, kepala sekolah, kurikulum, atau wali kelas murid itu (selain itu 403). 404 `not_found` bila murid tidak ada atau tidak terdaftar di kelas pada tahun ajaran semester itu. Bagian v2 hanya ada bila dipakai (sparse): `schemaVersion` (hanya bila 2; draf membawa versi yang akan ditulis bila difinalkan), `reportMode` (`descriptive` bila tingkat kelas bermode deskriptif Fase A; angka tetap ada untuk staf), `cocurricularNote`, `cocurricular` (penilaian kokurikuler terstruktur per program: butir, tingkat rubrik, catatan; hanya bila murid punya penilaian pada program yang tampil di rapor; label dibekukan di snapshot; server tidak pernah mengisi `cocurricularNote` otomatis), `schoolNsm` (NSM madrasah untuk kop, hanya bila terisi; dibekukan di snapshot), `expertise` (bidang/program/konsentrasi keahlian untuk kop SMK, hanya bila sakelar `reportGrouped` menyala dan jurusan rombel ditautkan ke konsentrasi), `subjects[].group` (kelompok mapel beku {key,label,section}, hanya bila sakelar `reportGrouped` menyala dan mapel punya kelompok; mapel diurut per kelompok), `developmentNote` (hanya mode deskriptif), `subjects[].descriptionSource` (`manual` bila ada deskripsi manual, `objectives` bila dari TP berstatus murid itu; absen = dari predikat), `subjects[].objectives` (ringkasan TP, hanya bila ada TP berstatus) dan `guardianResponses` (tanggapan wali, bukan isi snapshot; terlihat staf yang berhak). Rapor final v1 dikembalikan persis seperti dulu.
          */
         get: {
             parameters: {
@@ -42651,6 +42689,8 @@ export interface paths {
                                 excused: number;
                                 absent: number;
                                 late: number;
+                                /** @enum {boolean} */
+                                manual?: true;
                             };
                             homeroomNote: string | null;
                             homeroomTeacher: {
@@ -42866,6 +42906,140 @@ export interface paths {
                             /** @enum {boolean} */
                             ok: true;
                             note: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ubah jumlah sakit, izin, dan tanpa keterangan di rapor
+         * @description Izin: `report_card:read`, dan pemegang `report_card:manage` atau wali kelas murid itu (selain itu 403). Untuk sekolah yang absensi hariannya belum berjalan baik: `attendance` menggantikan jumlah sakit, izin, dan tanpa keterangan hasil hitungan absensi di rapor dan leger (terlambat tetap dari absensi). `attendance` null kembali ke hitungan absensi. Ditolak 409 `report_final` bila rapor sudah final (buka kembali dulu). 404 `not_found` bila murid tidak terdaftar di kelas pada tahun ajaran semester itu.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        semesterId: string;
+                        /** Format: uuid */
+                        studentId: string;
+                        attendance: {
+                            sick: number;
+                            excused: number;
+                            absent: number;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            attendance: {
+                                sick: number;
+                                excused: number;
+                                absent: number;
+                            } | null;
                         };
                     };
                 };
@@ -80887,7 +81061,7 @@ export interface paths {
         put?: never;
         /**
          * Impor guru (pratinjau atau simpan)
-         * @description Izin: `teacher:manage`. Maksimal 1000 baris. `dryRun: true` hanya memeriksa. Tanpa `dryRun`, guru disimpan hanya bila semua baris valid. NIP dan NIK harus unik di file dan di sekolah; status kosong berarti aktif. Data diri opsional: `nik` (16 digit), `nuptk` (16 digit, opsional dan unik bila terisi), `gender` (L/P), `phone` (dinormalkan ke 62), `email`, `birthPlace`, `birthDate` (TTTT-BB-HH), `address`, `religion`, `education`. NIK, telepon, dan email dipakai untuk masuk dan pemulihan akun.
+         * @description Izin: `teacher:manage`. Maksimal 1000 baris. `dryRun: true` hanya memeriksa. Tanpa `dryRun`, guru disimpan hanya bila semua baris valid. NIP dan NIK harus unik di file dan di sekolah; status kosong berarti aktif. Data diri opsional: `nik` (16 digit), `nuptk` (16 digit, opsional dan unik bila terisi), `gender` (L/P), `phone` (dinormalkan ke 62), `email`, `birthPlace`, `birthDate` (TTTT-BB-HH), `address`, `religion`, `education`, `titlePrefix` (gelar depan, maks 40), `titleSuffix` (gelar belakang, maks 80). NIK, telepon, dan email dipakai untuk masuk dan pemulihan akun.
          */
         post: {
             parameters: {
@@ -80931,6 +81105,10 @@ export interface paths {
                             religion?: string;
                             /** @default  */
                             education?: string;
+                            /** @default  */
+                            titlePrefix?: string;
+                            /** @default  */
+                            titleSuffix?: string;
                         }[];
                     };
                 };
@@ -82880,6 +83058,8 @@ export interface paths {
                                 excused: number;
                                 absent: number;
                                 late: number;
+                                /** @enum {boolean} */
+                                manual?: true;
                             };
                             homeroomNote: string | null;
                             homeroomTeacher: {

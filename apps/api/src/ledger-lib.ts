@@ -11,7 +11,7 @@ import {
   schoolLevel,
   type Tx,
 } from '@edusync/db';
-import { type ClassContext, documentSummary, liveSummary } from './report-card-lib';
+import { type ClassContext, documentSummary, liveSummary, manualAttendance } from './report-card-lib';
 import { takes } from './subject-roster-lib';
 
 /**
@@ -86,6 +86,7 @@ export async function buildLedger(tx: Tx, c: ClassContext) {
   };
   const live = ids.filter((id) => !frozenOf(id));
   const attendance = await attendanceOf(tx, live, c.sem.startsOn, c.sem.endsOn);
+  for (const [id, a] of attendance) Object.assign(a, manualAttendance(cardOf.get(id)));
 
   // Kolom: mapel yang dinilai di kelas (urutan sama dengan rapor) ditambah mapel yang hanya ada di snapshot.
   const columns = new Map<string, { id: string; name: string; kkm: number }>(

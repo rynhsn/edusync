@@ -274,7 +274,7 @@ export async function messagingBatchRoutes(instance: FastifyInstance) {
           return rows.map((r) => ({ id: r.id, label: r.label, hint: phoneHint(r.phone) }));
         }
         const rows = await tx
-          .select({ id: teacher.id, label: teacher.name, phone: teacher.phone })
+          .select({ id: teacher.id, label: teacher.fullName, phone: teacher.phone })
           .from(teacher)
           .where(and(eq(teacher.status, 'active'), q ? ilike(teacher.name, like) : undefined))
           .orderBy(asc(teacher.name), asc(teacher.id))
@@ -739,7 +739,7 @@ export async function messagingBatchRoutes(instance: FastifyInstance) {
           .select({
             id: msgMessage.id,
             guardianName: guardian.name,
-            teacherName: teacher.name,
+            teacherName: teacher.fullName,
             teacherId: msgMessage.teacherId,
             toPhone: msgMessage.toPhone,
             status: msgMessage.status,

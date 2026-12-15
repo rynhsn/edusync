@@ -377,7 +377,7 @@ export async function attendanceReportRoutes(instance: FastifyInstance) {
             subjectId: scheduleEntry.subjectId,
             subjectName: subject.name,
             teacherId: scheduleEntry.teacherId,
-            teacherName: teacher.name,
+            teacherName: teacher.fullName,
             periodNumber: lessonPeriod.number,
             startsAt: lessonPeriod.startsAt,
             endsAt: lessonPeriod.endsAt,

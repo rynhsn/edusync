@@ -783,7 +783,7 @@ export function ScheduleView() {
           >
             {teacherList.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name}
+                {x.fullName}
               </option>
             ))}
           </SelectField>

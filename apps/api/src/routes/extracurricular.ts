@@ -228,7 +228,7 @@ export async function extracurricularRoutes(instance: FastifyInstance) {
   /** Tampilan lengkap satu atau semua ekskul (nama pembina, jumlah anggota tahun aktif, hak kelola). */
   async function views(tx: Tx, ctx: TenantContext, onlyId?: string) {
     const rows = await tx
-      .select({ ek: extracurricular, coachName: teacher.name })
+      .select({ ek: extracurricular, coachName: teacher.fullName })
       .from(extracurricular)
       .leftJoin(teacher, eq(teacher.id, extracurricular.coachTeacherId))
       .where(onlyId ? eq(extracurricular.id, onlyId) : undefined)

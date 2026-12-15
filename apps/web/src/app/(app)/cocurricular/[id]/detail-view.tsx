@@ -259,7 +259,7 @@ function FacilitatorsSection({
   const teacherOptions = new Map<string, string>(
     program.facilitators.map((f) => [f.teacherId, f.teacherName]),
   );
-  for (const x of teachers.data ?? []) teacherOptions.set(x.id, x.name);
+  for (const x of teachers.data ?? []) teacherOptions.set(x.id, x.fullName);
   const teacherName = (id: string) => teacherOptions.get(id) ?? '-';
   const className = (id: string) => program.classes.find((c) => c.classId === id)?.name ?? '-';
 

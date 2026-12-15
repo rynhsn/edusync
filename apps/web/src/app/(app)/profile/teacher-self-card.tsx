@@ -40,6 +40,8 @@ export function TeacherSelfCard() {
     if (!r) return;
     setDraft({
       name: r.name,
+      titlePrefix: r.titlePrefix ?? '',
+      titleSuffix: r.titleSuffix ?? '',
       nip: r.nip ?? '',
       nuptk: r.nuptk ?? '',
       nik: r.nik ?? '',

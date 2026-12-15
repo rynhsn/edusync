@@ -697,7 +697,7 @@ export async function pklRoutes(instance: FastifyInstance) {
         studentName: student.name,
         className: classRoom.name,
         partnerName: pklPartner.name,
-        supervisorName: teacher.name,
+        supervisorName: teacher.fullName,
       })
       .from(pklPlacement)
       .innerJoin(pklPeriod, eq(pklPeriod.id, pklPlacement.periodId))
@@ -1239,7 +1239,7 @@ export async function pklRoutes(instance: FastifyInstance) {
             id: pklVisit.id,
             date: pklVisit.date,
             teacherId: pklVisit.teacherId,
-            teacherName: teacher.name,
+            teacherName: teacher.fullName,
             notes: pklVisit.notes,
           })
           .from(pklVisit)
@@ -1287,7 +1287,7 @@ export async function pklRoutes(instance: FastifyInstance) {
           .returning();
         await audit(tx, ctxOf(request), 'pkl.visit.create', 'pkl_visit', v!.id, { date: b.date });
         const [t] = teacherId
-          ? await tx.select({ name: teacher.name }).from(teacher).where(eq(teacher.id, teacherId))
+          ? await tx.select({ name: teacher.fullName }).from(teacher).where(eq(teacher.id, teacherId))
           : [];
         return {
           id: v!.id,

@@ -1149,6 +1149,16 @@ export const teacher = pgTable(
       .notNull()
       .references(() => school.id),
     name: text('name').notNull(),
+    /** Gelar depan (mis. "Dr.", "Drs.", "Hj."). */
+    titlePrefix: text('title_prefix'),
+    /** Gelar belakang (mis. "S.Pd., M.Pd."). */
+    titleSuffix: text('title_suffix'),
+    /** Nama bergelar untuk semua tampilan dan dokumen: "Dr. Budi Santoso, S.Pd., M.Pd.". */
+    fullName: text('full_name')
+      .notNull()
+      .generatedAlwaysAs(
+        sql`coalesce(title_prefix || ' ', '') || name || coalesce(', ' || title_suffix, '')`,
+      ),
     nip: text('nip'),
     memberId: uuid('member_id').references(() => member.id),
     status: text('status', { enum: ['active', 'inactive'] })
@@ -2544,6 +2554,10 @@ export const reportCard = pgTable(
       .notNull()
       .references(() => classRoom.id),
     homeroomNote: text('homeroom_note'),
+    /** Kehadiran rapor yang diisi tangan (ketiganya terisi atau ketiganya kosong); kosong = dihitung dari absensi harian. */
+    attendanceSick: integer('attendance_sick'),
+    attendanceExcused: integer('attendance_excused'),
+    attendanceAbsent: integer('attendance_absent'),
     status: text('status', { enum: ['draft', 'final'] })
       .notNull()
       .default('draft'),
@@ -2559,6 +2573,10 @@ export const reportCard = pgTable(
   (t) => [
     unique('report_card_semester_student_uq').on(t.semesterId, t.studentId),
     index('report_card_class_idx').on(t.classId, t.semesterId),
+    check(
+      'report_card_attendance_ck',
+      sql`(${t.attendanceSick} is null and ${t.attendanceExcused} is null and ${t.attendanceAbsent} is null) or (${t.attendanceSick} >= 0 and ${t.attendanceExcused} >= 0 and ${t.attendanceAbsent} >= 0)`,
+    ),
   ],
 );
 

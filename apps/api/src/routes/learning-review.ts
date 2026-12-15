@@ -88,7 +88,9 @@ async function actorOf(tx: Tx, ctx: TenantContext) {
 }
 
 const reviewQuery = (tx: Tx) => {
-  const reviewer = tx.$with('reviewer').as(tx.select({ id: teacher.id, name: teacher.name }).from(teacher));
+  const reviewer = tx
+    .$with('reviewer')
+    .as(tx.select({ id: teacher.id, name: teacher.fullName }).from(teacher));
   return tx
     .with(reviewer)
     .select({
@@ -96,7 +98,7 @@ const reviewQuery = (tx: Tx) => {
       semesterId: learningProcessReview.semesterId,
       semesterName: semester.name,
       teacherId: learningProcessReview.teacherId,
-      teacherName: teacher.name,
+      teacherName: teacher.fullName,
       reviewerKind: learningProcessReview.reviewerKind,
       reviewerTeacherId: learningProcessReview.reviewerTeacherId,
       reviewerTeacherName: reviewer.name,
@@ -259,7 +261,7 @@ export async function learningReviewRoutes(instance: FastifyInstance) {
         const [sem] = await tx.select({ id: semester.id }).from(semester).where(eq(semester.id, semesterId));
         if (!sem) throw new HttpError(404, 'not_found', 'Semester tidak ditemukan.');
         const teachers = await tx
-          .select({ id: teacher.id, name: teacher.name })
+          .select({ id: teacher.id, name: teacher.fullName })
           .from(teacher)
           .where(eq(teacher.status, 'active'))
           .orderBy(asc(teacher.name), asc(teacher.id));

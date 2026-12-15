@@ -519,7 +519,10 @@ describe('pengaturan', () => {
     expect((await call('GET', url, waliCookie)).json()).toEqual({ subjectIds: [ids.ipa] });
     // Pengaturan rapor lain tidak tersentuh.
     expect((await call('GET', '/v1/report-cards/settings', adminCookie)).json()).toEqual(before);
-    const [foreign] = await app.platformDb.insert(subject).values({ schoolId: otherId, code: 'LN', name: 'Lain' }).returning();
+    const [foreign] = await app.platformDb
+      .insert(subject)
+      .values({ schoolId: otherId, code: 'LN', name: 'Lain' })
+      .returning();
     const bad = await call('PUT', url, adminCookie, { subjectIds: [foreign!.id] });
     expect(bad.json().error.code).toBe('invalid_reference');
     expect((await call('PUT', url, adminCookie, { subjectIds: [] })).statusCode).toBe(400);
@@ -696,11 +699,22 @@ describe('kesiapan rapor', () => {
     const of = (id: string) => body.subjects.find((x) => x.subjectId === id);
     expect(of(ids.mat)?.assessed).toBe(true);
     expect(of(ids.ipa)?.assessed).toBe(true);
-    // Punya pengampu tetapi belum ada penilaian: tidak akan muncul di rapor.
+    // Punya pengampu tetapi belum ada penilaian: tetap tercantum di rapor dan leger dengan nilai kosong.
     expect(of(seni!.id)).toMatchObject({ assessed: false, teacherLinked: true });
     expect(of(seni!.id)?.teacherName).toBeTruthy();
     expect(body.exams).toEqual([]);
     expect((await call('GET', url, lainCookie)).statusCode).toBe(403);
+    const doc = (await call('GET', docUrl(ids.ani), waliCookie)).json();
+    expect(doc.subjects.map((x: { name: string }) => x.name)).toEqual(['IPA', 'Matematika', 'Seni Budaya']);
+    expect(doc.subjects[2]).toMatchObject({ final: null, predicate: null });
+    const ledger = (
+      await call(
+        'GET',
+        `/v1/report-cards/ledger?semesterId=${ids.semester}&classId=${ids.class7A}`,
+        waliCookie,
+      )
+    ).json();
+    expect(ledger.subjects.map((x: { id: string }) => x.id)).toContain(seni!.id);
     await db.delete(teachingAssignment).where(eq(teachingAssignment.subjectId, seni!.id));
     await db.delete(subject).where(eq(subject.id, seni!.id));
   });
@@ -827,6 +841,39 @@ describe('peringkat', () => {
     expect(await rank(ids.alumni)).toEqual({ position: 4, of: 4 });
     await call('PUT', '/v1/report-cards/settings', adminCookie, { ...settings, showRank: false });
     expect(await rank(ids.ani)).toBeNull();
+  });
+});
+
+describe('kehadiran rapor isian tangan', () => {
+  const put = (cookie: string, attendance: object | null) =>
+    call('PUT', '/v1/report-cards/attendance', cookie, {
+      semesterId: ids.semester,
+      studentId: ids.ani,
+      attendance,
+    });
+  it('menggantikan hitungan absensi di rapor dan leger; null kembali; hak akses dan validasi', async () => {
+    expect((await put(waliCookie, { sick: 3, excused: 4, absent: 5 })).statusCode).toBe(200);
+    const doc = (await call('GET', docUrl(ids.ani), waliCookie)).json();
+    // Terlambat tetap dari absensi harian.
+    expect(doc.attendance).toEqual({ sick: 3, excused: 4, absent: 5, late: 1, manual: true });
+    const ledger = (
+      await call(
+        'GET',
+        `/v1/report-cards/ledger?semesterId=${ids.semester}&classId=${ids.class7A}`,
+        adminCookie,
+      )
+    ).json();
+    const row = ledger.students.find((x: { studentId: string }) => x.studentId === ids.ani);
+    expect(row.attendance).toMatchObject({ sick: 3, excused: 4, absent: 5 });
+    expect((await put(lainCookie, { sick: 1, excused: 1, absent: 1 })).statusCode).toBe(403);
+    expect((await put(waliCookie, { sick: -1, excused: 0, absent: 0 })).statusCode).toBe(400);
+    expect((await put(adminCookie, null)).statusCode).toBe(200);
+    expect((await call('GET', docUrl(ids.ani), waliCookie)).json().attendance).toEqual({
+      sick: 2,
+      excused: 1,
+      absent: 2,
+      late: 1,
+    });
   });
 });
 

@@ -362,7 +362,7 @@ export async function scheduleRoutes(instance: FastifyInstance) {
             subjectId: scheduleEntry.subjectId,
             subjectName: subject.name,
             teacherId: scheduleEntry.teacherId,
-            teacherName: teacher.name,
+            teacherName: teacher.fullName,
             weekday: scheduleEntry.weekday,
             periodId: scheduleEntry.periodId,
             semesterId: scheduleEntry.semesterId,
@@ -441,7 +441,7 @@ export async function scheduleRoutes(instance: FastifyInstance) {
           const [assign] = await tx
             .select({
               teacherId: teachingAssignment.teacherId,
-              teacherName: teacher.name,
+              teacherName: teacher.fullName,
               subjectName: subject.name,
             })
             .from(teachingAssignment)

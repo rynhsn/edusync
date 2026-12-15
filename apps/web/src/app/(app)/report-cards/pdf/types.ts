@@ -39,7 +39,8 @@ export interface ReportCardDoc {
     source?: 'internship';
   }[];
   extracurriculars: { name: string; predicate: Predicate | null; note: string | null }[];
-  attendance: { sick: number; excused: number; absent: number };
+  /** `manual` true = diisi tangan di rapor, bukan dihitung dari absensi harian. */
+  attendance: { sick: number; excused: number; absent: number; manual?: true };
   homeroomNote: string | null;
   homeroomTeacher: { name: string; nip: string | null } | null;
   principal: { name: string; nip: string | null } | null;

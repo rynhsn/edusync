@@ -728,8 +728,10 @@ export async function reportCardRoutes(instance: FastifyInstance) {
         description:
           'Izin: `report_card:read`; modul `grades`. Rapor final dikembalikan dari snapshot saat finalisasi; rapor ' +
           'draft dihitung langsung dari nilai terkini memakai rumus yang sama dengan rekap penilaian. Mapel = yang ' +
-          'punya penilaian di kelas murid pada semester itu; deskripsi capaian diisi otomatis dari pengaturan rapor ' +
-          'menurut predikat. `attendance` menghitung hari yang tercatat pada rentang semester. `rank` hanya ada bila ' +
+          'punya penilaian di kelas murid pada semester itu ditambah mapel yang diampu di kelas itu (belum dinilai: ' +
+          '`final` null); deskripsi capaian diisi otomatis dari pengaturan rapor menurut predikat. `attendance` ' +
+          'menghitung hari yang tercatat pada rentang semester, kecuali sakit/izin/alpa diisi tangan lewat ' +
+          '`PUT /v1/report-cards/attendance` (`attendance.manual` true). `rank` hanya ada bila ' +
           'pengaturan menampilkan peringkat (rata-rata sama berbagi peringkat). Hanya pemegang `report_card:manage`, ' +
           'kepala sekolah, kurikulum, atau wali kelas murid itu (selain itu 403). 404 `not_found` bila murid tidak ' +
           'ada atau tidak terdaftar di kelas pada tahun ajaran semester itu. Bagian v2 hanya ada bila dipakai (sparse): ' +
@@ -835,6 +837,73 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           });
         await audit(tx, ctx, 'report_card.note', 'report_card', studentId, { semesterId });
         return { ok: true as const, note };
+      });
+    },
+  );
+
+  /* ---------- Kehadiran rapor isian tangan ---------- */
+
+  const days = z.number().int().min(0).max(366);
+  app.put(
+    '/v1/report-cards/attendance',
+    {
+      onRequest: readGate,
+      schema: {
+        tags: tag,
+        summary: 'Ubah jumlah sakit, izin, dan tanpa keterangan di rapor',
+        description:
+          'Izin: `report_card:read`, dan pemegang `report_card:manage` atau wali kelas murid itu (selain itu 403). ' +
+          'Untuk sekolah yang absensi hariannya belum berjalan baik: `attendance` menggantikan jumlah sakit, izin, dan ' +
+          'tanpa keterangan hasil hitungan absensi di rapor dan leger (terlambat tetap dari absensi). `attendance` null ' +
+          'kembali ke hitungan absensi. Ditolak 409 `report_final` bila rapor sudah final (buka kembali dulu). 404 ' +
+          '`not_found` bila murid tidak terdaftar di kelas pada tahun ajaran semester itu.',
+        headers: schoolHeader,
+        body: z.object({
+          semesterId: z.uuid(),
+          studentId: z.uuid(),
+          attendance: z.object({ sick: days, excused: days, absent: days }).nullable(),
+        }),
+        response: {
+          200: z.object({
+            ok: z.literal(true),
+            attendance: z.object({ sick: z.number(), excused: z.number(), absent: z.number() }).nullable(),
+          }),
+          400: errorSchema,
+          404: errorSchema,
+          409: errorSchema,
+          ...guarded,
+        },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const { semesterId, studentId, attendance } = request.body;
+      return tenant(request, async (tx) => {
+        const sem = await requireSemester(tx, semesterId);
+        const { row, classId } = await resolveStudent(tx, sem, studentId);
+        const { cls } = await requireSemesterClass(tx, sem.id, classId);
+        if (!(await canWriteClass(tx, ctx, cls.homeroomTeacherId))) throw notAllowed();
+        if (row?.status === 'final') {
+          throw new HttpError(
+            409,
+            'report_final',
+            'Rapor sudah final; buka kembali sebelum mengubah kehadiran.',
+          );
+        }
+        const set = {
+          attendanceSick: attendance?.sick ?? null,
+          attendanceExcused: attendance?.excused ?? null,
+          attendanceAbsent: attendance?.absent ?? null,
+        };
+        await tx
+          .insert(reportCard)
+          .values({ schoolId: ctx.schoolId, semesterId, studentId, classId, ...set })
+          .onConflictDoUpdate({
+            target: [reportCard.semesterId, reportCard.studentId],
+            set: { ...set, classId, updatedAt: new Date() },
+          });
+        await audit(tx, ctx, 'report_card.attendance', 'report_card', studentId, { semesterId, attendance });
+        return { ok: true as const, attendance };
       });
     },
   );

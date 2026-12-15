@@ -183,7 +183,7 @@ function ExtracurricularFields({
               ?.filter((x) => x.status === 'active' || x.id === draft.coachTeacherId)
               .map((x) => (
                 <option key={x.id} value={x.id}>
-                  {x.name}
+                  {x.fullName}
                 </option>
               ))}
           </SelectField>

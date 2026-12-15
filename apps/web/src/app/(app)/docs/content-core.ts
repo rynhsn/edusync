@@ -2953,7 +2953,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Mengubah data guru Anda',
             body: 'Bila akun Anda tertaut ke data guru di sekolah ini, di bawah kartu Profil muncul kartu Data guru. Isinya data kepegawaian yang dipakai di rapor, surat, dan dokumen sekolah, terpisah dari profil login. Kartu ini tidak muncul bagi akun yang tidak tertaut ke data guru.',
             steps: [
-              'Di kartu Data guru, perbaiki isian yang perlu: nama bergelar, NUPTK, NIK, jenis kelamin, agama, tempat dan tanggal lahir, pendidikan terakhir, telepon, email, atau alamat.',
+              'Di kartu Data guru, perbaiki isian yang perlu: nama (tanpa gelar), gelar depan, gelar belakang, NUPTK, NIK, jenis kelamin, agama, tempat dan tanggal lahir, pendidikan terakhir, telepon, email, atau alamat.',
               'Klik Simpan data guru.',
             ],
             tip: 'NIP dan status hanya ditampilkan. Keduanya diatur admin sekolah.',
@@ -3026,7 +3026,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Updating your teacher data',
             body: 'If your account is linked to a teacher record at this school, a Teacher data card appears below the Profile card. It holds the staff data used on report cards, letters, and school documents, separate from your sign-in profile. The card does not appear for accounts that are not linked to a teacher record.',
             steps: [
-              'In the Teacher data card, correct what is needed: name with titles, NUPTK, NIK, gender, religion, place and date of birth, highest education, phone, email, or address.',
+              'In the Teacher data card, correct what is needed: name (without titles), title prefix, title suffix, NUPTK, NIK, gender, religion, place and date of birth, highest education, phone, email, or address.',
               'Click Save teacher data.',
             ],
             tip: 'NIP and status are shown only. The school admin sets them.',
@@ -3101,7 +3101,7 @@ export const CORE_DOCS: DocArticle[] = [
             heading: 'Ngarobah data guru anjeun',
             body: 'Upami akun anjeun nyambung ka data guru di sakola ieu, di handapeun kartu Profil mucunghul kartu Data guru. Eusina data kapagawéan nu dipaké dina rapor, surat, jeung dokumén sakola, misah ti profil login. Kartu ieu teu mucunghul pikeun akun nu teu nyambung ka data guru.',
             steps: [
-              'Dina kartu Data guru, benerkeun eusian nu perlu: ngaran jeung gelar, NUPTK, NIK, jenis kelamin, agama, tempat jeung tanggal lahir, pendidikan pamungkas, telepon, surélék, atawa alamat.',
+              'Dina kartu Data guru, benerkeun eusian nu perlu: ngaran (tanpa gelar), gelar payun, gelar tukang, NUPTK, NIK, jenis kelamin, agama, tempat jeung tanggal lahir, pendidikan pamungkas, telepon, surélék, atawa alamat.',
               'Klik Simpen data guru.',
             ],
             tip: 'NIP jeung status ngan ditémbongkeun. Duanana diatur ku admin sakola.',

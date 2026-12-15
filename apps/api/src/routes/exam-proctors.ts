@@ -257,7 +257,7 @@ async function present(tx: Tx, rows: ProctorRow[]) {
   const [rooms, classes, teachers] = await Promise.all([
     tx.select({ id: examRoom.id, name: examRoom.name }).from(examRoom),
     tx.select({ id: classRoom.id, name: classRoom.name }).from(classRoom),
-    tx.select({ id: teacher.id, name: teacher.name }).from(teacher),
+    tx.select({ id: teacher.id, name: teacher.fullName }).from(teacher),
   ]);
   const roomName = new Map(rooms.map((r) => [r.id, r.name]));
   const className = new Map(classes.map((c) => [c.id, c.name]));
@@ -339,7 +339,7 @@ export async function examProctorRoutes(instance: FastifyInstance) {
       throw new HttpError(400, 'validation', 'Tanggal berada di luar masa ujian.');
     }
     const [t] = await tx
-      .select({ id: teacher.id, name: teacher.name })
+      .select({ id: teacher.id, name: teacher.fullName })
       .from(teacher)
       .where(eq(teacher.id, b.teacherId));
     if (!t) throw invalidRef('Guru');
@@ -475,7 +475,7 @@ export async function examProctorRoutes(instance: FastifyInstance) {
           throw new HttpError(400, 'validation', `Masa ujian maksimal ${MAX_DAYS} hari.`);
         const [teachers, procRows] = await Promise.all([
           tx
-            .select({ id: teacher.id, name: teacher.name })
+            .select({ id: teacher.id, name: teacher.fullName })
             .from(teacher)
             .where(eq(teacher.status, 'active'))
             .orderBy(asc(teacher.name)),

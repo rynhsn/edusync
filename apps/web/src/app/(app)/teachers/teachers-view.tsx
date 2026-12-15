@@ -73,6 +73,8 @@ type Religion = (typeof RELIGIONS)[number];
 
 export interface Draft {
   name: string;
+  titlePrefix: string;
+  titleSuffix: string;
   nip: string;
   nuptk: string;
   nik: string;
@@ -88,6 +90,8 @@ export interface Draft {
 }
 export const EMPTY: Draft = {
   name: '',
+  titlePrefix: '',
+  titleSuffix: '',
   nip: '',
   nuptk: '',
   nik: '',
@@ -105,6 +109,8 @@ export const EMPTY: Draft = {
 /** Badan permintaan API: PUT mengganti semua isian, jadi selalu kirim seluruhnya. */
 export const toBody = (d: Draft) => ({
   name: d.name,
+  titlePrefix: d.titlePrefix.trim(),
+  titleSuffix: d.titleSuffix.trim(),
   nip: d.nip.trim() || null,
   nuptk: d.nuptk.trim() || null,
   status: d.status,
@@ -157,6 +163,30 @@ export function TeacherFields({
           onChange={(e) => onChange({ ...draft, name: e.target.value })}
         />
         <FieldError id={v.idOf('name')} issue={v.issue('name')} />
+      </div>
+      <div className="grid content-start gap-2">
+        <Label htmlFor={`${idPrefix}-titlePrefix`}>{t('titlePrefix')}</Label>
+        <Input
+          id={`${idPrefix}-titlePrefix`}
+          className={TOUCH_INPUT}
+          autoComplete="off"
+          maxLength={40}
+          placeholder={t('titlePrefixHint')}
+          value={draft.titlePrefix}
+          onChange={(e) => onChange({ ...draft, titlePrefix: e.target.value })}
+        />
+      </div>
+      <div className="grid content-start gap-2">
+        <Label htmlFor={`${idPrefix}-titleSuffix`}>{t('titleSuffix')}</Label>
+        <Input
+          id={`${idPrefix}-titleSuffix`}
+          className={TOUCH_INPUT}
+          autoComplete="off"
+          maxLength={80}
+          placeholder={t('titleSuffixHint')}
+          value={draft.titleSuffix}
+          onChange={(e) => onChange({ ...draft, titleSuffix: e.target.value })}
+        />
       </div>
       <div className="grid content-start gap-2">
         <Label htmlFor={`${idPrefix}-nip`}>{t('nip')}</Label>
@@ -457,7 +487,7 @@ export function TeachersView() {
     const blob = await buildExport(
       'Guru',
       ['Nama', 'NIP', 'NUPTK', 'Status'],
-      rows.map((r) => [r.name, r.nip, r.nuptk, r.status === 'active' ? t('active') : t('inactive')]),
+      rows.map((r) => [r.fullName, r.nip, r.nuptk, r.status === 'active' ? t('active') : t('inactive')]),
       { textColumns: [2, 3], widths: [30, 24, 20, 14] },
     );
     saveBlob(blob, `guru-${school.schoolSlug}-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -499,6 +529,8 @@ export function TeachersView() {
       // NIK utuh hanya dikirim ke pengelola; bila null jangan diisi dari bentuk tersamar.
       nikMasked: r.nikMasked,
       name: r.name,
+      titlePrefix: r.titlePrefix ?? '',
+      titleSuffix: r.titleSuffix ?? '',
       nip: r.nip ?? '',
       nuptk: r.nuptk ?? '',
       nik: r.nik ?? '',
@@ -682,7 +714,7 @@ export function TeachersView() {
               header: tm('name'),
               cell: (r) => (
                 <PersonCell
-                  name={r.name}
+                  name={r.fullName}
                   sub={r.memberId ? t('hasAccount') : invitedFor(r.id) ? t('invited') : t('noAccount')}
                 />
               ),

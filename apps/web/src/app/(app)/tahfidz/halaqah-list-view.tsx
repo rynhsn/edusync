@@ -88,7 +88,7 @@ function HalaqahFields({
             ?.filter((x) => x.status === 'active' || x.id === draft.mentorTeacherId)
             .map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name}
+                {x.fullName}
               </option>
             ))}
         </SelectField>

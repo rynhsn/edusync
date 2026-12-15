@@ -168,7 +168,7 @@ async function rombelRows(tx: Tx, c: Ctx): Promise<ExportRow[]> {
   const teachers = new Map(
     (teacherIds.length
       ? await tx
-          .select({ id: teacher.id, name: teacher.name, nip: teacher.nip })
+          .select({ id: teacher.id, name: teacher.fullName, nip: teacher.nip })
           .from(teacher)
           .where(inArray(teacher.id, teacherIds))
       : []
@@ -234,7 +234,7 @@ async function classSubjectRows(tx: Tx, c: Ctx): Promise<ExportRow[]> {
   const teachers = new Map(
     (teacherIds.length
       ? await tx
-          .select({ id: teacher.id, name: teacher.name, nip: teacher.nip })
+          .select({ id: teacher.id, name: teacher.fullName, nip: teacher.nip })
           .from(teacher)
           .where(inArray(teacher.id, teacherIds))
       : []

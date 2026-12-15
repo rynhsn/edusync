@@ -135,7 +135,7 @@ function CoTeachers({
   subjectId: string;
   mainTeacherId: string;
   coTeachers: { teacherId: string; teacherName: string; partLabel: string | null }[];
-  teachers: { id: string; name: string; status: string }[];
+  teachers: { id: string; name: string; fullName: string; status: string }[];
   manage: boolean;
   onChanged: () => void;
 }) {
@@ -214,7 +214,7 @@ function CoTeachers({
                 )
                 .map((x) => (
                   <option key={x.id} value={x.id}>
-                    {x.name}
+                    {x.fullName}
                   </option>
                 ))}
             </SelectField>
@@ -409,7 +409,7 @@ function Assignments({
                 .filter((x) => x.status === 'active')
                 .map((x) => (
                   <option key={x.id} value={x.id}>
-                    {x.name}
+                    {x.fullName}
                   </option>
                 ))}
             </SelectField>
@@ -691,7 +691,7 @@ export function ClassesView() {
               .filter((x) => x.status === 'active' || x.id === value.homeroomTeacherId)
               .map((x) => (
                 <option key={x.id} value={x.id}>
-                  {x.name}
+                  {x.fullName}
                 </option>
               ))}
           </SelectField>

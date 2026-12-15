@@ -389,7 +389,7 @@ function EditDialog({
             <option value="">{t('noSupervisor')}</option>
             {(teachers.data ?? []).map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name}
+                {x.fullName}
               </option>
             ))}
           </SelectField>

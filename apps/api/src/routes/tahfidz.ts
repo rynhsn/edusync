@@ -353,7 +353,7 @@ export async function tahfidzRoutes(instance: FastifyInstance) {
 
   async function halaqahViews(tx: Tx, ctx: TenantContext, where: ReturnType<typeof and> | undefined) {
     const rows = await tx
-      .select({ h: halaqah, mentorName: teacher.name })
+      .select({ h: halaqah, mentorName: teacher.fullName })
       .from(halaqah)
       .leftJoin(teacher, eq(teacher.id, halaqah.mentorTeacherId))
       .where(where)

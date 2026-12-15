@@ -8,6 +8,8 @@ import { useSchool } from '@/components/app-shell';
 import { FormDialog } from '@/components/form-dialog';
 import { FieldError, useFormValidation } from '@/components/form-field-error';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
@@ -19,6 +21,11 @@ import { Textarea } from './textarea';
 const NOTE_MAX = 500;
 
 type Field = 'note' | 'cocurricularNote' | 'developmentNote';
+
+const ATTENDANCE_KEYS = ['sick', 'excused', 'absent'] as const;
+type AttendanceKey = (typeof ATTENDANCE_KEYS)[number];
+type AttendanceDraft = Record<AttendanceKey, string>;
+const days = (v: string) => (/^\d{1,3}$/.test(v.trim()) ? Number(v) : null);
 
 interface Target {
   studentId: string;
@@ -46,6 +53,9 @@ export function NotesDialog({
   const [note, setNote] = useState('');
   const [cocurricular, setCocurricular] = useState('');
   const [development, setDevelopment] = useState('');
+  // Kehadiran isian tangan: menggantikan hitungan absensi harian bila dicentang.
+  const [manual, setManual] = useState(false);
+  const [attendance, setAttendance] = useState<AttendanceDraft>({ sick: '', excused: '', absent: '' });
   const [error, setError] = useState<string | null>(null);
   const loaded = doc.data;
   const descriptive = loaded?.reportMode === 'descriptive';
@@ -64,6 +74,12 @@ export function NotesDialog({
       setNote(loaded?.homeroomNote ?? '');
       setCocurricular(loaded?.cocurricularNote ?? '');
       setDevelopment(loaded?.developmentNote ?? '');
+      setManual(loaded?.attendance.manual === true);
+      setAttendance({
+        sick: String(loaded?.attendance.sick ?? 0),
+        excused: String(loaded?.attendance.excused ?? 0),
+        absent: String(loaded?.attendance.absent ?? 0),
+      });
       setError(null);
     }
   }, [target, loaded]);
@@ -88,6 +104,28 @@ export function NotesDialog({
           ? { developmentNote: development.trim() }
           : {}),
       };
+      const was = loaded?.attendance;
+      const changedAttendance = manual
+        ? was?.manual !== true || ATTENDANCE_KEYS.some((k) => days(attendance[k]) !== was[k])
+        : was?.manual === true;
+      if (changedAttendance) {
+        unwrap(
+          await api.PUT('/v1/report-cards/attendance', {
+            params: header,
+            body: {
+              semesterId,
+              studentId,
+              attendance: manual
+                ? {
+                    sick: days(attendance.sick) ?? 0,
+                    excused: days(attendance.excused) ?? 0,
+                    absent: days(attendance.absent) ?? 0,
+                  }
+                : null,
+            },
+          }),
+        );
+      }
       if (Object.keys(sections).length > 0) {
         unwrap(
           await api.PUT('/v1/report-cards/sections', {
@@ -146,7 +184,9 @@ export function NotesDialog({
       submitLabel={t('save')}
       error={error}
       validation={validation}
-      disabled={!loaded || save.isPending}
+      disabled={
+        !loaded || save.isPending || (manual && ATTENDANCE_KEYS.some((k) => days(attendance[k]) === null))
+      }
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
@@ -184,6 +224,35 @@ export function NotesDialog({
             SECTION_NOTE_MAX,
             t('developmentHint'),
           )}
+        <fieldset className="grid gap-3 rounded-md border p-3">
+          <legend className="px-1 text-sm font-medium">{t('attendanceTitle')}</legend>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="rc-att-manual"
+              checked={manual}
+              disabled={!loaded}
+              onCheckedChange={(v) => setManual(v === true)}
+            />
+            <Label htmlFor="rc-att-manual">{t('attendanceManual')}</Label>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {ATTENDANCE_KEYS.map((k) => (
+              <div key={k} className="grid gap-1">
+                <Label htmlFor={`rc-att-${k}`}>{t(`attendance_${k}`)}</Label>
+                <Input
+                  id={`rc-att-${k}`}
+                  inputMode="numeric"
+                  maxLength={3}
+                  disabled={!loaded || !manual}
+                  aria-invalid={manual && days(attendance[k]) === null}
+                  value={attendance[k]}
+                  onChange={(e) => setAttendance((a) => ({ ...a, [k]: e.target.value }))}
+                />
+              </div>
+            ))}
+          </div>
+          <p className="text-muted-foreground text-xs">{t('attendanceHint')}</p>
+        </fieldset>
       </div>
     </FormDialog>
   );

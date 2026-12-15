@@ -451,7 +451,8 @@ describe('T3: formatif tidak memengaruhi nilai', () => {
     ).json();
     expect(recap.students.every((s: { final: number | null }) => s.final === null)).toBe(true);
     const doc = (await call('GET', `/v1/report-cards/${w.ani}?semesterId=${w.sem}`, w)).json();
-    expect(doc.subjects).toEqual([]);
+    // Mapel yang diampu tetap tercantum, tetapi tanpa nilai: penilaian "initial" tidak dihitung.
+    expect(doc.subjects).toEqual([expect.objectContaining({ subjectId: w.mat, final: null, predicate: null })]);
     // Dengan satu penilaian biasa di komponen yang sama, hanya yang biasa dihitung.
     const [b] = await db()
       .insert(assessment)

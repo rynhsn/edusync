@@ -196,7 +196,7 @@ export async function learningSupportRoutes(instance: FastifyInstance) {
         s: learningSupport,
         className: classRoom.name,
         subjectName: subject.name,
-        teacherName: teacher.name,
+        teacherName: teacher.fullName,
       })
       .from(learningSupport)
       .innerJoin(classRoom, eq(classRoom.id, learningSupport.classId))

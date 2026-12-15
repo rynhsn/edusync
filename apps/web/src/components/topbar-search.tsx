@@ -213,7 +213,7 @@ export function TopbarSearch({
           id: `teacher:${x.id}`,
           kind: 'teacher',
           href: `/teachers?q=${encodeURIComponent(x.name)}`,
-          title: x.name,
+          title: x.fullName,
           hint: x.nip ?? undefined,
           icon: UserRound,
         });

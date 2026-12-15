@@ -698,7 +698,7 @@ export async function examRoutes(instance: FastifyInstance) {
           .where(eq(school.id, ctx.schoolId));
         const teachers = row.classIds.length
           ? await tx
-              .selectDistinct({ name: teacher.name })
+              .selectDistinct({ name: teacher.fullName })
               .from(teachingAssignment)
               .innerJoin(teacher, eq(teacher.id, teachingAssignment.teacherId))
               .where(
@@ -707,7 +707,7 @@ export async function examRoutes(instance: FastifyInstance) {
                   inArray(teachingAssignment.classId, row.classIds),
                 ),
               )
-              .orderBy(asc(teacher.name))
+              .orderBy(asc(teacher.fullName))
           : [];
         let config = resolveExamPaper(row.paper);
         if (row.paper === null) {

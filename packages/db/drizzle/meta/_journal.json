@@ -1037,6 +1037,20 @@
       "when": 1800338000000,
       "tag": "0147_wa_card_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1800339000000,
+      "tag": "0148_teacher_titles",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1800340000000,
+      "tag": "0149_report_attendance_manual",
+      "breakpoints": true
     }
   ]
 }

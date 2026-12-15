@@ -193,7 +193,7 @@ async function validateRefs(
   const names = new Map<string, string>();
   if (teacherIds.length > 0) {
     const rows = await tx
-      .select({ id: teacher.id, name: teacher.name })
+      .select({ id: teacher.id, name: teacher.fullName })
       .from(teacher)
       .where(inArray(teacher.id, teacherIds));
     for (const r of rows) names.set(r.id, r.name);

@@ -104,7 +104,7 @@ async function journalOf(tx: Tx, entryId: string, date: string) {
       topic: lessonJournal.topic,
       note: lessonJournal.note,
       planId: lessonJournal.planId,
-      actualTeacherName: teacher.name,
+      actualTeacherName: teacher.fullName,
       updatedAt: lessonJournal.updatedAt,
     })
     .from(lessonJournal)

@@ -337,6 +337,18 @@ describe('guru, siswa, dan penugasan', () => {
       409,
     );
     expect((await call('GET', '/v1/teachers?q=dodi', opCookie)).json()).toHaveLength(1);
+    const titled = (
+      await call('PUT', `/v1/teachers/${t1.id}`, opCookie, {
+        name: 'Pak Dodi',
+        nip: '1980',
+        titlePrefix: ' Dr. ',
+        titleSuffix: 'S.Pd., M.Pd.',
+      })
+    ).json();
+    expect(titled).toMatchObject({ titlePrefix: 'Dr.', fullName: 'Dr. Pak Dodi, S.Pd., M.Pd.' });
+    expect((await call('GET', '/v1/teachers?q=dodi', opCookie)).json()[0].fullName).toBe(
+      'Dr. Pak Dodi, S.Pd., M.Pd.',
+    );
 
     const cls = (
       await call('POST', '/v1/classes', opCookie, { academicYearId: yearId, name: '8A', level: '8' })

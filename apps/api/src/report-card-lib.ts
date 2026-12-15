@@ -47,6 +47,7 @@ import {
   pklScore,
   programConcentration,
   refSubjectGroup,
+  reportCard,
   reportCardSection,
   reportSetting,
   reportSubjectNarrative,
@@ -59,6 +60,7 @@ import {
   subject,
   type Tx,
   teacher,
+  teachingAssignment,
   vocationalConcentration,
   vocationalField,
   vocationalProgram,
@@ -306,7 +308,7 @@ export async function loadInternship(tx: Tx, semesterId: string, studentIds: str
       subjectId: subject.id,
       subjectName: subject.name,
       partner: pklPartner.name,
-      schoolSupervisor: teacher.name,
+      schoolSupervisor: teacher.fullName,
       industrySupervisor: pklPlacement.industrySupervisorName,
       certificateNo: pklPlacement.certificateNo,
     })
@@ -415,7 +417,19 @@ export async function loadClassContext(
   const cfg = await loadGradingConfig(tx, sem.id);
   const { settings, components, kkmResolver } = cfg;
   const reportSettings = await loadEffectiveReportSettings(tx, cls.schoolId);
-  const assessed = await assessedSubjects(tx, sem.id, cls.id, notCountedComponentIds(components));
+  // Mapel yang diampu di kelas tetap tercantum walau belum dinilai, supaya kelihatan mana yang nilainya belum diisi.
+  const [graded, assigned] = await Promise.all([
+    assessedSubjects(tx, sem.id, cls.id, notCountedComponentIds(components)),
+    tx
+      .select({ id: subject.id, name: subject.name })
+      .from(teachingAssignment)
+      .innerJoin(subject, eq(subject.id, teachingAssignment.subjectId))
+      .where(eq(teachingAssignment.classId, cls.id)),
+  ]);
+  const ungraded = assigned.filter((a) => !graded.some((g) => g.id === a.id));
+  const assessed = ungraded.length
+    ? [...graded, ...ungraded].sort((a, b) => a.name.localeCompare(b.name))
+    : graded;
   const studentIds = [...new Set([...roster.map((s) => s.id), ...extraStudentIds])];
   // PKL (5.4): periode yang ditautkan ke semester ini menambah mapel PKL; tanpa tautan hasilnya null dan semua di bawah identik.
   const pkl = sch?.hasPkl ? await loadInternship(tx, sem.id, studentIds) : null;
@@ -501,7 +515,7 @@ export async function loadClassContext(
   let homeroomTeacher: ClassContext['homeroomTeacher'] = null;
   if (cls.homeroomTeacherId) {
     const [t] = await tx
-      .select({ name: teacher.name, nip: teacher.nip })
+      .select({ name: teacher.fullName, nip: teacher.nip })
       .from(teacher)
       .where(eq(teacher.id, cls.homeroomTeacherId));
     homeroomTeacher = t ?? null;
@@ -564,6 +578,36 @@ async function attendanceCounts(tx: Tx, studentId: string, startsOn: string, end
     .groupBy(dailyAttendance.status);
   const n = (status: string) => rows.find((r) => r.status === status)?.n ?? 0;
   return { sick: n('sick'), excused: n('excused'), absent: n('absent'), late: n('late') };
+}
+
+/** Kehadiran rapor yang diisi tangan pada baris `report_card`, atau null bila mengikuti absensi harian. */
+export function manualAttendance(
+  row:
+    | Pick<typeof reportCard.$inferSelect, 'attendanceSick' | 'attendanceExcused' | 'attendanceAbsent'>
+    | undefined,
+) {
+  if (row?.attendanceSick == null || row.attendanceExcused == null || row.attendanceAbsent == null)
+    return null;
+  return { sick: row.attendanceSick, excused: row.attendanceExcused, absent: row.attendanceAbsent };
+}
+
+/** Kehadiran untuk dokumen rapor: isian tangan menggantikan sakit/izin/alpa; terlambat tetap dari absensi. */
+async function reportAttendance(
+  tx: Tx,
+  semesterId: string,
+  studentId: string,
+  startsOn: string,
+  endsOn: string,
+) {
+  const [counted, [row]] = await Promise.all([
+    attendanceCounts(tx, studentId, startsOn, endsOn),
+    tx
+      .select()
+      .from(reportCard)
+      .where(and(eq(reportCard.semesterId, semesterId), eq(reportCard.studentId, studentId))),
+  ]);
+  const manual = manualAttendance(row);
+  return manual ? { ...counted, ...manual, manual: true as const } : counted;
 }
 
 /** Mode rapor tingkat kelas: 'descriptive' (Fase A, K10) atau null (numerik; juga bila tingkat belum diatur). */
@@ -925,7 +969,7 @@ export async function buildDocument(
       };
     }),
     extracurriculars: ekskul,
-    attendance: await attendanceCounts(tx, stu.id, c.sem.startsOn, c.sem.endsOn),
+    attendance: await reportAttendance(tx, c.sem.id, stu.id, c.sem.startsOn, c.sem.endsOn),
     homeroomNote,
     homeroomTeacher: c.homeroomTeacher,
     principal: d.principalName ? { name: d.principalName, nip: d.principalNip } : null,

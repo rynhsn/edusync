@@ -145,7 +145,7 @@ export function AssessorsPanel({ event }: { event: UkkEvent }) {
                   >
                     {available.map((x) => (
                       <option key={x.id} value={x.id}>
-                        {x.name}
+                        {x.fullName}
                       </option>
                     ))}
                   </SelectField>
@@ -158,7 +158,7 @@ export function AssessorsPanel({ event }: { event: UkkEvent }) {
                   onClick={() => {
                     const x = available.find((a) => a.id === teacherId);
                     if (!x) return;
-                    update([...current, { kind: 'internal', teacherId: x.id, label: x.name }]);
+                    update([...current, { kind: 'internal', teacherId: x.id, label: x.fullName }]);
                     setTeacherId('');
                   }}
                 >

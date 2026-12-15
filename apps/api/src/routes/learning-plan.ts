@@ -125,7 +125,7 @@ const planQuery = (tx: Tx) =>
       semesterName: semester.name,
       levelCode: learningPlan.levelCode,
       teacherId: learningPlan.teacherId,
-      teacherName: teacher.name,
+      teacherName: teacher.fullName,
       title: learningPlan.title,
       goals: learningPlan.goals,
       steps: learningPlan.steps,

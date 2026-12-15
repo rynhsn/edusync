@@ -324,7 +324,7 @@ export function MeetingFormDialog({
                   <option value="">{t('teacherNone')}</option>
                   {(teachers.data ?? []).map((tc) => (
                     <option key={tc.id} value={tc.id}>
-                      {tc.name}
+                      {tc.fullName}
                     </option>
                   ))}
                 </SelectField>

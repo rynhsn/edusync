@@ -94,6 +94,9 @@ export const emailBody = z
 const teacherSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  titlePrefix: z.string().nullable(),
+  titleSuffix: z.string().nullable(),
+  fullName: z.string().describe('Nama bergelar: gelar depan, nama, lalu ", " dan gelar belakang.'),
   nip: z.string().nullable(),
   status: z.enum(['active', 'inactive']),
   memberId: z.uuid().nullable(),
@@ -110,6 +113,8 @@ const teacherSchema = z.object({
 });
 const teacherBody = z.object({
   name: personName,
+  titlePrefix: optionalText(40).describe('Gelar depan, mis. "Dr." atau "Drs. H.".'),
+  titleSuffix: optionalText(80).describe('Gelar belakang, mis. "S.Pd., M.Pd.".'),
   nip: optionalId,
   status: z.enum(['active', 'inactive']).default('active'),
   nik: nikField,
@@ -134,6 +139,9 @@ function teacherOut(canManage: boolean, t: typeof teacher.$inferSelect) {
   return {
     id: t.id,
     name: t.name,
+    titlePrefix: t.titlePrefix,
+    titleSuffix: t.titleSuffix,
+    fullName: t.fullName,
     nip: t.nip,
     status: t.status,
     memberId: t.memberId,

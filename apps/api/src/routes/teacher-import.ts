@@ -29,6 +29,8 @@ const rowSchema = z.object({
   address: text(600),
   religion: text(40),
   education: text(200),
+  titlePrefix: text(200),
+  titleSuffix: text(200),
 });
 const errorRow = z.object({ row: z.number().int(), field: z.string().nullable(), message: z.string() });
 
@@ -94,6 +96,8 @@ interface PreparedTeacher {
   address: string | null;
   religion: Religion | null;
   education: string | null;
+  titlePrefix: string | null;
+  titleSuffix: string | null;
 }
 
 /** Impor guru dari data yang sudah dibaca di browser: pratinjau lalu simpan semua-atau-tidak sama sekali. */
@@ -113,7 +117,7 @@ export async function teacherImportRoutes(instance: FastifyInstance) {
           `Izin: \`teacher:manage\`. Maksimal ${MAX_ROWS} baris. \`dryRun: true\` hanya memeriksa. Tanpa \`dryRun\`, ` +
           'guru disimpan hanya bila semua baris valid. NIP dan NIK harus unik di file dan di sekolah; status kosong ' +
           'berarti aktif. Data diri opsional: `nik` (16 digit), `nuptk` (16 digit, opsional dan unik bila terisi), `gender` (L/P), `phone` (dinormalkan ke 62), `email`, ' +
-          '`birthPlace`, `birthDate` (TTTT-BB-HH), `address`, `religion`, `education`. NIK, telepon, dan email dipakai ' +
+          '`birthPlace`, `birthDate` (TTTT-BB-HH), `address`, `religion`, `education`, `titlePrefix` (gelar depan, maks 40), `titleSuffix` (gelar belakang, maks 80). NIK, telepon, dan email dipakai ' +
           'untuk masuk dan pemulihan akun.',
         headers: schoolHeader,
         body: z.object({ dryRun: z.boolean(), rows: z.array(rowSchema).min(1).max(MAX_ROWS) }),
@@ -180,6 +184,8 @@ export async function teacherImportRoutes(instance: FastifyInstance) {
           const birthDate = r.birthDate.trim();
           const address = r.address.trim();
           const education = r.education.trim();
+          const titlePrefix = r.titlePrefix.trim();
+          const titleSuffix = r.titleSuffix.trim();
           const religionText = r.religion.trim();
           const religion = religionText ? RELIGION_LABELS[religionText.toLowerCase()] : null;
           const email = r.email.trim().toLowerCase();
@@ -218,6 +224,8 @@ export async function teacherImportRoutes(instance: FastifyInstance) {
             fail('religion', 'Agama harus Islam, Kristen, Katolik, Hindu, Buddha, Konghucu, atau Lainnya.');
           if (address.length > 300) fail('address', 'Alamat maksimal 300 karakter.');
           if (education.length > 120) fail('education', 'Pendidikan maksimal 120 karakter.');
+          if (titlePrefix.length > 40) fail('titlePrefix', 'Gelar depan maksimal 40 karakter.');
+          if (titleSuffix.length > 80) fail('titleSuffix', 'Gelar belakang maksimal 80 karakter.');
 
           if (errors.length === before && status && phone !== undefined) {
             prepared.push({
@@ -234,6 +242,8 @@ export async function teacherImportRoutes(instance: FastifyInstance) {
               address: address || null,
               religion: religion ?? null,
               education: education || null,
+              titlePrefix: titlePrefix || null,
+              titleSuffix: titleSuffix || null,
             });
           }
         }

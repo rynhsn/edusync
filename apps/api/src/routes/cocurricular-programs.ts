@@ -157,7 +157,7 @@ async function detail(tx: Tx, id: string) {
   const facilitators = await tx
     .select({
       teacherId: teacher.id,
-      teacherName: teacher.name,
+      teacherName: teacher.fullName,
       classId: cocurricularFacilitator.classId,
       role: cocurricularFacilitator.role,
     })

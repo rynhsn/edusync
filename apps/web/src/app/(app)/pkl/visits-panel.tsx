@@ -133,7 +133,7 @@ export function VisitsPanel({ placement }: { placement: PklPlacement }) {
                   <option value="">{t('visitTeacherMe')}</option>
                   {(teachers.data ?? []).map((x) => (
                     <option key={x.id} value={x.id}>
-                      {x.name}
+                      {x.fullName}
                     </option>
                   ))}
                 </SelectField>

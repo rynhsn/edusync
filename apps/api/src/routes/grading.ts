@@ -655,7 +655,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
         componentName: gradeComponent.name,
         componentCategory: gradeComponent.category,
         componentInFinal: gradeComponent.includeInFinal,
-        teacherName: teacher.name,
+        teacherName: teacher.fullName,
       })
       .from(assessment)
       .innerJoin(classRoom, eq(classRoom.id, assessment.classId))

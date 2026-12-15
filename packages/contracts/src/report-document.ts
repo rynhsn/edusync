@@ -55,6 +55,8 @@ export const reportDocumentSchema = z.object({
     excused: z.number().int(),
     absent: z.number().int(),
     late: z.number().int(),
+    /** true = sakit/izin/alpa diisi tangan di rapor, bukan dihitung dari absensi harian. */
+    manual: z.literal(true).optional(),
   }),
   homeroomNote: z.string().nullable(),
   homeroomTeacher: z.object({ name: z.string(), nip: z.string().nullable() }).nullable(),

@@ -265,7 +265,7 @@ export async function ukkRoutes(instance: FastifyInstance) {
 
   async function assessorViews(tx: Tx, eventId: string) {
     const rows = await tx
-      .select({ a: ukkAssessor, teacherName: teacher.name })
+      .select({ a: ukkAssessor, teacherName: teacher.fullName })
       .from(ukkAssessor)
       .leftJoin(teacher, eq(teacher.id, ukkAssessor.teacherId))
       .where(eq(ukkAssessor.eventId, eventId))

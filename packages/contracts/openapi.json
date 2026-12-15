@@ -45832,6 +45832,18 @@
                       "name": {
                         "type": "string"
                       },
+                      "titlePrefix": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "titleSuffix": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "fullName": {
+                        "type": "string",
+                        "description": "Nama bergelar: gelar depan, nama, lalu \", \" dan gelar belakang."
+                      },
                       "nip": {
                         "nullable": true,
                         "type": "string"
@@ -45920,6 +45932,9 @@
                     "required": [
                       "id",
                       "name",
+                      "titlePrefix",
+                      "titleSuffix",
+                      "fullName",
                       "nip",
                       "status",
                       "memberId",
@@ -46025,6 +46040,18 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "titlePrefix": {
+                    "description": "Gelar depan, mis. \"Dr.\" atau \"Drs. H.\".",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "titleSuffix": {
+                    "description": "Gelar belakang, mis. \"S.Pd., M.Pd.\".",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
                   },
                   "nip": {
                     "nullable": true,
@@ -46159,6 +46186,18 @@
                     "name": {
                       "type": "string"
                     },
+                    "titlePrefix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "titleSuffix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string",
+                      "description": "Nama bergelar: gelar depan, nama, lalu \", \" dan gelar belakang."
+                    },
                     "nip": {
                       "nullable": true,
                       "type": "string"
@@ -46247,6 +46286,9 @@
                   "required": [
                     "id",
                     "name",
+                    "titlePrefix",
+                    "titleSuffix",
+                    "fullName",
                     "nip",
                     "status",
                     "memberId",
@@ -46385,6 +46427,18 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "titlePrefix": {
+                    "description": "Gelar depan, mis. \"Dr.\" atau \"Drs. H.\".",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "titleSuffix": {
+                    "description": "Gelar belakang, mis. \"S.Pd., M.Pd.\".",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
                   },
                   "nip": {
                     "nullable": true,
@@ -46529,6 +46583,18 @@
                     "name": {
                       "type": "string"
                     },
+                    "titlePrefix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "titleSuffix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string",
+                      "description": "Nama bergelar: gelar depan, nama, lalu \", \" dan gelar belakang."
+                    },
                     "nip": {
                       "nullable": true,
                       "type": "string"
@@ -46617,6 +46683,9 @@
                   "required": [
                     "id",
                     "name",
+                    "titlePrefix",
+                    "titleSuffix",
+                    "fullName",
                     "nip",
                     "status",
                     "memberId",
@@ -46987,6 +47056,18 @@
                     "name": {
                       "type": "string"
                     },
+                    "titlePrefix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "titleSuffix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string",
+                      "description": "Nama bergelar: gelar depan, nama, lalu \", \" dan gelar belakang."
+                    },
                     "nip": {
                       "nullable": true,
                       "type": "string"
@@ -47075,6 +47156,9 @@
                   "required": [
                     "id",
                     "name",
+                    "titlePrefix",
+                    "titleSuffix",
+                    "fullName",
                     "nip",
                     "status",
                     "memberId",
@@ -47212,6 +47296,18 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
+                  "titlePrefix": {
+                    "description": "Gelar depan, mis. \"Dr.\" atau \"Drs. H.\".",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "titleSuffix": {
+                    "description": "Gelar belakang, mis. \"S.Pd., M.Pd.\".",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
                   "nik": {
                     "default": null,
                     "nullable": true,
@@ -47331,6 +47427,18 @@
                     "name": {
                       "type": "string"
                     },
+                    "titlePrefix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "titleSuffix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string",
+                      "description": "Nama bergelar: gelar depan, nama, lalu \", \" dan gelar belakang."
+                    },
                     "nip": {
                       "nullable": true,
                       "type": "string"
@@ -47419,6 +47527,9 @@
                   "required": [
                     "id",
                     "name",
+                    "titlePrefix",
+                    "titleSuffix",
+                    "fullName",
                     "nip",
                     "status",
                     "memberId",
@@ -47638,6 +47749,18 @@
                     "name": {
                       "type": "string"
                     },
+                    "titlePrefix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "titleSuffix": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string",
+                      "description": "Nama bergelar: gelar depan, nama, lalu \", \" dan gelar belakang."
+                    },
                     "nip": {
                       "nullable": true,
                       "type": "string"
@@ -47726,6 +47849,9 @@
                   "required": [
                     "id",
                     "name",
+                    "titlePrefix",
+                    "titleSuffix",
+                    "fullName",
                     "nip",
                     "status",
                     "memberId",
@@ -51389,6 +51515,12 @@
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
+                            },
+                            "manual": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
                             }
                           },
                           "required": [
@@ -101803,7 +101935,7 @@
         "tags": [
           "Report cards"
         ],
-        "description": "Izin: `report_card:read`; modul `grades`. Rapor final dikembalikan dari snapshot saat finalisasi; rapor draft dihitung langsung dari nilai terkini memakai rumus yang sama dengan rekap penilaian. Mapel = yang punya penilaian di kelas murid pada semester itu; deskripsi capaian diisi otomatis dari pengaturan rapor menurut predikat. `attendance` menghitung hari yang tercatat pada rentang semester. `rank` hanya ada bila pengaturan menampilkan peringkat (rata-rata sama berbagi peringkat). Hanya pemegang `report_card:manage`, kepala sekolah, kurikulum, atau wali kelas murid itu (selain itu 403). 404 `not_found` bila murid tidak ada atau tidak terdaftar di kelas pada tahun ajaran semester itu. Bagian v2 hanya ada bila dipakai (sparse): `schemaVersion` (hanya bila 2; draf membawa versi yang akan ditulis bila difinalkan), `reportMode` (`descriptive` bila tingkat kelas bermode deskriptif Fase A; angka tetap ada untuk staf), `cocurricularNote`, `cocurricular` (penilaian kokurikuler terstruktur per program: butir, tingkat rubrik, catatan; hanya bila murid punya penilaian pada program yang tampil di rapor; label dibekukan di snapshot; server tidak pernah mengisi `cocurricularNote` otomatis), `schoolNsm` (NSM madrasah untuk kop, hanya bila terisi; dibekukan di snapshot), `expertise` (bidang/program/konsentrasi keahlian untuk kop SMK, hanya bila sakelar `reportGrouped` menyala dan jurusan rombel ditautkan ke konsentrasi), `subjects[].group` (kelompok mapel beku {key,label,section}, hanya bila sakelar `reportGrouped` menyala dan mapel punya kelompok; mapel diurut per kelompok), `developmentNote` (hanya mode deskriptif), `subjects[].descriptionSource` (`manual` bila ada deskripsi manual, `objectives` bila dari TP berstatus murid itu; absen = dari predikat), `subjects[].objectives` (ringkasan TP, hanya bila ada TP berstatus) dan `guardianResponses` (tanggapan wali, bukan isi snapshot; terlihat staf yang berhak). Rapor final v1 dikembalikan persis seperti dulu.",
+        "description": "Izin: `report_card:read`; modul `grades`. Rapor final dikembalikan dari snapshot saat finalisasi; rapor draft dihitung langsung dari nilai terkini memakai rumus yang sama dengan rekap penilaian. Mapel = yang punya penilaian di kelas murid pada semester itu ditambah mapel yang diampu di kelas itu (belum dinilai: `final` null); deskripsi capaian diisi otomatis dari pengaturan rapor menurut predikat. `attendance` menghitung hari yang tercatat pada rentang semester, kecuali sakit/izin/alpa diisi tangan lewat `PUT /v1/report-cards/attendance` (`attendance.manual` true). `rank` hanya ada bila pengaturan menampilkan peringkat (rata-rata sama berbagi peringkat). Hanya pemegang `report_card:manage`, kepala sekolah, kurikulum, atau wali kelas murid itu (selain itu 403). 404 `not_found` bila murid tidak ada atau tidak terdaftar di kelas pada tahun ajaran semester itu. Bagian v2 hanya ada bila dipakai (sparse): `schemaVersion` (hanya bila 2; draf membawa versi yang akan ditulis bila difinalkan), `reportMode` (`descriptive` bila tingkat kelas bermode deskriptif Fase A; angka tetap ada untuk staf), `cocurricularNote`, `cocurricular` (penilaian kokurikuler terstruktur per program: butir, tingkat rubrik, catatan; hanya bila murid punya penilaian pada program yang tampil di rapor; label dibekukan di snapshot; server tidak pernah mengisi `cocurricularNote` otomatis), `schoolNsm` (NSM madrasah untuk kop, hanya bila terisi; dibekukan di snapshot), `expertise` (bidang/program/konsentrasi keahlian untuk kop SMK, hanya bila sakelar `reportGrouped` menyala dan jurusan rombel ditautkan ke konsentrasi), `subjects[].group` (kelompok mapel beku {key,label,section}, hanya bila sakelar `reportGrouped` menyala dan mapel punya kelompok; mapel diurut per kelompok), `developmentNote` (hanya mode deskriptif), `subjects[].descriptionSource` (`manual` bila ada deskripsi manual, `objectives` bila dari TP berstatus murid itu; absen = dari predikat), `subjects[].objectives` (ringkasan TP, hanya bila ada TP berstatus) dan `guardianResponses` (tanggapan wali, bukan isi snapshot; terlihat staf yang berhak). Rapor final v1 dikembalikan persis seperti dulu.",
         "parameters": [
           {
             "schema": {
@@ -102144,6 +102276,12 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "manual": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
                         }
                       },
                       "required": [
@@ -102772,6 +102910,287 @@
                   "required": [
                     "ok",
                     "note"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report-cards/attendance": {
+      "put": {
+        "summary": "Ubah jumlah sakit, izin, dan tanpa keterangan di rapor",
+        "tags": [
+          "Report cards"
+        ],
+        "description": "Izin: `report_card:read`, dan pemegang `report_card:manage` atau wali kelas murid itu (selain itu 403). Untuk sekolah yang absensi hariannya belum berjalan baik: `attendance` menggantikan jumlah sakit, izin, dan tanpa keterangan hasil hitungan absensi di rapor dan leger (terlambat tetap dari absensi). `attendance` null kembali ke hitungan absensi. Ditolak 409 `report_final` bila rapor sudah final (buka kembali dulu). 404 `not_found` bila murid tidak terdaftar di kelas pada tahun ajaran semester itu.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "semesterId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "studentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "attendance": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "sick": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 366
+                      },
+                      "excused": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 366
+                      },
+                      "absent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 366
+                      }
+                    },
+                    "required": [
+                      "sick",
+                      "excused",
+                      "absent"
+                    ]
+                  }
+                },
+                "required": [
+                  "semesterId",
+                  "studentId",
+                  "attendance"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "attendance": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "sick": {
+                          "type": "number"
+                        },
+                        "excused": {
+                          "type": "number"
+                        },
+                        "absent": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "sick",
+                        "excused",
+                        "absent"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "attendance"
                   ],
                   "additionalProperties": false
                 }
@@ -188757,7 +189176,7 @@
         "tags": [
           "People"
         ],
-        "description": "Izin: `teacher:manage`. Maksimal 1000 baris. `dryRun: true` hanya memeriksa. Tanpa `dryRun`, guru disimpan hanya bila semua baris valid. NIP dan NIK harus unik di file dan di sekolah; status kosong berarti aktif. Data diri opsional: `nik` (16 digit), `nuptk` (16 digit, opsional dan unik bila terisi), `gender` (L/P), `phone` (dinormalkan ke 62), `email`, `birthPlace`, `birthDate` (TTTT-BB-HH), `address`, `religion`, `education`. NIK, telepon, dan email dipakai untuk masuk dan pemulihan akun.",
+        "description": "Izin: `teacher:manage`. Maksimal 1000 baris. `dryRun: true` hanya memeriksa. Tanpa `dryRun`, guru disimpan hanya bila semua baris valid. NIP dan NIK harus unik di file dan di sekolah; status kosong berarti aktif. Data diri opsional: `nik` (16 digit), `nuptk` (16 digit, opsional dan unik bila terisi), `gender` (L/P), `phone` (dinormalkan ke 62), `email`, `birthPlace`, `birthDate` (TTTT-BB-HH), `address`, `religion`, `education`, `titlePrefix` (gelar depan, maks 40), `titleSuffix` (gelar belakang, maks 80). NIK, telepon, dan email dipakai untuk masuk dan pemulihan akun.",
         "requestBody": {
           "required": true,
           "content": {
@@ -188841,6 +189260,16 @@
                           "maxLength": 40
                         },
                         "education": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "titlePrefix": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "titleSuffix": {
                           "default": "",
                           "type": "string",
                           "maxLength": 200
@@ -193344,6 +193773,12 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "manual": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
                         }
                       },
                       "required": [
