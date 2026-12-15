@@ -49,6 +49,7 @@ import {
 } from '@/lib/subject-groups';
 import { useSubjectGroups } from '@/lib/use-subject-groups';
 import { cn } from '@/lib/utils';
+import { MergeDialog } from './merge-dialog';
 
 const CODE_TONES: Tone[] = ['teal', 'sky', 'violet', 'amber', 'rose', 'emerald'];
 
@@ -385,6 +386,7 @@ export function SubjectsView() {
             <Button variant="outline" nativeButton={false} render={<Link href="/curriculum" />}>
               <LibraryBig className="size-4" /> {t('curriculumLink')}
             </Button>
+            {manage && can('class:manage') && <MergeDialog subjects={list.data ?? []} />}
             {manage && addButton}
           </>
         }

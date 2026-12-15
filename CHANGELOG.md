@@ -7,6 +7,18 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.37.0] - 2026-12-15
+
+### Ditambahkan
+
+- Mata pelajaran: alat "Gabungkan mapel" untuk mapel kelompok e-Rapor SMK (mis. Dasar-Dasar TJKT, Konsentrasi Keahlian).
+  Mapel sebaran per kelas terpilih digabung ke satu mapel dengan pola pengampu bersama: guru mapel asal menjadi pengampu
+  bersama (bagian = nama mapel asal), penilaian beserta skor pindah dengan `partLabel` = nama mapel asal, jadwal, capaian TP,
+  remedial/pengayaan, dan deskripsi rapor ikut pindah; CP/TP, ATP, KKTP, dan modul ajar mapel asal pada fase/tingkat kelas
+  itu pindah ke mapel tujuan. Ujian, bank soal, dan alokasi JP tidak diubah. Ditolak bila ada rapor final, penilaian
+  terkunci, deskripsi rapor bentrok, atau mapel asal masih dipakai kelas lain di fase yang sama. Endpoint baru
+  `POST /v1/subjects/merge/preview` dan `POST /v1/subjects/merge` (izin `subject:manage` dan `class:manage`).
+
 ## [0.36.1] - 2026-12-15
 
 ### Diperbaiki
