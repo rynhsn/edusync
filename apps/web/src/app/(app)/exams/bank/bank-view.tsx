@@ -21,9 +21,11 @@ import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyPanel, TONES, ToneBadge, Toolbar } from '@/components/ui-kit';
+import { keep, levelsFor } from '@/lib/academic-mapping';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { useSchoolLevels } from '@/lib/school-settings';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { cn } from '@/lib/utils';
 import { optionField, QUESTION_ORDER, type QuestionField, validateQuestion } from '../exam-validation';
 import { ImportDialog } from './import-dialog';
@@ -178,7 +180,15 @@ export function BankView() {
   const subjectList = subjects.data ?? [];
   const items = (questions.data?.items ?? []) as Question[];
   const total = questions.data?.total ?? 0;
-  const levelList = levels.data ?? [];
+  const mapping = useAcademicMapping();
+  const allLevels = levels.data ?? [];
+  const narrowedLevels = keep(
+    allLevels,
+    levelsFor(mapping.data, { subjectId: draft?.subjectId }),
+    (l) => l.code,
+  );
+  // Tingkat tersimpan di luar hasil saringan tetap tampil.
+  const levelList = allLevels.filter((l) => narrowedLevels.includes(l) || l.code === draft?.level);
 
   function openNew() {
     setError(null);

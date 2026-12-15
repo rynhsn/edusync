@@ -5,6 +5,7 @@ import {
   asc,
   classRoom,
   count,
+  curriculumSubjectAllocation,
   enrollment,
   eq,
   isNull,
@@ -596,6 +597,66 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
         }));
       });
     },
+  );
+
+  app.get(
+    '/v1/academic-years/:id/mapping',
+    {
+      onRequest: [requirePermission('class:read')],
+      schema: {
+        tags: ['Academic'],
+        summary: 'Pemetaan kelas, tingkat, jurusan, dan mapel satu tahun ajaran',
+        description:
+          'Izin: `class:read`. Dipakai web untuk saling menyaring pilihan (tingkat → jurusan → kelas → mapel). ' +
+          '`classes`: tingkat dan jurusan tiap kelas. `assignments`: pasangan kelas–mapel yang punya guru pengampu. ' +
+          '`allocations`: mapel di struktur kurikulum per tingkat dan jurusan (`programId` null = semua jurusan). ' +
+          'Tahun ajaran sekolah lain atau tidak dikenal menghasilkan daftar kosong.',
+        headers: schoolHeader,
+        params: idParams,
+        response: {
+          200: z.object({
+            classes: z.array(
+              z.object({ id: z.uuid(), name: z.string(), level: z.string(), programId: z.uuid().nullable() }),
+            ),
+            assignments: z.array(z.object({ classId: z.uuid(), subjectId: z.uuid() })),
+            allocations: z.array(
+              z.object({ levelCode: z.string(), programId: z.uuid().nullable(), subjectId: z.uuid() }),
+            ),
+          }),
+          ...guarded,
+        },
+      },
+    },
+    async (request) =>
+      tenant(request, async (tx) => {
+        const yearId = request.params.id;
+        const [classes, assignments, allocations] = await Promise.all([
+          tx
+            .select({
+              id: classRoom.id,
+              name: classRoom.name,
+              level: classRoom.level,
+              programId: classRoom.programId,
+            })
+            .from(classRoom)
+            .where(eq(classRoom.academicYearId, yearId))
+            .orderBy(asc(classRoom.level), asc(classRoom.name)),
+          tx
+            .select({ classId: teachingAssignment.classId, subjectId: teachingAssignment.subjectId })
+            .from(teachingAssignment)
+            .innerJoin(classRoom, eq(classRoom.id, teachingAssignment.classId))
+            .where(eq(classRoom.academicYearId, yearId)),
+          tx
+            .select({
+              levelCode: curriculumSubjectAllocation.levelCode,
+              programId: curriculumSubjectAllocation.programId,
+              subjectId: curriculumSubjectAllocation.subjectId,
+            })
+            .from(curriculumSubjectAllocation)
+            .where(eq(curriculumSubjectAllocation.academicYearId, yearId)),
+        ]);
+        return { classes, assignments, allocations };
+      }),
   );
 
   async function classRow(tx: Parameters<Parameters<typeof withTenant>[2]>[0], id: string) {

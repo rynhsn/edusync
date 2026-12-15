@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { EmptyPanel, MODULE_TONE, StatCard, StatGrid, ToneBadge } from '@/components/ui-kit';
+import { keep, programsFor, subjectsFor } from '@/lib/academic-mapping';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import {
   type AllocationRow,
@@ -29,6 +30,7 @@ import {
 import { errorKey } from '@/lib/errors';
 import { effectiveHours } from '@/lib/level-config';
 import { useSchoolLevels } from '@/lib/school-settings';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { useSubjectGroups } from '@/lib/use-subject-groups';
 import { cn } from '@/lib/utils';
 
@@ -53,7 +55,11 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
     queryFn: async () => unwrap(await api.GET('/v1/programs', { params: header })),
   });
   const programList = programs.data ?? [];
-  const programId = programList.some((p) => p.id === programChoice) ? programChoice : '';
+  const mapping = useAcademicMapping(yearId).data;
+  const programOptions = keep(programList, programsFor(mapping, { level: levelCode }), (p) => p.id);
+  // Jurusan yang tak lagi cocok dengan tingkat kembali ke "Semua jurusan".
+  const programId = programOptions.some((p) => p.id === programChoice) ? programChoice : '';
+  const [showOthers, setShowOthers] = useState(false);
 
   const subjects = useQuery({
     queryKey: ['subjects', school.schoolId],
@@ -102,6 +108,12 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
     .filter((s) => s.active !== false || savedBySubject.has(s.id))
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name));
   const subjectIds = rows.map((s) => s.id);
+  // Mapel terpakai: sudah punya isian (tersimpan/suntingan) atau tercatat di tingkat/jurusan ini. Sisanya dilipat.
+  const used = subjectsFor(mapping, { level: levelCode, programId: programId || null });
+  const isUsed = (id: string) => savedBySubject.has(id) || id in edits || !!used?.has(id);
+  const usedCount = rows.filter((s) => isUsed(s.id)).length;
+  const foldable = usedCount > 0 && usedCount < rows.length;
+  const shownRows = foldable && !showOthers ? rows.filter((s) => isUsed(s.id)) : rows;
 
   const { items, invalid } = diffAllocations(levelCode, programId || null, saved, edits);
   const totals = sumPeriods(saved, edits, subjectIds);
@@ -180,7 +192,7 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
             onChange={(e) => setProgramChoice(e.target.value)}
           >
             <option value="">{t('allPrograms')}</option>
-            {programList.map((p) => (
+            {programOptions.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
@@ -299,7 +311,7 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((s) => {
+              {shownRows.map((s) => {
                 const d = effectiveDraft(savedBySubject.get(s.id), edits[s.id]);
                 const bad = (text: string) => parsePeriods(text) === 'invalid';
                 // Minggu hanya relevan untuk mapel PKL (jenis internship) atau yang sudah punya isian minggu.
@@ -416,6 +428,15 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
               <option key={l} value={l} />
             ))}
           </datalist>
+          {foldable && (
+            <div className="border-t p-3">
+              <Button variant="outline" size="sm" onClick={() => setShowOthers((v) => !v)}>
+                {showOthers
+                  ? t('hideOtherSubjects')
+                  : t('showOtherSubjects', { count: rows.length - usedCount })}
+              </Button>
+            </div>
+          )}
           <p className="text-muted-foreground border-t p-3 text-xs">{t('reportGroupHint')}</p>
         </div>
       )}

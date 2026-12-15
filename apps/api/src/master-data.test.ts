@@ -1,6 +1,7 @@
 import {
   academicYear,
   assignRoles,
+  curriculumSubjectAllocation,
   eq,
   foundation,
   member,
@@ -347,6 +348,20 @@ describe('guru, siswa, dan penugasan', () => {
     const list = (await call('GET', `/v1/classes/${cls.id}/assignments`, opCookie)).json();
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ subjectCode: 'IPA', teacherName: 'Bu Eka' });
+
+    // Pemetaan tahun ajaran: kelas (tingkat, jurusan), pasangan kelas–mapel, dan struktur kurikulum.
+    await app.platformDb
+      .insert(curriculumSubjectAllocation)
+      .values({ schoolId, academicYearId: yearId, levelCode: '8', subjectId: mapel.id, weeklyPeriods: 4 });
+    const map = (await call('GET', `/v1/academic-years/${yearId}/mapping`, teacherCookie)).json();
+    expect(map.classes).toContainEqual({ id: cls.id, name: '8A', level: '8', programId: null });
+    expect(map.assignments).toContainEqual({ classId: cls.id, subjectId: mapel.id });
+    expect(map.allocations).toContainEqual({ levelCode: '8', programId: null, subjectId: mapel.id });
+    const other = (await call('GET', `/v1/academic-years/${otherYearId}/mapping`, opCookie)).json();
+    expect(other).toEqual({ classes: [], assignments: [], allocations: [] });
+    await app.platformDb.execute(
+      sql`delete from curriculum_subject_allocation where school_id = ${schoolId}`,
+    );
 
     expect((await call('DELETE', `/v1/teachers/${t2.id}`, opCookie)).statusCode).toBe(409);
     expect((await call('DELETE', `/v1/subjects/${mapel.id}`, opCookie)).statusCode).toBe(409);

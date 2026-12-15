@@ -25,6 +25,7 @@ import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyPanel, MODULE_TONE, ToneBadge } from '@/components/ui-kit';
+import { keep, levelsFor, programsFor, subjectsFor } from '@/lib/academic-mapping';
 import { ApiError, api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { invalidateGradingConfig, syncedSemesterIdOf } from '@/lib/grading-config';
@@ -49,7 +50,14 @@ import {
 } from '@/lib/kktp';
 import { useSchoolLevels } from '@/lib/school-settings';
 import { semesterLabel } from '@/lib/semester-label';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { cn } from '@/lib/utils';
+
+/** Seperti `keep`, tapi pilihan yang sedang dipakai tetap ada di daftar supaya tidak hilang diam-diam. */
+function keepWith<T>(all: T[], ids: Set<string> | null, idOf: (item: T) => string, current: string[]): T[] {
+  const kept = new Set(keep(all, ids, idOf).map(idOf));
+  return all.filter((i) => kept.has(idOf(i)) || current.includes(idOf(i)));
+}
 
 const MODE_TONE = { numeric: 'teal', interval: 'sky', descriptor: 'violet', rubric: 'amber' } as const;
 
@@ -150,13 +158,34 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
   const [dialog, setDialog] = useState<{ row: Criteria | null } | null>(null);
   const [deleting, setDeleting] = useState<Criteria | null>(null);
 
+  const mapping = useAcademicMapping().data;
+  const filterSubjects = keep(
+    subjectList,
+    subjectsFor(mapping, { level: levelFilter, programId: programFilter }),
+    (s) => s.id,
+  );
+  const filterLevels = keep(
+    levelList,
+    levelsFor(mapping, { programId: programFilter, subjectId: subjectFilter }),
+    (l) => l.code,
+  );
+  const filterPrograms = keep(
+    programList,
+    programsFor(mapping, { level: levelFilter, subjectId: subjectFilter }),
+    (p) => p.id,
+  );
+  // Pilihan yang tak lagi cocok dengan filter lain kembali ke "semua".
+  const subjectSel = filterSubjects.some((s) => s.id === subjectFilter) ? subjectFilter : '';
+  const levelSel = filterLevels.some((l) => l.code === levelFilter) ? levelFilter : '';
+  const programSel = filterPrograms.some((p) => p.id === programFilter) ? programFilter : '';
+
   const all = (criteria.data?.criteria ?? []) as Criteria[];
   // Satu baris per aturan KKTP (tampil bila salah satu barisnya cocok filter), baris satuan apa adanya.
   const shownRules = new Set<string>();
   const rows = all.filter((r) => {
     const match =
-      (subjectFilter === '' || r.subjectId === subjectFilter) &&
-      appliesTo(r, { levelCode: levelFilter, programId: programFilter });
+      (subjectSel === '' || r.subjectId === subjectSel) &&
+      appliesTo(r, { levelCode: levelSel, programId: programSel });
     if (!match || !r.ruleId) return match;
     if (shownRules.has(r.ruleId)) return false;
     shownRules.add(r.ruleId);
@@ -241,11 +270,11 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
           <SelectField
             id="kktp-f-subject"
             className={TOUCH_SELECT}
-            value={subjectFilter}
+            value={subjectSel}
             onChange={(e) => setSubjectFilter(e.target.value)}
           >
             <option value="">{t('allSubjects')}</option>
-            {subjectList.map((s) => (
+            {filterSubjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
@@ -257,11 +286,11 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
           <SelectField
             id="kktp-f-level"
             className={TOUCH_SELECT}
-            value={levelFilter}
+            value={levelSel}
             onChange={(e) => setLevelFilter(e.target.value)}
           >
             <option value="">{t('anyLevel')}</option>
-            {levelList.map((l) => (
+            {filterLevels.map((l) => (
               <option key={l.code} value={l.code}>
                 {l.label}
               </option>
@@ -273,11 +302,11 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
           <SelectField
             id="kktp-f-program"
             className={TOUCH_SELECT}
-            value={programFilter}
+            value={programSel}
             onChange={(e) => setProgramFilter(e.target.value)}
           >
             <option value="">{t('anyProgram')}</option>
-            {programList.map((p) => (
+            {filterPrograms.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
@@ -393,7 +422,7 @@ export function KktpPanel({ canWrite }: { canWrite: boolean }) {
           subjects={subjectList}
           levels={levelList}
           programs={programList}
-          defaultSubjectId={subjectFilter}
+          defaultSubjectId={subjectSel}
           onClose={() => setDialog(null)}
           onSaved={refresh}
         />
@@ -436,7 +465,6 @@ function PreviewCard({
   const [subjectChoice, setSubjectChoice] = useState('');
   const [levelCode, setLevelCode] = useState('');
   const [programId, setProgramId] = useState('');
-  const subjectId = subjects.some((s) => s.id === subjectChoice) ? subjectChoice : (subjects[0]?.id ?? '');
 
   // Semester untuk pratinjau: bawaannya semester aktif; "aturan hari ini" (kosong) mengabaikan salinan beku.
   const semesters = useQuery({
@@ -451,8 +479,19 @@ function PreviewCard({
       : (semesterList.find((s) => s.isActive)?.id ?? '');
   const semesterName = semesterList.find((s) => s.id === semesterId);
 
+  // Tahun ajaran semester terpilih; tanpa semester (aturan hari ini) memakai tahun ajaran aktif.
+  const mapping = useAcademicMapping(semesterName?.academicYearId).data;
+  const subjectOptions = keep(subjects, subjectsFor(mapping, { level: levelCode, programId }), (s) => s.id);
+  const subjectId = subjectOptions.some((s) => s.id === subjectChoice)
+    ? subjectChoice
+    : (subjectOptions[0]?.id ?? '');
+  const levelOptions = keep(levels, levelsFor(mapping, { programId, subjectId }), (l) => l.code);
+  const programOptions = keep(programs, programsFor(mapping, { level: levelCode, subjectId }), (p) => p.id);
+  const levelSel = levelOptions.some((l) => l.code === levelCode) ? levelCode : '';
+  const programSel = programOptions.some((p) => p.id === programId) ? programId : '';
+
   const resolved = useQuery({
-    queryKey: ['kktp', 'resolve', school.schoolId, subjectId, levelCode, programId, semesterId],
+    queryKey: ['kktp', 'resolve', school.schoolId, subjectId, levelSel, programSel, semesterId],
     enabled: subjectId !== '' && !semesters.isPending,
     queryFn: async () =>
       unwrap(
@@ -461,8 +500,8 @@ function PreviewCard({
             ...header,
             query: {
               subjectId,
-              ...(levelCode ? { levelCode } : {}),
-              ...(programId ? { programId } : {}),
+              ...(levelSel ? { levelCode: levelSel } : {}),
+              ...(programSel ? { programId: programSel } : {}),
               ...(semesterId ? { semesterId } : {}),
             },
           },
@@ -507,7 +546,7 @@ function PreviewCard({
             value={subjectId}
             onChange={(e) => setSubjectChoice(e.target.value)}
           >
-            {subjects.map((s) => (
+            {subjectOptions.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
@@ -519,11 +558,11 @@ function PreviewCard({
           <SelectField
             id="kktp-p-level"
             className={TOUCH_SELECT}
-            value={levelCode}
+            value={levelSel}
             onChange={(e) => setLevelCode(e.target.value)}
           >
             <option value="">{t('noLevelChosen')}</option>
-            {levels.map((l) => (
+            {levelOptions.map((l) => (
               <option key={l.code} value={l.code}>
                 {l.label}
               </option>
@@ -535,11 +574,11 @@ function PreviewCard({
           <SelectField
             id="kktp-p-program"
             className={TOUCH_SELECT}
-            value={programId}
+            value={programSel}
             onChange={(e) => setProgramId(e.target.value)}
           >
             <option value="">{t('noProgramChosen')}</option>
-            {programs.map((p) => (
+            {programOptions.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
@@ -672,6 +711,28 @@ function CriteriaForm({
   const asRule = !!ruleId || (!row && (picked.length > 1 || pickedLevels.length > 1));
   const subjectIds = single ? [scope.subjectId] : picked;
   const levelSlots = single ? [scope.levelCode] : pickedLevels.length ? pickedLevels : [''];
+  const mapping = useAcademicMapping().data;
+  // Pilihan tunggal (satuan, atau satu centang) menyaring pilihan lain; banyak centang tidak menyaring.
+  const oneSubject = single ? scope.subjectId : picked.length === 1 ? picked[0] : '';
+  const oneLevel = single ? scope.levelCode : pickedLevels.length === 1 ? pickedLevels[0] : '';
+  const subjectOptions = keepWith(
+    subjects,
+    subjectsFor(mapping, { level: oneLevel, programId: scope.programId }),
+    (s) => s.id,
+    single ? [scope.subjectId] : picked,
+  );
+  const levelOptions = keepWith(
+    levels,
+    levelsFor(mapping, { programId: scope.programId, subjectId: oneSubject }),
+    (l) => l.code,
+    single ? [scope.levelCode] : pickedLevels,
+  );
+  const programOptions = keepWith(
+    programs,
+    programsFor(mapping, { level: oneLevel, subjectId: oneSubject }),
+    (p) => p.id,
+    [scope.programId],
+  );
   const levelName = (code: string) => levels.find((l) => l.code === code)?.label ?? code;
   const autoName = `KKTP ${pickedLevels.length ? pickedLevels.map(levelName).join(', ') : t('allLevels')}`;
   const [attempted, setAttempted] = useState(false);
@@ -792,7 +853,7 @@ function CriteriaForm({
               value={scope.subjectId}
               onChange={(e) => setScope((s) => ({ ...s, subjectId: e.target.value }))}
             >
-              {subjects.map((s) => (
+              {subjectOptions.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
@@ -809,7 +870,7 @@ function CriteriaForm({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setPicked(subjects.map((s) => s.id))}
+                onClick={() => setPicked(subjectOptions.map((s) => s.id))}
               >
                 {t('pickAll')}
               </Button>
@@ -818,7 +879,7 @@ function CriteriaForm({
               </Button>
             </div>
             <div className="grid max-h-48 gap-1 overflow-y-auto rounded-xl border p-2 sm:grid-cols-2">
-              {subjects.map((s) => (
+              {subjectOptions.map((s) => (
                 <div key={s.id} className="flex items-center gap-2">
                   <Checkbox
                     id={`kktp-pick-${s.id}`}
@@ -855,7 +916,7 @@ function CriteriaForm({
                   {t('allLevels')}
                 </Label>
               </div>
-              {levels.map((l) => (
+              {levelOptions.map((l) => (
                 <div key={l.code} className="flex items-center gap-2">
                   <Checkbox
                     id={`kktp-lv-${l.code}`}
@@ -885,7 +946,7 @@ function CriteriaForm({
               onChange={(e) => setScope((s) => ({ ...s, levelCode: e.target.value }))}
             >
               <option value="">{t('allLevels')}</option>
-              {levels.map((l) => (
+              {levelOptions.map((l) => (
                 <option key={l.code} value={l.code}>
                   {l.label}
                 </option>
@@ -902,7 +963,7 @@ function CriteriaForm({
             onChange={(e) => setScope((s) => ({ ...s, programId: e.target.value }))}
           >
             <option value="">{t('allPrograms')}</option>
-            {programs.map((p) => (
+            {programOptions.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>

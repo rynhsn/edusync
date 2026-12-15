@@ -17,6 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { SelectField } from '@/components/ui/select-field';
 import { EmptyPanel, ToneBadge } from '@/components/ui-kit';
+import { keep, programsFor, subjectsFor } from '@/lib/academic-mapping';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import type { FieldErrors } from '@/lib/form-validation';
@@ -32,6 +33,7 @@ import {
   ruleToDraft,
   validateRule,
 } from '@/lib/subject-choice';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { rangeText } from './choice-text';
 
 const ORDER: readonly RuleField[] = ['level', 'label', 'minOffered', 'minChoices', 'maxChoices'];
@@ -86,6 +88,7 @@ export function RulesPanel({ yearId }: { yearId: string }) {
       unwrap(await api.GET('/v1/semesters', { params: { ...header, query: { academicYearId: yearId } } })),
   });
 
+  const mapping = useAcademicMapping(yearId).data;
   const draft = dialog?.draft ?? EMPTY_RULE;
   const validation = useFormValidation<RuleField>({
     errors: toIssues(validateRule(draft)),
@@ -286,7 +289,14 @@ export function RulesPanel({ yearId }: { yearId: string }) {
                 required
                 nativeRequired={false}
                 value={draft.levelCode}
-                onChange={(v) => patch({ levelCode: v })}
+                onChange={(v) => {
+                  const ok = programsFor(mapping, { level: v });
+                  // Jurusan hanya direset bila tingkat baru tidak memakainya.
+                  patch({
+                    levelCode: v,
+                    programId: ok && ok.size > 0 && !ok.has(draft.programId) ? '' : draft.programId,
+                  });
+                }}
               />
               <FieldError id="rule-level" issue={validation.issue('level')} />
             </FormField>
@@ -298,7 +308,14 @@ export function RulesPanel({ yearId }: { yearId: string }) {
                 onChange={(e) => patch({ programId: e.target.value })}
               >
                 <option value="">{t('allPrograms')}</option>
-                {(programs.data ?? []).map((p) => (
+                {keep(
+                  programs.data ?? [],
+                  (() => {
+                    const ids = programsFor(mapping, { level: draft.levelCode });
+                    return ids && draft.programId ? new Set([...ids, draft.programId]) : ids;
+                  })(),
+                  (p) => p.id,
+                ).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
                   </option>
@@ -344,29 +361,35 @@ export function RulesPanel({ yearId }: { yearId: string }) {
             <legend className="text-sm font-medium">{t('ruleSubjectsLabel')}</legend>
             <p className="text-muted-foreground text-xs">{t('ruleSubjectsHint')}</p>
             <ul className="max-h-52 divide-y overflow-y-auto rounded-lg border">
-              {(subjects.data ?? [])
-                .filter((s) => s.active)
-                .map((s) => (
-                  <li key={s.id}>
-                    <label
-                      htmlFor={`rule-subject-${s.id}`}
-                      className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-1.5"
-                    >
-                      <Checkbox
-                        id={`rule-subject-${s.id}`}
-                        checked={draft.subjectIds.includes(s.id)}
-                        onCheckedChange={(v) =>
-                          patch({
-                            subjectIds: v
-                              ? [...draft.subjectIds, s.id]
-                              : draft.subjectIds.filter((x) => x !== s.id),
-                          })
-                        }
-                      />
-                      <span className="text-sm break-words">{s.name}</span>
-                    </label>
-                  </li>
-                ))}
+              {keep(
+                (subjects.data ?? []).filter((s) => s.active),
+                (() => {
+                  const ids = subjectsFor(mapping, { level: draft.levelCode, programId: draft.programId });
+                  // Mapel yang sudah dicentang tetap tampil.
+                  return ids && new Set([...ids, ...draft.subjectIds]);
+                })(),
+                (s) => s.id,
+              ).map((s) => (
+                <li key={s.id}>
+                  <label
+                    htmlFor={`rule-subject-${s.id}`}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-1.5"
+                  >
+                    <Checkbox
+                      id={`rule-subject-${s.id}`}
+                      checked={draft.subjectIds.includes(s.id)}
+                      onCheckedChange={(v) =>
+                        patch({
+                          subjectIds: v
+                            ? [...draft.subjectIds, s.id]
+                            : draft.subjectIds.filter((x) => x !== s.id),
+                        })
+                      }
+                    />
+                    <span className="text-sm break-words">{s.name}</span>
+                  </label>
+                </li>
+              ))}
             </ul>
           </fieldset>
 

@@ -3285,6 +3285,8 @@
     "subjectsLink": "Open Subjects",
     "changed": "Rows changed: {count}",
     "noChanges": "No changes yet.",
+    "showOtherSubjects": "Show other subjects ({count})",
+    "hideOtherSubjects": "Hide other subjects",
     "invalidRows": "Some entries are invalid. Enter a whole number from 0 to 9999, or leave it empty.",
     "save": "Save changes",
     "saving": "Saving…",

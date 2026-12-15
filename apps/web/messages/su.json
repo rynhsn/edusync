@@ -3285,6 +3285,8 @@
     "subjectsLink": "Buka Mata pelajaran",
     "changed": "Baris robah: {count}",
     "noChanges": "Acan aya parobahan.",
+    "showOtherSubjects": "Témbongkeun mapel sanés ({count})",
+    "hideOtherSubjects": "Sumputkeun mapel sanés",
     "invalidRows": "Aya eusian nu teu valid. Eusian wilangan bulat 0 nepi ka 9999, atawa kosongkeun.",
     "save": "Simpen parobahan",
     "saving": "Nyimpen…",

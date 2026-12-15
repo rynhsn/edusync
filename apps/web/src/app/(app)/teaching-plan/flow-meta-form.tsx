@@ -11,9 +11,11 @@ import { TOUCH_SELECT } from '@/components/form-field-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
+import { keep, levelsFor } from '@/lib/academic-mapping';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { useSchoolLevels } from '@/lib/school-settings';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 
 type Phase = (typeof PHASES)[number];
 
@@ -50,7 +52,9 @@ export function FlowMetaForm({
   const queryClient = useQueryClient();
   const header = { header: schoolHeader(school.schoolId) };
   const levels = useSchoolLevels();
-  const levelList = levels.data ?? [];
+  const mapping = useAcademicMapping(yearId);
+  const allLevels = levels.data ?? [];
+  const levelList = keep(allLevels, levelsFor(mapping.data, { subjectId }), (l) => l.code);
 
   const [name, setName] = useState(flow?.name ?? '');
   const [levelCode, setLevelCode] = useState(flow?.levelCode ?? '');
@@ -61,7 +65,10 @@ export function FlowMetaForm({
   // Tingkat yang sudah tersimpan tetapi tidak lagi ada di daftar tingkat tetap ditampilkan.
   const levelOptions =
     levelCode !== '' && !levelList.some((l) => l.code === levelCode)
-      ? [...levelList, { code: levelCode, label: levelCode }]
+      ? [
+          ...levelList,
+          { code: levelCode, label: allLevels.find((l) => l.code === levelCode)?.label ?? levelCode },
+        ]
       : levelList;
 
   const save = useMutation({

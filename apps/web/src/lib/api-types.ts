@@ -12405,6 +12405,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/academic-years/{id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pemetaan kelas, tingkat, jurusan, dan mapel satu tahun ajaran
+         * @description Izin: `class:read`. Dipakai web untuk saling menyaring pilihan (tingkat → jurusan → kelas → mapel). `classes`: tingkat dan jurusan tiap kelas. `assignments`: pasangan kelas–mapel yang punya guru pengampu. `allocations`: mapel di struktur kurikulum per tingkat dan jurusan (`programId` null = semua jurusan). Tahun ajaran sekolah lain atau tidak dikenal menghasilkan daftar kosong.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            classes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                level: string;
+                                /** Format: uuid */
+                                programId: string | null;
+                            }[];
+                            assignments: {
+                                /** Format: uuid */
+                                classId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                            }[];
+                            allocations: {
+                                levelCode: string;
+                                /** Format: uuid */
+                                programId: string | null;
+                                /** Format: uuid */
+                                subjectId: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/classes/{id}": {
         parameters: {
             query?: never;

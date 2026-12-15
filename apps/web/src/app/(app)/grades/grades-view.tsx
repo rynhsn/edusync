@@ -20,8 +20,10 @@ import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyPanel, MODULE_TONE, Toolbar } from '@/components/ui-kit';
+import { keep, subjectsFor } from '@/lib/academic-mapping';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { semesterLabel } from '@/lib/semester-label';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { cn } from '@/lib/utils';
 import { AssessmentsPanel } from './assessments-panel';
 import { ObjectiveAchievementPanel } from './objective-achievement-panel';
@@ -81,12 +83,14 @@ export function GradesView() {
   });
   const classList = classes.data ?? [];
   const classId = classList.some((c) => c.id === classChoice) ? classChoice : (classList[0]?.id ?? '');
-  const subjectList = (subjects.data ?? []).filter(
+  const mapping = useAcademicMapping(semester?.academicYearId);
+  const teacherSubjects = (subjects.data ?? []).filter(
     (s) =>
       !restricted ||
       mine.data?.all ||
       mine.data?.items.some((a) => a.classId === classId && a.subjectId === s.id),
   );
+  const subjectList = keep(teacherSubjects, subjectsFor(mapping.data, { classId }), (s) => s.id);
   const subjectId = subjectList.some((s) => s.id === subjectChoice)
     ? subjectChoice
     : (subjectList[0]?.id ?? '');

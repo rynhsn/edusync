@@ -3285,6 +3285,8 @@
     "subjectsLink": "Buka Mata pelajaran",
     "changed": "Baris berubah: {count}",
     "noChanges": "Belum ada perubahan.",
+    "showOtherSubjects": "Tampilkan mapel lain ({count})",
+    "hideOtherSubjects": "Sembunyikan mapel lain",
     "invalidRows": "Ada isian yang tidak valid. Isi bilangan bulat 0 sampai 9999, atau kosongkan.",
     "save": "Simpan perubahan",
     "saving": "Menyimpan…",

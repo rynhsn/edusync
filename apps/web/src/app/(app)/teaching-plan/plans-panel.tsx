@@ -19,9 +19,11 @@ import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyPanel, MODULE_TONE, ToneBadge } from '@/components/ui-kit';
+import { keep, levelsFor } from '@/lib/academic-mapping';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { useSchoolLevels } from '@/lib/school-settings';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { cn } from '@/lib/utils';
 import { ObjectivePicker } from '../grades/objective-picker';
 import { downloadPlanDoc, loadDocContext } from './pdf/download';
@@ -417,7 +419,7 @@ function PlanForm({
   const queryClient = useQueryClient();
   const header = { header: schoolHeader(school.schoolId) };
   const levels = useSchoolLevels();
-  const levelList = levels.data ?? [];
+  const mapping = useAcademicMapping(yearId);
 
   const [title, setTitle] = useState(plan?.title ?? '');
   const [goals, setGoals] = useState(plan?.goals ?? '');
@@ -428,6 +430,18 @@ function PlanForm({
   const [levelCode, setLevelCode] = useState(plan?.levelCode ?? '');
   const [objectiveIds, setObjectiveIds] = useState<string[]>(plan?.objectives.map((o) => o.id) ?? []);
   const [error, setError] = useState<string | null>(null);
+  // Tingkat tersimpan di luar daftar tersaring tetap ditampilkan.
+  const baseLevels = keep(levels.data ?? [], levelsFor(mapping.data, { subjectId }), (l) => l.code);
+  const levelList =
+    levelCode !== '' && !baseLevels.some((l) => l.code === levelCode)
+      ? [
+          ...baseLevels,
+          {
+            code: levelCode,
+            label: (levels.data ?? []).find((l) => l.code === levelCode)?.label ?? levelCode,
+          },
+        ]
+      : baseLevels;
 
   const save = useMutation({
     mutationFn: async () => {

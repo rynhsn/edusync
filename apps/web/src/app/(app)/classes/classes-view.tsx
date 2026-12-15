@@ -40,6 +40,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { EmptyPanel, MODULE_TONE, StatCard, StatGrid, TONES, Toolbar, UserAvatar } from '@/components/ui-kit';
+import { subjectsFor } from '@/lib/academic-mapping';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey, errorKeyIn } from '@/lib/errors';
 import {
@@ -57,6 +58,7 @@ import {
   programConfigToDraft,
 } from '@/lib/level-config';
 import { useSchoolLevels } from '@/lib/school-settings';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { cn } from '@/lib/utils';
 
 /**
@@ -240,7 +242,17 @@ function CoTeachers({
 }
 
 /** Guru pengampu mata pelajaran di satu kelas. */
-function Assignments({ classId }: { classId: string }) {
+function Assignments({
+  classId,
+  level,
+  programId,
+  yearId,
+}: {
+  classId: string;
+  level: string;
+  programId: string | null;
+  yearId: string;
+}) {
   const t = useTranslations('classes');
   const te = useTranslations();
   const { school, can } = useSchool();
@@ -250,6 +262,7 @@ function Assignments({ classId }: { classId: string }) {
   const key = ['assignments', school.schoolId, classId];
   const [subjectId, setSubjectId] = useState('');
   const [teacherId, setTeacherId] = useState('');
+  const mapping = useAcademicMapping(yearId).data;
 
   const assignments = useQuery({
     queryKey: key,
@@ -288,6 +301,11 @@ function Assignments({ classId }: { classId: string }) {
   const unassigned = (subjects.data ?? []).filter(
     (s) => !(assignments.data ?? []).some((a) => a.subjectId === s.id),
   );
+  // Mapel yang sudah diampu di kelas ini tidak ditawarkan lagi; mapel tingkat/jurusan kelas ini tampil lebih dulu,
+  // sisanya tetap ada karena pemetaan mapel–kelas baru dibuat di sini.
+  const levelIds = subjectsFor(mapping, { level, programId });
+  const offerFirst = levelIds ? unassigned.filter((s) => levelIds.has(s.id)) : [];
+  const offerRest = levelIds ? unassigned.filter((s) => !levelIds.has(s.id)) : unassigned;
   const assignAll = useMutation({
     mutationFn: async (tid: string) => {
       await Promise.all(
@@ -366,7 +384,13 @@ function Assignments({ classId }: { classId: string }) {
               onChange={(e) => setSubjectId(e.target.value)}
             >
               <option value="">{t('choose')}</option>
-              {subjects.data.map((s) => (
+              {offerFirst.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+              {offerFirst.length > 0 && offerRest.length > 0 && <option disabled>──────────</option>}
+              {offerRest.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
@@ -437,7 +461,12 @@ export function ClassesView() {
     idPrefix: editing !== null ? 'class-edit' : 'class',
   });
   const [error, setError] = useState<string | null>(null);
-  const [assignFor, setAssignFor] = useState<{ id: string; name: string } | null>(null);
+  const [assignFor, setAssignFor] = useState<{
+    id: string;
+    name: string;
+    level: string;
+    programId: string | null;
+  } | null>(null);
   const emptyProgram = {
     code: '',
     name: '',
@@ -1061,7 +1090,13 @@ export function ClassesView() {
                         {
                           label: t('assignments'),
                           icon: UserCheck,
-                          onSelect: () => setAssignFor({ id: c.id, name: c.name }),
+                          onSelect: () =>
+                            setAssignFor({
+                              id: c.id,
+                              name: c.name,
+                              level: c.level,
+                              programId: c.programId ?? null,
+                            }),
                         },
                         ...(manage
                           ? [
@@ -1155,7 +1190,14 @@ export function ClassesView() {
               {t('assignments')} · {assignFor?.name}
             </DialogTitle>
           </DialogHeader>
-          {assignFor && <Assignments classId={assignFor.id} />}
+          {assignFor && (
+            <Assignments
+              classId={assignFor.id}
+              level={assignFor.level}
+              programId={assignFor.programId}
+              yearId={yearId}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </PageBody>

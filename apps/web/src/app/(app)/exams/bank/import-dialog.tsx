@@ -15,9 +15,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { ToneBadge } from '@/components/ui-kit';
+import { keep, levelsFor } from '@/lib/academic-mapping';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { buildTemplate, type ParsedImport, parseImportFile } from '@/lib/question-import';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { cn } from '@/lib/utils';
 import { IMPORT_ORDER, type ImportField, validateImport } from '../exam-validation';
 
@@ -86,6 +88,9 @@ export function ImportDialog({
     setSkipInvalid(false);
     setError(null);
   }, [open]);
+
+  const mapping = useAcademicMapping();
+  const levelOptions = keep(levels, levelsFor(mapping.data, { subjectId }), (l) => l.code);
 
   const body = (rows: ParsedImport['rows'], dryRun: boolean) => ({
     subjectId,
@@ -191,7 +196,12 @@ export function ImportDialog({
               {...validation.fieldProps('subjectId')}
               className={TOUCH_SELECT}
               value={subjectId}
-              onChange={(e) => setSubjectId(e.target.value)}
+              onChange={(e) => {
+                setSubjectId(e.target.value);
+                // Tingkat adalah pilihan opsional: kosongkan bila tak dipakai mapel baru.
+                const ok = levelsFor(mapping.data, { subjectId: e.target.value });
+                if (ok && ok.size > 0 && !ok.has(level)) setLevel('');
+              }}
             >
               {subjects.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -210,7 +220,7 @@ export function ImportDialog({
               onChange={(e) => setLevel(e.target.value)}
             >
               <option value="">{t('allLevels')}</option>
-              {levels.map((l) => (
+              {levelOptions.map((l) => (
                 <option key={l.id} value={l.code}>
                   {l.label}
                 </option>

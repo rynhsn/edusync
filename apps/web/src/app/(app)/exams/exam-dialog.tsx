@@ -14,9 +14,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { TimeField } from '@/components/ui/time-field';
+import { classesFor, keep } from '@/lib/academic-mapping';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { errorKey } from '@/lib/errors';
 import { semesterLabel } from '@/lib/semester-label';
+import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { EXAM_ORDER, type ExamField, validateExam } from './exam-validation';
 
 export interface ExamLike {
@@ -157,7 +159,15 @@ export function ExamDialog({
         }),
       ),
   });
-  const classList = classes.data ?? [];
+  const mapping = useAcademicMapping(semester?.academicYearId);
+  const allClasses = classes.data ?? [];
+  const narrowedClasses = keep(
+    allClasses,
+    classesFor(mapping.data, { subjectId: draft?.subjectId }),
+    (c) => c.id,
+  );
+  // Kelas yang sudah dicentang tetap tampil walau di luar hasil saringan.
+  const classList = allClasses.filter((c) => narrowedClasses.includes(c) || draft?.classIds.includes(c.id));
 
   const save = useMutation({
     mutationFn: async (d: Draft) => {
