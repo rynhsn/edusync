@@ -1030,6 +1030,13 @@
       "when": 1800337000000,
       "tag": "0146_school_report_subjects",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1800338000000,
+      "tag": "0147_wa_card_templates",
+      "breakpoints": true
     }
   ]
 }

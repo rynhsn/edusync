@@ -116,7 +116,7 @@ export async function issueOtp(
   }
   if (channel === 'email') {
     const mail = otpMessage('email', code) as { subject: string; text: string };
-    await db.transaction((tx) => enqueue(tx, QUEUES.emailSend, { to: target.email, ...mail }));
+    await db.transaction((tx) => enqueue(tx, QUEUES.emailSend, { to: target.email, code, ...mail }));
   } else if (target.phone) {
     await db.transaction((tx) =>
       enqueue(tx, QUEUES.whatsappOtp, {

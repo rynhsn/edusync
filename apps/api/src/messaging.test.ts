@@ -622,7 +622,7 @@ describe('pemicu: tap kiosk', () => {
     expect(ani[0]!.body).toContain('Ani');
     expect(ani[0]!.body).toContain('7A');
     expect(ani[0]!.body).toContain('Sekolah psn-');
-    expect(ani[0]!.body).toMatch(/pukul \d{2}:\d{2}/);
+    expect(ani[0]!.body).toMatch(/Jam tiba: \d{2}:\d{2}/);
     expect(ani[0]!.body).not.toContain('{{');
     // Tap kembali (already_in) tidak menambah pesan.
     expect((await tap(1)).json().result).toBe('already_in');

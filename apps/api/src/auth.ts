@@ -88,7 +88,7 @@ export function createAuth(env: Env, db: Db, hosts: HostResolver, outboxDb: Db) 
                 : null;
           if (!mail) return;
           void outboxDb
-            .transaction((tx) => enqueue(tx, QUEUES.emailSend, { to: email, ...mail }))
+            .transaction((tx) => enqueue(tx, QUEUES.emailSend, { to: email, code: otp, ...mail }))
             .catch(() => {});
         },
         // Ganti email: kode dikirim ke ALAMAT BARU, jadi hanya pemilik alamat itu yang bisa memakainya.

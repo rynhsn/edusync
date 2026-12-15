@@ -19,6 +19,8 @@ export const emailSendPayload = z.object({
   subject: z.string().min(1).max(200),
   text: z.string().min(1),
   html: z.string().optional(),
+  /** Kode sekali pakai; worker menampilkannya dalam kotak besar di email HTML. */
+  code: z.string().max(12).optional(),
 });
 
 export const whatsappOtpPayload = z.object({

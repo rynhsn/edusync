@@ -1,6 +1,7 @@
 import type { SmtpConfig, SmtpResolver } from '@edusync/billing';
 import type { PayloadOf, QUEUES } from '@edusync/jobs';
 import nodemailer, { type Transporter } from 'nodemailer';
+import { renderEmail } from './email-layout';
 import type { Env } from './env';
 
 /** Konfigurasi SMTP dari variabel lingkungan: dasar yang ditimpa pengaturan di konsol platform. */
@@ -53,6 +54,6 @@ export async function sendEmail(
     to: mail.to,
     subject: mail.subject,
     text: mail.text,
-    ...(mail.html ? { html: mail.html } : {}),
+    html: renderEmail(mail),
   });
 }

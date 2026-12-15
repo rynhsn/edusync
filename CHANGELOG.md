@@ -7,6 +7,15 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.36.0] - 2026-12-15
+
+### Diubah
+
+- Email: semua email Edusync memakai tampilan HTML bermerek (kepala hijau toska, judul, catatan kaki). Kode sekali
+  pakai tampil besar dalam kotak, tautan menjadi tombol; versi teks polos tetap ikut dikirim.
+- WhatsApp: templat bawaan notifikasi otomatis dan pesan langsung berbentuk kartu (judul tebal, rincian per baris,
+  penutup). Migrasi 0147 memperbarui templat sekolah yang masih sama persis dengan teks bawaan lama.
+
 ## [0.35.0] - 2026-12-14
 
 ### Ditambahkan

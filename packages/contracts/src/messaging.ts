@@ -56,26 +56,102 @@ export const EVENT_PLACEHOLDERS: Readonly<Record<EventKey, readonly Placeholder[
   report_card: ['student', 'class', 'school', 'semester'],
 };
 
+// Bentuk kartu: judul tebal, salam, rincian per baris, penutup. Migrasi 0147 memperbarui templat sekolah yang
+// masih sama persis dengan teks bawaan lama.
 export const DEFAULT_TEMPLATES: Readonly<Record<EventKey, string>> = {
-  arrival:
-    'Yth. Bapak/Ibu, {{student}} ({{class}}) telah tiba di {{school}} pada pukul {{time}}. Terima kasih.',
-  departure:
-    'Yth. Bapak/Ibu, {{student}} ({{class}}) telah meninggalkan {{school}} pada pukul {{time}}. Terima kasih.',
-  absent:
-    'Yth. Bapak/Ibu, hingga saat ini {{student}} ({{class}}) belum tercatat hadir di {{school}} pada {{date}}. ' +
-    'Mohon konfirmasi bila berhalangan hadir.',
-  skipped_class:
-    'Yth. Bapak/Ibu, {{student}} ({{class}}) tercatat hadir di {{school}} tetapi tidak mengikuti pelajaran ' +
-    '{{subject}} pada {{date}} ({{time}}). Mohon perhatiannya.',
-  payment:
-    'Yth. Bapak/Ibu, pembayaran {{title}} untuk {{student}} sebesar {{amount}} telah kami terima ' +
-    '(kwitansi {{receipt}}, {{date}}). Terima kasih. {{school}}',
-  overdue:
-    'Yth. Bapak/Ibu, tagihan {{title}} untuk {{student}} sebesar {{amount}} telah jatuh tempo pada {{due}}. ' +
-    'Mohon segera diselesaikan. Terima kasih. {{school}}',
-  report_card:
-    'Yth. Bapak/Ibu, rapor {{student}} ({{class}}) semester {{semester}} telah terbit. ' +
-    'Silakan menghubungi {{school}} untuk pengambilan rapor.',
+  arrival: [
+    '✅ *Kabar Kedatangan*',
+    '',
+    'Yth. Bapak/Ibu wali murid,',
+    'Ananda sudah tiba di {{school}}.',
+    '',
+    'Nama: {{student}}',
+    'Kelas: {{class}}',
+    'Tanggal: {{date}}',
+    'Jam tiba: {{time}}',
+    '',
+    'Terima kasih.',
+  ].join('\n'),
+  departure: [
+    '🏠 *Kabar Kepulangan*',
+    '',
+    'Yth. Bapak/Ibu wali murid,',
+    'Ananda sudah meninggalkan {{school}}.',
+    '',
+    'Nama: {{student}}',
+    'Kelas: {{class}}',
+    'Tanggal: {{date}}',
+    'Jam pulang: {{time}}',
+    '',
+    'Mohon pastikan Ananda tiba di rumah dengan selamat. Terima kasih.',
+  ].join('\n'),
+  absent: [
+    '⚠️ *Belum Tercatat Hadir*',
+    '',
+    'Yth. Bapak/Ibu wali murid,',
+    'Hingga saat ini Ananda belum tercatat hadir di {{school}}.',
+    '',
+    'Nama: {{student}}',
+    'Kelas: {{class}}',
+    'Tanggal: {{date}}',
+    '',
+    'Bila Ananda sakit atau ada keperluan, mohon kabari wali kelas. Terima kasih.',
+  ].join('\n'),
+  skipped_class: [
+    '📚 *Tidak Mengikuti Pelajaran*',
+    '',
+    'Yth. Bapak/Ibu wali murid,',
+    'Ananda tercatat hadir di {{school}}, tetapi tidak mengikuti pelajaran berikut.',
+    '',
+    'Nama: {{student}}',
+    'Kelas: {{class}}',
+    'Pelajaran: {{subject}}',
+    'Tanggal: {{date}}',
+    'Jam: {{time}}',
+    '',
+    'Mohon perhatian dan bimbingannya. Terima kasih.',
+  ].join('\n'),
+  payment: [
+    '🧾 *Pembayaran Diterima*',
+    '',
+    'Yth. Bapak/Ibu wali murid,',
+    'Pembayaran berikut sudah kami terima.',
+    '',
+    'Nama: {{student}}',
+    'Pembayaran: {{title}}',
+    'Jumlah: *{{amount}}*',
+    'No. kwitansi: {{receipt}}',
+    'Tanggal: {{date}}',
+    '',
+    'Terima kasih.',
+    '_{{school}}_',
+  ].join('\n'),
+  overdue: [
+    '⏰ *Pengingat Tagihan*',
+    '',
+    'Yth. Bapak/Ibu wali murid,',
+    'Tagihan berikut sudah melewati jatuh tempo.',
+    '',
+    'Nama: {{student}}',
+    'Tagihan: {{title}}',
+    'Sisa: *{{amount}}*',
+    'Jatuh tempo: {{due}}',
+    '',
+    'Mohon segera diselesaikan. Abaikan pesan ini bila sudah membayar. Terima kasih.',
+    '_{{school}}_',
+  ].join('\n'),
+  report_card: [
+    '📘 *Rapor Sudah Terbit*',
+    '',
+    'Yth. Bapak/Ibu wali murid,',
+    'Rapor Ananda sudah terbit.',
+    '',
+    'Nama: {{student}}',
+    'Kelas: {{class}}',
+    'Semester: {{semester}}',
+    '',
+    'Silakan hubungi {{school}} untuk pengambilan rapor. Terima kasih.',
+  ].join('\n'),
 };
 
 const PLACEHOLDER_RE = /\{\{\s*([a-zA-Z_]+)\s*\}\}/g;
@@ -201,19 +277,41 @@ export const DIRECT_TEMPLATES: readonly { key: string; name: string; body: strin
   {
     key: 'parent_call',
     name: 'Pemanggilan orang tua',
-    body:
-      'Yth. Bapak/Ibu {{guardian}}, kami mohon kehadiran Bapak/Ibu di {{school}} terkait {{student}} ({{class}}). ' +
-      'Mohon konfirmasi waktu kehadiran. Terima kasih.',
+    body: [
+      '📩 *Undangan ke Sekolah*',
+      '',
+      'Yth. Bapak/Ibu {{guardian}},',
+      'Kami mohon kehadiran Bapak/Ibu di {{school}} terkait Ananda berikut.',
+      '',
+      'Nama: {{student}}',
+      'Kelas: {{class}}',
+      '',
+      'Mohon konfirmasi waktu kehadiran Bapak/Ibu. Terima kasih.',
+    ].join('\n'),
   },
   {
     key: 'info',
     name: 'Pemberitahuan umum',
-    body: 'Yth. Bapak/Ibu {{guardian}}, kami sampaikan informasi dari {{school}} mengenai {{student}} ({{class}}): ',
+    body: [
+      '📢 *Informasi Sekolah*',
+      '',
+      'Yth. Bapak/Ibu {{guardian}},',
+      'Berikut informasi dari {{school}} mengenai {{student}} ({{class}}):',
+      '',
+      '',
+    ].join('\n'),
   },
   {
     key: 'staff',
     name: 'Pemberitahuan staf',
-    body: 'Yth. Bapak/Ibu {{teacher}}, berikut informasi dari {{school}} pada {{date}}: ',
+    body: [
+      '📢 *Informasi untuk Staf*',
+      '',
+      'Yth. Bapak/Ibu {{teacher}},',
+      'Berikut informasi dari {{school}} ({{date}}):',
+      '',
+      '',
+    ].join('\n'),
   },
 ];
 
