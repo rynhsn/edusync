@@ -7,6 +7,13 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.40.1] - 2026-12-15
+
+### Diubah
+
+- Halaman rapor: rapor sementara menjadi pilihan di dialog Unduh (sekelas dan per siswa), bersama Rapor, Rapor sekolah,
+  dan Leger; tombol dan menu rapor sementara yang terpisah dihapus.
+
 ## [0.40.0] - 2026-12-15
 
 ### Ditambahkan
