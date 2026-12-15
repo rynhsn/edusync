@@ -407,11 +407,15 @@ export async function runMerge(
     ).length;
   }
   for (const s of p.sources) {
-    // Nama ATP diberi akhiran mapel asal agar tidak bentrok dengan ATP mapel tujuan (unik per mapel, tahun, nama, tingkat).
+    // Nama ATP diberi akhiran mapel asal agar tidak bentrok dengan ATP mapel tujuan (unik per mapel, tahun, nama, tingkat),
+    // kecuali namanya sudah memuat nama mapel asal.
     counts.flows += (
       await tx
         .update(learningFlow)
-        .set({ subjectId: T, name: sql`left(${learningFlow.name} || ' – ' || ${s.name}, 120)` })
+        .set({
+          subjectId: T,
+          name: sql`case when strpos(${learningFlow.name}, ${s.name}) > 0 then ${learningFlow.name} else left(${learningFlow.name} || ' – ' || ${s.name}, 120) end`,
+        })
         .where(and(eq(learningFlow.subjectId, s.id), inArray(learningFlow.levelCode, p.levels)))
         .returning({ id: learningFlow.id })
     ).length;
