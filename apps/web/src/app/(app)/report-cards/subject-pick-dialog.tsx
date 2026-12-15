@@ -18,6 +18,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { useSubjectGroups } from '@/lib/use-subject-groups';
+import { InterimFields, today, useInterimMissing } from './interim-download';
 
 const NO_GROUP = '';
 
@@ -115,12 +116,17 @@ export function SubjectGroupPicker({
   );
 }
 
-/** Pilihan unduhan: `school` = mapel rapor sekolah (null = tidak diunduh). */
-export type DownloadChoice = { report: boolean; school: Set<string> | null; ledger: boolean };
+/** Pilihan unduhan: `school` = mapel rapor sekolah, `interim` = tanggal rapor sementara (null = tidak diunduh). */
+export type DownloadChoice = {
+  report: boolean;
+  school: Set<string> | null;
+  interim: string | null;
+  ledger: boolean;
+};
 
 /**
  * Satu dialog untuk semua unduhan rapor: rapor, rapor sekolah (mapel terpilih, mis. yang tidak dicetak di
- * e-Rapor), dan leger (hanya sekelas). Mapel rapor sekolah mulai dari Pengaturan rapor; perubahan di sini hanya
+ * e-Rapor), rapor sementara, dan leger (hanya sekelas). Mapel rapor sekolah mulai dari Pengaturan rapor; perubahan di sini hanya
  * untuk unduhan ini.
  */
 export function DownloadDialog({
@@ -145,6 +151,9 @@ export function DownloadDialog({
   const [report, setReport] = useState(true);
   const [school, setSchool] = useState(false);
   const [ledger, setLedger] = useState(false);
+  const [interim, setInterim] = useState(false);
+  const [interimDate, setInterimDate] = useState(today);
+  const interimMissing = useInterimMissing(open && interim);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const saved = useSchoolReportSubjects(open);
   const classWide = studentName === null;
@@ -169,11 +178,20 @@ export function DownloadDialog({
       set: setSchool,
       show: subjects.length > 0,
     },
+    {
+      id: 'dl-interim',
+      label: t('kindInterim'),
+      hint: t('kindInterimHint'),
+      checked: interim,
+      set: setInterim,
+      show: true,
+    },
     { id: 'dl-ledger', label: t('ledger'), checked: ledger, set: setLedger, show: classWide },
   ].filter((k) => k.show);
   const wantSchool = school && subjects.length > 0;
   const wantLedger = ledger && classWide;
-  const nothing = !report && !wantSchool && !wantLedger;
+  const nothing = !report && !wantSchool && !interim && !wantLedger;
+  const interimBlocked = interim && interimMissing !== false;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -204,10 +222,25 @@ export function DownloadDialog({
             </p>
           </div>
         )}
+        {interim && interimMissing !== undefined && (
+          <InterimFields missing={interimMissing} date={interimDate} onDate={setInterimDate} />
+        )}
         <DialogFooter>
           <Button
-            disabled={nothing || (wantSchool && (picked.size === 0 || saved.isPending)) || !!busyLabel}
-            onClick={() => onDownload({ report, school: wantSchool ? picked : null, ledger: wantLedger })}
+            disabled={
+              nothing ||
+              interimBlocked ||
+              (wantSchool && (picked.size === 0 || saved.isPending)) ||
+              !!busyLabel
+            }
+            onClick={() =>
+              onDownload({
+                report,
+                school: wantSchool ? picked : null,
+                interim: interim ? interimDate || today() : null,
+                ledger: wantLedger,
+              })
+            }
           >
             <Download className="size-4" /> {busyLabel ?? t('download')}
           </Button>

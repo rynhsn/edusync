@@ -6,7 +6,6 @@ import {
   CalendarRange,
   Download,
   Eye,
-  FileText,
   Gauge,
   ListChecks,
   ListFilter,
@@ -59,7 +58,7 @@ import {
 } from '@/lib/report-v2';
 import { semesterLabel } from '@/lib/semester-label';
 import { cn } from '@/lib/utils';
-import { InterimDialog } from './interim-dialog';
+import { downloadInterim } from './interim-download';
 import { NarrativesPanel } from './narratives-panel';
 import { NotesDialog } from './notes-dialog';
 import { downloadClassReportCardsPdf, downloadReportCardPdf, exportLedgerExcel } from './pdf/download';
@@ -195,8 +194,7 @@ export function ReportCardsView() {
   const [preview, setPreview] = useState<Target | null>(null);
   const [noteFor, setNoteFor] = useState<Target | null>(null);
   const [responsesFor, setResponsesFor] = useState<Target | null>(null);
-  const [interimFor, setInterimFor] = useState<Target | null>(null);
-  const [dialog, setDialog] = useState<'finalize' | 'incomplete' | 'reopen' | 'interim' | null>(null);
+  const [dialog, setDialog] = useState<'finalize' | 'incomplete' | 'reopen' | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [downloadFor, setDownloadFor] = useState<Target | 'class' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -340,11 +338,28 @@ export function ReportCardsView() {
     }
   }
 
+  async function downloadInterimFor(date: string, student: Target | null) {
+    try {
+      await downloadInterim(queryClient, school.schoolId, {
+        semesterId,
+        classId,
+        className,
+        semesterName: semester?.name ?? '',
+        date,
+        student,
+      });
+      toast.success(t('interimDone'));
+    } catch (e) {
+      toast.error(e instanceof ApiError ? te(errorKey(e)) : t('pdfError'));
+    }
+  }
+
   async function runDownload(choice: DownloadChoice) {
     const student = downloadFor === 'class' ? null : downloadFor;
     setBusy(true);
     try {
       if (choice.report || choice.school) await downloadPdfs(choice, student);
+      if (choice.interim) await downloadInterimFor(choice.interim, student);
       if (choice.ledger) await downloadLedger();
     } finally {
       setBusy(false);
@@ -395,9 +410,6 @@ export function ReportCardsView() {
                 onClick={() => setDownloadFor('class')}
               >
                 <Download className="size-4" /> {t('download')}
-              </Button>
-              <Button variant="outline" disabled={rows.length === 0} onClick={() => setDialog('interim')}>
-                <FileText className="size-4" /> {t('interimButton')}
               </Button>
               <Button disabled={rows.length === 0 || allFinal} onClick={() => setDialog('finalize')}>
                 <Lock className="size-4" /> {t('finalizeClass')}
@@ -645,15 +657,6 @@ export function ReportCardsView() {
                             disabled: busy,
                             onSelect: () => setDownloadFor(target),
                           },
-                          {
-                            key: 'interim',
-                            label: t('interimButton'),
-                            icon: FileText,
-                            onSelect: () => {
-                              setInterimFor(target);
-                              setDialog('interim');
-                            },
-                          },
                         ]}
                       />
                     </div>
@@ -684,18 +687,6 @@ export function ReportCardsView() {
       <NotesDialog semesterId={semesterId} target={noteFor} onClose={() => setNoteFor(null)} />
       <ResponsesDialog semesterId={semesterId} target={responsesFor} onClose={() => setResponsesFor(null)} />
 
-      <InterimDialog
-        open={dialog === 'interim'}
-        onClose={() => {
-          setDialog(null);
-          setInterimFor(null);
-        }}
-        student={interimFor}
-        semesterId={semesterId}
-        classId={classId}
-        className={className}
-        semesterName={semester?.name ?? ''}
-      />
       <ConfirmDialog
         open={dialog === 'finalize'}
         title={t('finalizeTitle')}

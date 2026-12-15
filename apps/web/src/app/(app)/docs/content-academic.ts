@@ -597,8 +597,8 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             body: 'Rapor sementara adalah cetakan nilai tengah semester per murid, satu halaman per murid, dengan kop sekolah, identitas murid, dan tabel mata pelajaran yang dikelompokkan menurut kelompok mapel. Kolom nilainya diatur sekolah di Pengaturan rapor, tab Rapor sementara: pilih 1 sampai 6 komponen penilaian, urutkan, dan beri judul kolom bila perlu (kosong memakai nama komponen, misalnya Penilaian Harian atau ATS). Anda juga mengatur tiga baris judul (boleh memakai {tahun} dan {semester}), tampil tidaknya judul kelompok mapel, dan tempat pada baris tanda tangan; kertas, kop, urutan bagian, dan penanda tangan diatur di tab yang sama sambil melihat pratinjau. Rapor sementara bisa dicetak sekelas atau per murid lewat menu baris murid. Setiap sel berisi rata-rata persen skor murid pada komponen itu, dibulatkan, dan tanda - bila belum ada skor. Asesmen awal tidak dihitung. Nilainya dihitung dari data terkini, bukan dari rapor final.',
             steps: [
               'Buka Pengaturan rapor, buka tab Rapor sementara, isi kolom nilai dan judul, lalu klik Simpan.',
-              'Buka menu Rapor, pilih semester dan kelas, lalu klik Rapor sementara.',
-              'Pilih tanggal rapor, lalu klik Unduh PDF.',
+              'Buka menu Rapor, pilih semester dan kelas, lalu klik Unduh (atau Unduh di menu baris murid untuk satu murid).',
+              'Centang Rapor sementara (PDF), pilih tanggal rapor, lalu klik Unduh.',
             ],
             href: '/report-cards',
             warning:
@@ -783,8 +783,8 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             body: 'The interim report is a printout of mid-semester scores per student, one page per student, with the school letterhead, the student identity, and a subject table grouped by subject group. The school sets the score columns in Report card settings, on the Interim report tab: pick 1 to 6 grade components, put them in order, and give each column a heading if needed (empty uses the component name, for example Daily assessment or ATS). You also set the three title lines (you may use {tahun} and {semester}), whether subject group headings show, and the place on the signature line; paper, letterhead, section order, and signers are set on the same tab with a live preview. Print it for a whole class or for one student from the student row menu. Each cell holds the rounded mean percent of the student scores in that component, and - when there are none. Initial assessments are not counted. Scores are calculated from current data, not from the final report card.',
             steps: [
               'Open Report card settings, open the Interim report tab, fill in the columns and titles, and click Save.',
-              'Open the Report cards menu, pick the semester and class, and click Interim report.',
-              'Choose the report date and click Download PDF.',
+              'Open the Report cards menu, pick the semester and class, and click Download (or Download in a student row menu for one student).',
+              'Tick Interim report (PDF), choose the report date, and click Download.',
             ],
             href: '/report-cards',
             warning:
@@ -969,8 +969,8 @@ export const ACADEMIC_DOCS: DocArticle[] = [
             body: 'Rapor samentara nyaéta citakan nilai pertengahan semester per murid, hiji kaca per murid, kalayan kop sakola, identitas murid, jeung tabel mata pelajaran nu dikelompokkeun nurutkeun kelompok mapel. Kolom nilaina diatur ku sakola dina Setélan rapor, tab Rapor samentara: pilih 1 nepi ka 6 komponén panilaian, urutkeun, jeung méré judul kolom upami perlu (kosong maké ngaran komponén, upamana Penilaian Harian atawa ATS). Anjeun ogé ngatur tilu baris judul (tiasa maké {tahun} jeung {semester}), muncul henteuna judul kelompok mapel, jeung tempat dina baris tanda tangan; kertas, kop, runtuyan bagian, jeung panandatangan diatur dina tab nu sarua bari ningali pratinjau. Rapor samentara tiasa dicitak sakelas atawa per murid tina ménu baris murid. Unggal sél eusina rata-rata persén skor murid dina komponén éta, dibuleudkeun, jeung - upami can aya skor. Asesmen awal teu diétang. Nilaina diitung tina data pangpayunna, lain tina rapor final.',
             steps: [
               'Buka Setélan rapor, buka tab Rapor samentara, eusian kolom peunteun jeung judul, tuluy klik Simpen.',
-              'Buka ménu Rapor, pilih semester jeung kelas, tuluy klik Rapor samentara.',
-              'Pilih tanggal rapor, tuluy klik Undeur PDF.',
+              'Buka ménu Rapor, pilih semester jeung kelas, tuluy klik Undeur (atawa Undeur dina ménu baris murid pikeun hiji murid).',
+              'Céntang Rapor samentara (PDF), pilih tanggal rapor, tuluy klik Undeur.',
             ],
             href: '/report-cards',
             warning:
