@@ -7,6 +7,22 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.40.0] - 2026-12-15
+
+### Ditambahkan
+
+- Guru: gelar depan dan gelar belakang (form guru, profil guru, impor). Nama bergelar dipakai di semua tampilan dan
+  dokumen: rapor, leger, jadwal, ujian, pesan, dan pemilih guru.
+- Rapor: jumlah sakit, izin, dan tanpa keterangan bisa diisi tangan per siswa di dialog Catatan rapor
+  (`PUT /v1/report-cards/attendance`), menggantikan hitungan absensi harian di rapor dan leger.
+
+### Diubah
+
+- Halaman rapor: satu tombol Unduh dengan pilihan Rapor, Rapor sekolah (dulu "rapor pilih mapel"), dan Leger; boleh
+  memilih beberapa sekaligus, juga per siswa.
+- Rapor dan leger mencantumkan mapel yang diampu di kelas walau belum dinilai (nilai kosong), supaya kelihatan mana
+  yang belum diisi. Finalisasi memperingatkan nilai belum lengkap untuk mapel itu.
+
 ## [0.39.0] - 2026-12-15
 
 ### Ditambahkan
