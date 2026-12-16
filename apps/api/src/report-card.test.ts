@@ -707,6 +707,14 @@ describe('kesiapan rapor', () => {
     const doc = (await call('GET', docUrl(ids.ani), waliCookie)).json();
     expect(doc.subjects.map((x: { name: string }) => x.name)).toEqual(['IPA', 'Matematika', 'Seni Budaya']);
     expect(doc.subjects[2]).toMatchObject({ final: null, predicate: null });
+    // Kolom Urutan di bank data mapel mendahului nama.
+    await db.update(subject).set({ sortOrder: -1 }).where(eq(subject.id, seni!.id));
+    const ordered = (await call('GET', docUrl(ids.ani), waliCookie)).json();
+    expect(ordered.subjects.map((x: { name: string }) => x.name)).toEqual([
+      'Seni Budaya',
+      'IPA',
+      'Matematika',
+    ]);
     const ledger = (
       await call(
         'GET',

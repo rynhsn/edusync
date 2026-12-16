@@ -88,7 +88,7 @@ export async function verifyFinalReports(tx: Tx): Promise<VerifyClassResult[]> {
           .select({ id: subject.id, name: subject.name })
           .from(subject)
           .where(inArray(subject.id, subjectIds))
-          .orderBy(asc(subject.name)),
+          .orderBy(asc(subject.sortOrder), asc(subject.name)),
         grades: rawGrades,
         takers,
         studentIds: withSnapshot.map((m) => m.studentId),

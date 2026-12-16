@@ -307,6 +307,7 @@ export async function loadInternship(tx: Tx, semesterId: string, studentIds: str
       endsOn: pklPeriod.endsOn,
       subjectId: subject.id,
       subjectName: subject.name,
+      subjectSortOrder: subject.sortOrder,
       partner: pklPartner.name,
       schoolSupervisor: teacher.fullName,
       industrySupervisor: pklPlacement.industrySupervisorName,
@@ -338,11 +339,11 @@ export async function loadInternship(tx: Tx, semesterId: string, studentIds: str
     pklThresholds(tx),
     pklWeights(tx),
   ]);
-  const subjects = new Map<string, { id: string; name: string }>();
+  const subjects = new Map<string, { id: string; name: string; sortOrder: number }>();
   const entries = new Map<string, ReportInternship>();
   const finals = new Map<string, Map<string, number[]>>();
   for (const r of rows) {
-    subjects.set(r.subjectId, { id: r.subjectId, name: r.subjectName });
+    subjects.set(r.subjectId, { id: r.subjectId, name: r.subjectName, sortOrder: r.subjectSortOrder });
     const result = pklResult(
       aspects,
       scores.filter((x) => x.placementId === r.placementId),
@@ -392,6 +393,10 @@ export async function loadInternship(tx: Tx, semesterId: string, studentIds: str
   return { subjects: [...subjects.values()], grades, takers, entries };
 }
 
+/** Urutan mapel rapor: kolom Urutan di bank data mapel, lalu nama. */
+const bySubjectOrder = (a: { name: string; sortOrder: number }, b: { name: string; sortOrder: number }) =>
+  a.sortOrder - b.sortOrder || a.name.localeCompare(b.name);
+
 export async function loadClassContext(
   tx: Tx,
   sem: SemesterRow,
@@ -421,22 +426,18 @@ export async function loadClassContext(
   const [graded, assigned] = await Promise.all([
     assessedSubjects(tx, sem.id, cls.id, notCountedComponentIds(components)),
     tx
-      .select({ id: subject.id, name: subject.name })
+      .select({ id: subject.id, name: subject.name, sortOrder: subject.sortOrder })
       .from(teachingAssignment)
       .innerJoin(subject, eq(subject.id, teachingAssignment.subjectId))
       .where(eq(teachingAssignment.classId, cls.id)),
   ]);
   const ungraded = assigned.filter((a) => !graded.some((g) => g.id === a.id));
-  const assessed = ungraded.length
-    ? [...graded, ...ungraded].sort((a, b) => a.name.localeCompare(b.name))
-    : graded;
+  const assessed = ungraded.length ? [...graded, ...ungraded].sort(bySubjectOrder) : graded;
   const studentIds = [...new Set([...roster.map((s) => s.id), ...extraStudentIds])];
   // PKL (5.4): periode yang ditautkan ke semester ini menambah mapel PKL; tanpa tautan hasilnya null dan semua di bawah identik.
   const pkl = sch?.hasPkl ? await loadInternship(tx, sem.id, studentIds) : null;
   const rawSubjects = pkl
-    ? [...assessed, ...pkl.subjects.filter((p) => !assessed.some((a) => a.id === p.id))].sort((a, b) =>
-        a.name.localeCompare(b.name),
-      )
+    ? [...assessed, ...pkl.subjects.filter((p) => !assessed.some((a) => a.id === p.id))].sort(bySubjectOrder)
     : assessed;
   // Satu kueri batch (dua bila ada mapel pilihan) tanpa memandang jumlah murid; sekolah tanpa penanda mendapat null.
   const choice = await takersOf(tx, {

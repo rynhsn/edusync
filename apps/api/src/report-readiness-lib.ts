@@ -79,7 +79,7 @@ export async function reportReadiness(tx: Tx, semesterId: string, cls: ClassRow)
         .select({ id: subject.id, name: subject.name })
         .from(subject)
         .where(inArray(subject.id, ids))
-        .orderBy(asc(subject.name))
+        .orderBy(asc(subject.sortOrder), asc(subject.name))
     : [];
   const done = new Set(assessed.map((s) => s.id));
   const subjects: ReadinessSubject[] = names.map((s) => {

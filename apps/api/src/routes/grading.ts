@@ -2116,7 +2116,7 @@ export async function gradingRoutes(instance: FastifyInstance) {
               .select({ id: subject.id, name: subject.name })
               .from(subject)
               .where(inArray(subject.id, subjectIds))
-              .orderBy(asc(subject.name))
+              .orderBy(asc(subject.sortOrder), asc(subject.name))
           : [];
 
         const cfg = await loadGradingConfig(tx, semesterId);

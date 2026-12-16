@@ -270,7 +270,7 @@ export async function assessedSubjects(
     );
   if (assessed.length === 0) return [];
   return tx
-    .select({ id: subject.id, name: subject.name })
+    .select({ id: subject.id, name: subject.name, sortOrder: subject.sortOrder })
     .from(subject)
     .where(
       inArray(
@@ -278,5 +278,5 @@ export async function assessedSubjects(
         assessed.map((a) => a.subjectId),
       ),
     )
-    .orderBy(asc(subject.name));
+    .orderBy(asc(subject.sortOrder), asc(subject.name));
 }

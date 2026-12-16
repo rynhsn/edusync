@@ -2964,7 +2964,7 @@
     "groupNone": "No group",
     "localContent": "Local content",
     "sortOrder": "Order",
-    "sortOrderHint": "Smaller numbers appear first in the curriculum structure.",
+    "sortOrderHint": "Smaller numbers appear first in the curriculum structure, report cards, ledger, and grade recap.",
     "active": "Active",
     "activeHint": "Inactive subjects do not appear in new lesson-period grids.",
     "inactive": "Inactive",

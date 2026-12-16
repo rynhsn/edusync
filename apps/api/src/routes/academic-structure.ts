@@ -420,14 +420,15 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
       schema: {
         tags: ['Academic'],
         summary: 'Daftar mata pelajaran',
-        description: 'Izin: `subject:read`.',
+        description:
+          'Izin: `subject:read`. Urut menurut `sortOrder` lalu nama; urutan yang sama dipakai rapor, leger, dan rekap nilai.',
         headers: schoolHeader,
         response: { 200: z.array(subjectSchema), ...guarded },
       },
     },
     async (request) =>
       tenant(request, async (tx) =>
-        (await tx.select().from(subject).orderBy(asc(subject.name))).map(subjectOut),
+        (await tx.select().from(subject).orderBy(asc(subject.sortOrder), asc(subject.name))).map(subjectOut),
       ),
   );
 
@@ -863,7 +864,7 @@ export async function academicStructureRoutes(instance: FastifyInstance) {
           .innerJoin(subject, eq(subject.id, teachingAssignment.subjectId))
           .innerJoin(teacher, eq(teacher.id, teachingAssignment.teacherId))
           .where(eq(teachingAssignment.classId, request.params.id))
-          .orderBy(asc(subject.name));
+          .orderBy(asc(subject.sortOrder), asc(subject.name));
         const co = await tx
           .select({
             subjectId: teachingAssignmentCoTeacher.subjectId,

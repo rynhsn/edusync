@@ -2964,7 +2964,7 @@
     "groupNone": "Tanpa kelompok",
     "localContent": "Muatan lokal",
     "sortOrder": "Urutan",
-    "sortOrderHint": "Angka kecil tampil lebih dulu di struktur kurikulum.",
+    "sortOrderHint": "Angka kecil tampil lebih dulu di struktur kurikulum, rapor, leger, dan rekap nilai.",
     "active": "Aktif",
     "activeHint": "Mapel nonaktif tidak muncul di grid jam pelajaran baru.",
     "inactive": "Nonaktif",

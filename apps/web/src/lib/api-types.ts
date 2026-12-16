@@ -11744,7 +11744,7 @@ export interface paths {
         };
         /**
          * Daftar mata pelajaran
-         * @description Izin: `subject:read`.
+         * @description Izin: `subject:read`. Urut menurut `sortOrder` lalu nama; urutan yang sama dipakai rapor, leger, dan rekap nilai.
          */
         get: {
             parameters: {
