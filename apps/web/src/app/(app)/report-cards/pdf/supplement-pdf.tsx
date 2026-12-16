@@ -110,11 +110,11 @@ function Cover({
       {second ? <Image src={second} style={s.coverLogo} /> : <View style={s.coverLogo} />}
       <Text style={s.coverTitle}>{title}</Text>
       {kop.logo ? <Image src={kop.logo} style={s.schoolLogo} /> : <View style={s.schoolLogo} />}
-      <View>
+      <View style={{ alignItems: 'center' }}>
         <Text style={s.boxLabel}>Nama Peserta Didik</Text>
         <Text style={s.box}>{student.name.toUpperCase()}</Text>
       </View>
-      <View>
+      <View style={{ alignItems: 'center' }}>
         <Text style={s.boxLabel}>NISN / NIS</Text>
         <Text style={s.box}>
           {text(student.nisn)} / {text(student.nis)}
