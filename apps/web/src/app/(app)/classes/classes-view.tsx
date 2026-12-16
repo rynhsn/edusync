@@ -121,7 +121,9 @@ function ProgramConfigFields({
   );
 }
 
-/** Pengampu bersama (team teaching) satu mapel di satu kelas: daftar, tambah (guru + nama bagian), dan lepas. */
+type TeacherOption = { id: string; fullName: string; status: string };
+
+/** Guru pendamping (team teaching) satu mapel di satu kelas: chip per guru (lepas dengan ×) dan tambah. */
 function CoTeachers({
   classId,
   subjectId,
@@ -135,7 +137,7 @@ function CoTeachers({
   subjectId: string;
   mainTeacherId: string;
   coTeachers: { teacherId: string; teacherName: string; partLabel: string | null }[];
-  teachers: { id: string; name: string; fullName: string; status: string }[];
+  teachers: TeacherOption[];
   manage: boolean;
   onChanged: () => void;
 }) {
@@ -177,46 +179,52 @@ function CoTeachers({
 
   if (coTeachers.length === 0 && !manage) return null;
   return (
-    <div className="grid w-full gap-1 pl-3 text-xs" title={t('coTeachersHint')}>
+    <div className="flex flex-wrap items-center gap-1.5 text-xs" title={t('coTeachersHint')}>
       {coTeachers.map((c) => (
-        <div key={c.teacherId} className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-muted-foreground">
-            {t('coTeachers')}: {c.teacherName}
-            {c.partLabel ? ` · ${c.partLabel}` : ''}
-          </span>
+        <span
+          key={c.teacherId}
+          className="bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2.5"
+        >
+          {c.teacherName}
+          {c.partLabel ? <span className="text-muted-foreground">· {c.partLabel}</span> : null}
           {manage && (
-            <Button
-              size="sm"
-              variant="ghost"
+            <button
+              type="button"
+              className="hover:bg-background rounded-full p-0.5"
+              aria-label={t('coRemove', { name: c.teacherName })}
               disabled={remove.isPending}
               onClick={() => remove.mutate(c.teacherId)}
             >
-              {t('remove')}
-            </Button>
+              <X className="size-3" />
+            </button>
           )}
-        </div>
+        </span>
       ))}
       {manage &&
         (adding ? (
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2">
             <SelectField
               aria-label={t('coTeachers')}
               value={teacherId}
               onChange={(e) => setTeacherId(e.target.value)}
             >
-              <option value="">{t('choose')}</option>
-              {teachers
-                .filter(
-                  (x) =>
-                    x.status === 'active' &&
-                    x.id !== mainTeacherId &&
-                    !coTeachers.some((c) => c.teacherId === x.id),
-                )
-                .map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.fullName}
-                  </option>
-                ))}
+              {[
+                <option key="" value="">
+                  {t('choose')}
+                </option>,
+                ...teachers
+                  .filter(
+                    (x) =>
+                      x.status === 'active' &&
+                      x.id !== mainTeacherId &&
+                      !coTeachers.some((c) => c.teacherId === x.id),
+                  )
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.fullName}
+                    </option>
+                  )),
+              ]}
             </SelectField>
             <Input
               aria-label={t('coPartPlaceholder')}
@@ -224,24 +232,32 @@ function CoTeachers({
               maxLength={80}
               value={part}
               onChange={(e) => setPart(e.target.value)}
-              className="w-56"
+              className="w-48"
             />
             <Button size="sm" disabled={!teacherId || add.isPending} onClick={() => add.mutate()}>
               {t('coAddAction')}
             </Button>
-          </div>
-        ) : (
-          <div>
-            <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
-              {t('coTeacherAdd')}
+            <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>
+              {t('cancel')}
             </Button>
           </div>
+        ) : (
+          <button
+            type="button"
+            className="text-primary inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 hover:underline"
+            onClick={() => setAdding(true)}
+          >
+            <Plus className="size-3" /> {t('coTeacherAdd')}
+          </button>
         ))}
     </div>
   );
 }
 
-/** Guru pengampu mata pelajaran di satu kelas. */
+/**
+ * Guru pengampu satu kelas: satu baris per mapel (mapel struktur tingkat/jurusan kelas ini + mapel yang sudah diampu),
+ * guru dipilih langsung di baris dan tersimpan seketika; "Belum ada pengampu" melepasnya.
+ */
 function Assignments({
   classId,
   level,
@@ -260,8 +276,9 @@ function Assignments({
   const header = { header: schoolHeader(school.schoolId) };
   const manage = can('class:manage');
   const key = ['assignments', school.schoolId, classId];
-  const [subjectId, setSubjectId] = useState('');
-  const [teacherId, setTeacherId] = useState('');
+  const [extra, setExtra] = useState<string[]>([]);
+  const [fillTeacher, setFillTeacher] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
   const mapping = useAcademicMapping(yearId).data;
 
   const assignments = useQuery({
@@ -280,156 +297,152 @@ function Assignments({
     queryFn: async () => unwrap(await api.GET('/v1/teachers', { params: { ...header, query: {} } })),
   });
 
-  const assign = useMutation({
-    mutationFn: async (v: { subjectId: string; teacherId: string }) =>
-      unwrap(
-        await api.PUT('/v1/classes/{id}/assignments/{subjectId}', {
-          params: { ...header, path: { id: classId, subjectId: v.subjectId } },
-          body: { teacherId: v.teacherId },
-        }),
-      ),
-    onSuccess: () => {
-      setSubjectId('');
-      setTeacherId('');
-      queryClient.invalidateQueries({ queryKey: key });
-    },
-    onError: (e) => toast.error(te(errorKey(e))),
-  });
-  // SD/MI: satu guru kelas mengampu hampir semua mapel. Hanya mapel yang belum punya pengampu yang diisi, sehingga
-  // guru khusus (mis. PAI, PJOK) yang sudah ditugaskan tidak tertimpa.
-  const classTeacherModel = school.educationProfile?.teacherModel === 'class';
-  const unassigned = (subjects.data ?? []).filter(
-    (s) => !(assignments.data ?? []).some((a) => a.subjectId === s.id),
-  );
-  // Mapel yang sudah diampu di kelas ini tidak ditawarkan lagi; mapel tingkat/jurusan kelas ini tampil lebih dulu,
-  // sisanya tetap ada karena pemetaan mapel–kelas baru dibuat di sini.
-  const levelIds = subjectsFor(mapping, { level, programId });
-  const offerFirst = levelIds ? unassigned.filter((s) => levelIds.has(s.id)) : [];
-  const offerRest = levelIds ? unassigned.filter((s) => !levelIds.has(s.id)) : unassigned;
-  const assignAll = useMutation({
-    mutationFn: async (tid: string) => {
-      await Promise.all(
-        unassigned.map(async (s) =>
-          unwrap(
-            await api.PUT('/v1/classes/{id}/assignments/{subjectId}', {
-              params: { ...header, path: { id: classId, subjectId: s.id } },
-              body: { teacherId: tid },
-            }),
-          ),
-        ),
-      );
-      return unassigned.length;
-    },
-    onSuccess: (count) => {
-      setTeacherId('');
-      toast.success(t('assignAllDone', { count }));
-      queryClient.invalidateQueries({ queryKey: key });
-    },
-    onError: (e) => {
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: key });
+    queryClient.invalidateQueries({ queryKey: ['academic-mapping', school.schoolId, yearId] });
+  };
+  /** Satu mapel: guru baru (PUT) atau kosong (DELETE). */
+  const setTeacher = async (subjectId: string, teacherId: string) =>
+    unwrap(
+      teacherId
+        ? await api.PUT('/v1/classes/{id}/assignments/{subjectId}', {
+            params: { ...header, path: { id: classId, subjectId } },
+            body: { teacherId },
+          })
+        : await api.DELETE('/v1/classes/{id}/assignments/{subjectId}', {
+            params: { ...header, path: { id: classId, subjectId } },
+          }),
+    );
+  async function run(tag: string, work: () => Promise<unknown>, done?: string) {
+    setBusy(tag);
+    try {
+      await work();
+      if (done) toast.success(done);
+    } catch (e) {
       toast.error(te(errorKey(e)));
-      queryClient.invalidateQueries({ queryKey: key });
-    },
-  });
-  const release = useMutation({
-    mutationFn: async (sid: string) =>
-      unwrap(
-        await api.DELETE('/v1/classes/{id}/assignments/{subjectId}', {
-          params: { ...header, path: { id: classId, subjectId: sid } },
-        }),
-      ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
-    onError: (e) => toast.error(te(errorKey(e))),
-  });
+    } finally {
+      setBusy(null);
+      refresh();
+    }
+  }
 
+  const byId = new Map((assignments.data ?? []).map((a) => [a.subjectId, a]));
+  const planned = subjectsFor(mapping, { level, programId }) ?? new Set<string>();
+  // Baris: mapel struktur tingkat/jurusan kelas ini, yang sudah diampu, dan yang ditambah manual; urut seperti rapor.
+  const rows = (subjects.data ?? [])
+    .filter((s) => planned.has(s.id) || byId.has(s.id) || extra.includes(s.id))
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name));
+  const others = (subjects.data ?? []).filter((s) => s.active !== false && !rows.some((r) => r.id === s.id));
+  const empty = rows.filter((s) => !byId.has(s.id));
+  const active = (teachers.data ?? []).filter((x) => x.status === 'active');
+  const teacherOptions = (blank: string) => [
+    <option key="" value="">
+      {blank}
+    </option>,
+    ...active.map((x) => (
+      <option key={x.id} value={x.id}>
+        {x.fullName}
+      </option>
+    )),
+  ];
+
+  if (assignments.isPending || subjects.isPending) return <ListSkeleton rows={4} />;
   return (
-    <div className="grid gap-3">
-      {assignments.data?.length === 0 && (
+    <div className="grid gap-4">
+      <p className="text-muted-foreground text-sm" aria-live="polite">
+        {t('assignSummary', { done: rows.length - empty.length, total: rows.length })}
+      </p>
+      {rows.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t('noAssignments')}</p>
+      ) : (
+        <ul className="divide-y rounded-xl border">
+          {rows.map((s) => {
+            const a = byId.get(s.id);
+            return (
+              <li key={s.id} className="grid gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center">
+                <div className="min-w-0">
+                  <p className="font-medium">{s.name}</p>
+                  {!a && <p className="text-amber-600 text-xs dark:text-amber-400">{t('assignMissing')}</p>}
+                </div>
+                {manage && teachers.data ? (
+                  <SelectField
+                    aria-label={t('assignTeacherFor', { name: s.name })}
+                    value={a?.teacherId ?? ''}
+                    disabled={busy !== null}
+                    onChange={(e) => run(s.id, () => setTeacher(s.id, e.target.value))}
+                  >
+                    {teacherOptions(t('assignNone'))}
+                  </SelectField>
+                ) : (
+                  <p className="text-sm">{a?.teacherName ?? '-'}</p>
+                )}
+                {a && (
+                  <div className="sm:col-span-2">
+                    <CoTeachers
+                      classId={classId}
+                      subjectId={s.id}
+                      mainTeacherId={a.teacherId}
+                      coTeachers={a.coTeachers}
+                      teachers={teachers.data ?? []}
+                      manage={manage}
+                      onChanged={refresh}
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
-      <ul className="grid content-start gap-1.5 text-sm">
-        {assignments.data?.map((a) => (
-          <li key={a.subjectId} className="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              {a.subjectName} <span className="text-muted-foreground">· {a.teacherName}</span>
-            </span>
-            {manage && (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={release.isPending}
-                onClick={() => release.mutate(a.subjectId)}
+      {manage && teachers.data && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {empty.length > 0 && (
+            <div className="grid content-start gap-1.5 rounded-xl border p-3">
+              <Label htmlFor={`fill-${classId}`}>{t('assignFillLabel')}</Label>
+              <div className="flex gap-2">
+                <SelectField
+                  id={`fill-${classId}`}
+                  value={fillTeacher}
+                  onChange={(e) => setFillTeacher(e.target.value)}
+                >
+                  {teacherOptions(t('choose'))}
+                </SelectField>
+                <Button
+                  size="sm"
+                  disabled={!fillTeacher || busy !== null}
+                  onClick={() =>
+                    run(
+                      'fill',
+                      () => Promise.all(empty.map((s) => setTeacher(s.id, fillTeacher))),
+                      t('assignAllDone', { count: empty.length }),
+                    )
+                  }
+                >
+                  {t('assignAll', { count: empty.length })}
+                </Button>
+              </div>
+            </div>
+          )}
+          {others.length > 0 && (
+            <div className="grid content-start gap-1.5 rounded-xl border p-3">
+              <Label htmlFor={`other-${classId}`}>{t('assignOther')}</Label>
+              <SelectField
+                id={`other-${classId}`}
+                value=""
+                onChange={(e) => e.target.value && setExtra((x) => [...x, e.target.value])}
               >
-                {t('remove')}
-              </Button>
-            )}
-            <CoTeachers
-              classId={classId}
-              subjectId={a.subjectId}
-              mainTeacherId={a.teacherId}
-              coTeachers={a.coTeachers}
-              teachers={teachers.data ?? []}
-              manage={manage}
-              onChanged={() => queryClient.invalidateQueries({ queryKey: key })}
-            />
-          </li>
-        ))}
-      </ul>
-      {manage && subjects.data && teachers.data && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="grid content-start gap-1">
-            <Label htmlFor={`as-${classId}`}>{t('subject')}</Label>
-            <SelectField
-              id={`as-${classId}`}
-              value={subjectId}
-              onChange={(e) => setSubjectId(e.target.value)}
-            >
-              <option value="">{t('choose')}</option>
-              {offerFirst.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-              {offerFirst.length > 0 && offerRest.length > 0 && <option disabled>──────────</option>}
-              {offerRest.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <div className="grid content-start gap-1">
-            <Label htmlFor={`at-${classId}`}>{t('teacher')}</Label>
-            <SelectField
-              id={`at-${classId}`}
-              value={teacherId}
-              onChange={(e) => setTeacherId(e.target.value)}
-            >
-              <option value="">{t('choose')}</option>
-              {teachers.data
-                .filter((x) => x.status === 'active')
-                .map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.fullName}
-                  </option>
-                ))}
-            </SelectField>
-          </div>
-          <Button
-            size="sm"
-            disabled={!subjectId || !teacherId || assign.isPending}
-            onClick={() => assign.mutate({ subjectId, teacherId })}
-          >
-            {t('assign')}
-          </Button>
-          {classTeacherModel && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!teacherId || unassigned.length === 0 || assignAll.isPending}
-              onClick={() => assignAll.mutate(teacherId)}
-            >
-              {t('assignAll', { count: unassigned.length })}
-            </Button>
+                {[
+                  <option key="" value="">
+                    {t('choose')}
+                  </option>,
+                  ...others.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  )),
+                ]}
+              </SelectField>
+            </div>
           )}
         </div>
       )}
@@ -1184,7 +1197,7 @@ export function ClassesView() {
       </FormDialog>
 
       <Dialog open={!!assignFor} onOpenChange={(open) => !open && setAssignFor(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="font-heading text-lg">
               {t('assignments')} · {assignFor?.name}
