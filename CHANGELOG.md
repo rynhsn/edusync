@@ -7,6 +7,17 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.45.0] - 2026-12-16
+
+### Ditambahkan
+
+- Pelengkap rapor (PDF) di dialog Unduh rapor: sampul dengan logo kop sekolah, identitas sekolah, identitas peserta didik,
+  serta keterangan pindah keluar dan masuk yang terisi dari data mutasi; lima halaman per murid.
+- Data murid: status dalam keluarga, anak ke-, sekolah asal, diterima di kelas, dan tanggal diterima, lewat form, impor,
+  dan ekspor Excel. Pendaftar SPMB yang didaftarkan sebagai murid membawa sekolah asalnya.
+- Panel platform: jadikan format dokumen sebuah sekolah (tata letak rapor, rapor sementara, dan gaya kop, tanpa nama,
+  logo, atau alamat) sebagai template bawaan untuk sekolah yang mendaftar sesudahnya.
+
 ## [0.44.0] - 2026-12-16
 
 ### Diubah
