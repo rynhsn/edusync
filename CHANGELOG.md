@@ -7,6 +7,12 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.45.1] - 2026-12-16
+
+### Diperbaiki
+
+- Pelengkap rapor: label "Nama Peserta Didik" dan "NISN / NIS" di sampul rata tengah, sejajar dengan isinya.
+
 ## [0.45.0] - 2026-12-16
 
 ### Ditambahkan
