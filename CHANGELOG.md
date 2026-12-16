@@ -7,6 +7,15 @@ memutus kompatibilitas. Produksi hanya berubah saat tag `vX.Y.Z` dikirim; tulis 
 Cara merilis: tulis bagian baru di bawah "Belum dirilis" lalu ganti judulnya menjadi `## [x.y.z] - tanggal`, kemudian
 `pnpm release x.y.z` dan `git push edusync HEAD:main vx.y.z`.
 
+## [0.43.0] - 2026-12-16
+
+### Diubah
+
+- Halaman Kelas, Guru pengampu: satu baris per mapel (mapel struktur kurikulum tingkat/jurusan kelas, urut seperti
+  rapor) dengan pilihan guru langsung yang tersimpan seketika, ringkasan mapel yang sudah berpengampu, guru pendamping
+  sebagai label yang bisa dilepas, isi semua mapel kosong dengan satu guru (semua jenjang), dan tambah mapel di luar
+  struktur kurikulum.
+
 ## [0.42.0] - 2026-12-16
 
 ### Diubah
