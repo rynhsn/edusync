@@ -33,6 +33,7 @@ import { useSchoolLevels } from '@/lib/school-settings';
 import { useAcademicMapping } from '@/lib/use-academic-mapping';
 import { useSubjectGroups } from '@/lib/use-subject-groups';
 import { cn } from '@/lib/utils';
+import { AssignDialog } from './assign-dialog';
 
 /** Grid jam pelajaran (JP) per mapel untuk satu tahun ajaran, tingkat, dan (opsional) jurusan. */
 export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite: boolean }) {
@@ -40,9 +41,11 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
   const ts = useTranslations('subjects');
   const { labelOf } = useSubjectGroups();
   const te = useTranslations();
-  const { school } = useSchool();
+  const { school, can } = useSchool();
   const queryClient = useQueryClient();
   const header = { header: schoolHeader(school.schoolId) };
+  const canAssign = can('class:manage') && can('teacher:read');
+  const [assignFor, setAssignFor] = useState<{ id: string; name: string } | null>(null);
 
   const levels = useSchoolLevels();
   const levelList = levels.data ?? [];
@@ -60,6 +63,14 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
   // Jurusan yang tak lagi cocok dengan tingkat kembali ke "Semua jurusan".
   const programId = programOptions.some((p) => p.id === programChoice) ? programChoice : '';
   const [showOthers, setShowOthers] = useState(false);
+  // Kelas yang dicakup struktur ini: tingkat terpilih, dan jurusannya bila dipilih ("Semua jurusan" = semua kelas tingkat itu).
+  const scopeClasses = (mapping?.classes ?? []).filter(
+    (c) => c.level === levelCode && (!programId || c.programId === programId),
+  );
+  const assignedCount = (subjectId: string) =>
+    scopeClasses.filter((c) =>
+      mapping?.assignments.some((a) => a.classId === c.id && a.subjectId === subjectId),
+    ).length;
 
   const subjects = useQuery({
     queryKey: ['subjects', school.schoolId],
@@ -308,6 +319,7 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
                 <TableHead className="w-32">{t('colCocurricular')}</TableHead>
                 <TableHead className="w-28">{t('colWeeks')}</TableHead>
                 <TableHead className="w-48">{t('colReportGroup')}</TableHead>
+                {canAssign && <TableHead className="w-32">{t('colTeachers')}</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -418,6 +430,18 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
                         onChange={(e) => setField(s.id, 'reportGroup', e.target.value)}
                       />
                     </TableCell>
+                    {canAssign && (
+                      <TableCell className="max-lg:col-span-2 max-lg:mt-1 max-lg:p-0">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          aria-label={t('assignFor', { name: s.name })}
+                          onClick={() => setAssignFor({ id: s.id, name: s.name })}
+                        >
+                          {t('assignCount', { count: assignedCount(s.id), total: scopeClasses.length })}
+                        </Button>
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}
@@ -440,6 +464,12 @@ export function StructurePanel({ yearId, canWrite }: { yearId: string; canWrite:
           <p className="text-muted-foreground border-t p-3 text-xs">{t('reportGroupHint')}</p>
         </div>
       )}
+      <AssignDialog
+        subject={assignFor}
+        classes={scopeClasses}
+        yearId={yearId}
+        onClose={() => setAssignFor(null)}
+      />
 
       {canWrite && allocations.data && rows.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" aria-live="polite">
