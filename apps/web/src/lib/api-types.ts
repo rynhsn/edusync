@@ -20781,6 +20781,12 @@ export interface paths {
                         "application/json": {
                             items: {
                                 birthPlace: string | null;
+                                familyStatus: string | null;
+                                childOrder: number | null;
+                                previousSchool: string | null;
+                                admittedClass: string | null;
+                                /** Format: date */
+                                admittedOn: string | null;
                                 /** @description NIK utuh; null bila tidak punya izin kelola atau belum diisi */
                                 nik: string | null;
                                 /** @description NIK tersamar (empat digit terakhir); null bila belum diisi */
@@ -20878,6 +20884,23 @@ export interface paths {
                          */
                         status?: "active" | "graduated" | "transferred" | "dropped";
                         birthPlace?: string | null;
+                        /** @description Status dalam keluarga, teks bebas (mis. "Anak kandung"). */
+                        familyStatus?: string | null;
+                        /**
+                         * @description Anak ke- (1-30).
+                         * @default null
+                         */
+                        childOrder?: number | null;
+                        /** @description Sekolah asal. */
+                        previousSchool?: string | null;
+                        /** @description Diterima di kelas (mis. "VII"). */
+                        admittedClass?: string | null;
+                        /**
+                         * Format: date
+                         * @description Diterima pada tanggal (TTTT-BB-HH).
+                         * @default null
+                         */
+                        admittedOn?: string | null;
                         /** @default null */
                         nik?: string | null;
                         /**
@@ -20907,6 +20930,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             birthPlace: string | null;
+                            familyStatus: string | null;
+                            childOrder: number | null;
+                            previousSchool: string | null;
+                            admittedClass: string | null;
+                            /** Format: date */
+                            admittedOn: string | null;
                             /** @description NIK utuh; null bila tidak punya izin kelola atau belum diisi */
                             nik: string | null;
                             /** @description NIK tersamar (empat digit terakhir); null bila belum diisi */
@@ -21033,6 +21062,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             birthPlace: string | null;
+                            familyStatus: string | null;
+                            childOrder: number | null;
+                            previousSchool: string | null;
+                            admittedClass: string | null;
+                            /** Format: date */
+                            admittedOn: string | null;
                             /** @description NIK utuh; null bila tidak punya izin kelola atau belum diisi */
                             nik: string | null;
                             /** @description NIK tersamar (empat digit terakhir); null bila belum diisi */
@@ -21141,6 +21176,23 @@ export interface paths {
                          */
                         status?: "active" | "graduated" | "transferred" | "dropped";
                         birthPlace?: string | null;
+                        /** @description Status dalam keluarga, teks bebas (mis. "Anak kandung"). */
+                        familyStatus?: string | null;
+                        /**
+                         * @description Anak ke- (1-30).
+                         * @default null
+                         */
+                        childOrder?: number | null;
+                        /** @description Sekolah asal. */
+                        previousSchool?: string | null;
+                        /** @description Diterima di kelas (mis. "VII"). */
+                        admittedClass?: string | null;
+                        /**
+                         * Format: date
+                         * @description Diterima pada tanggal (TTTT-BB-HH).
+                         * @default null
+                         */
+                        admittedOn?: string | null;
                         /** @default null */
                         nik?: string | null;
                         /**
@@ -21165,6 +21217,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             birthPlace: string | null;
+                            familyStatus: string | null;
+                            childOrder: number | null;
+                            previousSchool: string | null;
+                            admittedClass: string | null;
+                            /** Format: date */
+                            admittedOn: string | null;
                             /** @description NIK utuh; null bila tidak punya izin kelola atau belum diisi */
                             nik: string | null;
                             /** @description NIK tersamar (empat digit terakhir); null bila belum diisi */
@@ -21380,6 +21438,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             birthPlace: string | null;
+                            familyStatus: string | null;
+                            childOrder: number | null;
+                            previousSchool: string | null;
+                            admittedClass: string | null;
+                            /** Format: date */
+                            admittedOn: string | null;
                             /** @description NIK utuh; null bila tidak punya izin kelola atau belum diisi */
                             nik: string | null;
                             /** @description NIK tersamar (empat digit terakhir); null bila belum diisi */
@@ -21703,6 +21767,23 @@ export interface paths {
                          */
                         birthDate?: string | null;
                         birthPlace?: string | null;
+                        /** @description Status dalam keluarga, teks bebas (mis. "Anak kandung"). */
+                        familyStatus?: string | null;
+                        /**
+                         * @description Anak ke- (1-30).
+                         * @default null
+                         */
+                        childOrder?: number | null;
+                        /** @description Sekolah asal. */
+                        previousSchool?: string | null;
+                        /** @description Diterima di kelas (mis. "VII"). */
+                        admittedClass?: string | null;
+                        /**
+                         * Format: date
+                         * @description Diterima pada tanggal (TTTT-BB-HH).
+                         * @default null
+                         */
+                        admittedOn?: string | null;
                         /** @default null */
                         nik?: string | null;
                         /**
@@ -21788,6 +21869,12 @@ export interface paths {
                             };
                             student: {
                                 birthPlace: string | null;
+                                familyStatus: string | null;
+                                childOrder: number | null;
+                                previousSchool: string | null;
+                                admittedClass: string | null;
+                                /** Format: date */
+                                admittedOn: string | null;
                                 /** @description NIK utuh; null bila tidak punya izin kelola atau belum diisi */
                                 nik: string | null;
                                 /** @description NIK tersamar (empat digit terakhir); null bila belum diisi */
@@ -42385,6 +42472,163 @@ export interface paths {
                                     /** Format: uuid */
                                     subjectId: string;
                                     cells: (number | null)[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/supplement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pelengkap rapor satu kelas
+         * @description Izin: `report_card:read` + hak lihat kelas (sama dengan rapor sementara); modul `grades`. Bahan cetak Pelengkap Rapor: identitas sekolah (nama resmi, NPSN, jenjang, alamat, kontak), identitas tiap murid daftar rapor semester itu (data diri, data penerimaan, ayah/ibu/wali dari wali murid tertaut; wali utama didahulukan bila satu relasi tercatat dua kali), dan mutasi masuk/keluar murid (urut tanggal). `authority` = kementerian pembina jenjang (`kemendikdasmen`/`kemenag`), null bila jenjang sekolah belum dipetakan. `place` = kota pengaturan rapor. `principal` = kepala sekolah dokumen. Semester/kelas tidak sah atau beda tahun ajaran: 400 `invalid_reference`.
+         */
+        get: {
+            parameters: {
+                query: {
+                    semesterId: string;
+                    classId: string;
+                };
+                header: {
+                    /** @description Sekolah yang sedang dipakai */
+                    "x-school-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            school: {
+                                name: string;
+                                npsn: string | null;
+                                levelName: string | null;
+                                /** @description Kunci jenjang (`ref_education_profile.key`, mis. `smp`) */
+                                levelKey: string | null;
+                                /** @enum {string|null} */
+                                authority: "kemendikdasmen" | "kemenag" | null;
+                                street: string | null;
+                                village: string | null;
+                                district: string | null;
+                                city: string | null;
+                                province: string | null;
+                                postalCode: string | null;
+                                phone: string | null;
+                                email: string | null;
+                                website: string | null;
+                            };
+                            place: string | null;
+                            principal: {
+                                name: string;
+                                nip: string | null;
+                            } | null;
+                            students: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                nis: string | null;
+                                nisn: string | null;
+                                birthPlace: string | null;
+                                birthDate: string | null;
+                                /** @enum {string} */
+                                gender: "L" | "P";
+                                religion: string | null;
+                                familyStatus: string | null;
+                                childOrder: number | null;
+                                address: string | null;
+                                phone: string | null;
+                                previousSchool: string | null;
+                                admittedClass: string | null;
+                                admittedOn: string | null;
+                                father: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    occupation: string | null;
+                                } | null;
+                                mother: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    occupation: string | null;
+                                } | null;
+                                guardian: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    occupation: string | null;
+                                } | null;
+                                transfers: {
+                                    /** @enum {string} */
+                                    direction: "in" | "out";
+                                    effectiveOn: string;
+                                    className: string | null;
+                                    reason: string;
+                                    reasonNote: string | null;
+                                    counterpartSchoolName: string | null;
                                 }[];
                             }[];
                         };
@@ -80830,6 +81074,12 @@ export interface paths {
                                 birthPlace: string | null;
                                 /** Format: date */
                                 birthDate: string | null;
+                                familyStatus: string | null;
+                                childOrder: number | null;
+                                previousSchool: string | null;
+                                admittedClass: string | null;
+                                /** Format: date */
+                                admittedOn: string | null;
                                 /** @enum {string|null} */
                                 religion: "islam" | "christian" | "catholic" | "hindu" | "buddhist" | "confucian" | "other" | null;
                                 address: string | null;
@@ -80906,7 +81156,7 @@ export interface paths {
         put?: never;
         /**
          * Impor murid (pratinjau atau simpan)
-         * @description Izin: `student:manage`. Maksimal 1000 baris. Dengan `dryRun: true` hanya memeriksa dan melaporkan kesalahan per baris. Tanpa `dryRun`, murid baru disimpan hanya bila semua baris valid. Kelas (`className`) dicocokkan dengan nama kelas pada tahun ajaran aktif; NIS dan NISN harus unik di file dan di sekolah. Data diri opsional: `nik` (16 digit), `birthPlace`, `religion` (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu, Lainnya, atau padanan Inggris), `address`, `phone`, `email`. Dua wali per baris (`g1*` wali utama, `g2*`): hubungan Ayah/Ibu/Wali/Lainnya (kosong: wali 1 ayah, wali 2 ibu); nama wajib bila ada isian lain pada blok itu. Blok wali juga menerima `g1Nik`/`g2Nik` (16 digit), `g1Address`, `g1Occupation`. NIK murid harus unik di file dan di sekolah. Wali dipakai ulang bila NIK, atau telepon (setelah dinormalkan), sama dengan wali yang sudah ada di sekolah atau yang dibuat lebih awal di file yang sama; selain itu wali baru dibuat.
+         * @description Izin: `student:manage`. Maksimal 1000 baris. Dengan `dryRun: true` hanya memeriksa dan melaporkan kesalahan per baris. Tanpa `dryRun`, murid baru disimpan hanya bila semua baris valid. Kelas (`className`) dicocokkan dengan nama kelas pada tahun ajaran aktif; NIS dan NISN harus unik di file dan di sekolah. Data diri opsional: `nik` (16 digit), `birthPlace`, `familyStatus`, `childOrder` (1-30), `previousSchool`, `admittedClass`, `admittedOn` (TTTT-BB-HH), `religion` (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu, Lainnya, atau padanan Inggris), `address`, `phone`, `email`. Dua wali per baris (`g1*` wali utama, `g2*`): hubungan Ayah/Ibu/Wali/Lainnya (kosong: wali 1 ayah, wali 2 ibu); nama wajib bila ada isian lain pada blok itu. Blok wali juga menerima `g1Nik`/`g2Nik` (16 digit), `g1Address`, `g1Occupation`. NIK murid harus unik di file dan di sekolah. Wali dipakai ulang bila NIK, atau telepon (setelah dinormalkan), sama dengan wali yang sudah ada di sekolah atau yang dibuat lebih awal di file yang sama; selain itu wali baru dibuat.
          */
         post: {
             parameters: {
@@ -80939,6 +81189,16 @@ export interface paths {
                             birthPlace?: string;
                             /** @default  */
                             birthDate?: string;
+                            /** @default  */
+                            familyStatus?: string;
+                            /** @default  */
+                            childOrder?: string;
+                            /** @default  */
+                            previousSchool?: string;
+                            /** @default  */
+                            admittedClass?: string;
+                            /** @default  */
+                            admittedOn?: string;
                             /** @default  */
                             religion?: string;
                             /** @default  */

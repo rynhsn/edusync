@@ -1,3 +1,4 @@
+import type { ReportLayout } from '@edusync/contracts';
 import type { DocumentProps } from '@react-pdf/renderer';
 import { createElement, type ReactElement } from 'react';
 import { buildExport, saveBlob } from '@/lib/sheet';
@@ -6,6 +7,7 @@ import type { InterimData } from './interim-pdf';
 import type { KopSource } from './layout-pdf';
 import type { PrintSetup } from './print';
 import type { SignLabels } from './report-card-pdf';
+import type { SupplementData } from './supplement-pdf';
 import type { RecapClass, ReportCardDoc } from './types';
 
 /** Buat blob PDF dari satu atau banyak rapor. react-pdf dimuat saat dipakai agar tidak membebani bundel awal. */
@@ -59,6 +61,26 @@ export async function downloadInterimPdf(
     data,
     date,
     kop,
+  }) as unknown as ReactElement<DocumentProps>;
+  saveBlob(await pdf(element).toBlob(), fileName);
+}
+
+/** Unduh Pelengkap Rapor (lima halaman per murid). */
+export async function downloadSupplementPdf(
+  data: SupplementData,
+  print: { kop: KopSource; layout: ReportLayout },
+  printDate: string,
+  fileName: string,
+): Promise<void> {
+  if (data.students.length === 0) return;
+  const [{ pdf }, { SupplementDocument }] = await Promise.all([
+    import('@react-pdf/renderer'),
+    import('./supplement-pdf'),
+  ]);
+  const element = createElement(SupplementDocument, {
+    data,
+    printDate,
+    ...print,
   }) as unknown as ReactElement<DocumentProps>;
   saveBlob(await pdf(element).toBlob(), fileName);
 }

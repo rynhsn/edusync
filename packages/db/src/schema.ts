@@ -709,6 +709,12 @@ export const student = pgTable(
     gender: text('gender', { enum: ['L', 'P'] }).notNull(),
     birthDate: date('birth_date'),
     birthPlace: text('birth_place'),
+    /** Data Pelengkap Rapor. */
+    familyStatus: text('family_status'),
+    childOrder: integer('child_order'),
+    previousSchool: text('previous_school'),
+    admittedClass: text('admitted_class'),
+    admittedOn: date('admitted_on'),
     nik: text('nik'),
     religion: text('religion', {
       enum: ['islam', 'christian', 'catholic', 'hindu', 'buddhist', 'confucian', 'other'],
@@ -734,6 +740,7 @@ export const student = pgTable(
       .on(t.schoolId, t.nik)
       .where(sql`${t.nik} is not null and ${t.deletedAt} is null`),
     index('student_school_name_idx').on(t.schoolId, t.name),
+    check('student_child_order_ck', sql`${t.childOrder} is null or ${t.childOrder} between 1 and 30`),
   ],
 );
 

@@ -37,7 +37,7 @@ export interface RosterRow {
   nis: string | null;
 }
 
-type SemesterWindow = { id: string; academicYearId: string; endsOn: string };
+export type SemesterWindow = { id: string; academicYearId: string; endsOn: string };
 
 /**
  * Roster semester kelas untuk pembacaan dan finalisasi rapor: `historicalRosterOf` (aktif dan lulusan) DITAMBAH murid pindah

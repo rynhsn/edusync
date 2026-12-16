@@ -30,6 +30,11 @@ export interface Draft {
   gender: 'L' | 'P';
   birthPlace: string;
   birthDate: string;
+  familyStatus: string;
+  childOrder: string;
+  previousSchool: string;
+  admittedClass: string;
+  admittedOn: string;
   religion: Religion | '';
   address: string;
   phone: string;
@@ -45,6 +50,11 @@ export const EMPTY: Draft = {
   gender: 'L',
   birthPlace: '',
   birthDate: '',
+  familyStatus: '',
+  childOrder: '',
+  previousSchool: '',
+  admittedClass: '',
+  admittedOn: '',
   religion: '',
   address: '',
   phone: '',
@@ -61,6 +71,11 @@ export const clean = (d: Draft) => ({
   gender: d.gender,
   birthPlace: d.birthPlace.trim(),
   birthDate: d.birthDate || null,
+  familyStatus: d.familyStatus.trim(),
+  childOrder: d.childOrder.trim() === '' ? null : Number(d.childOrder),
+  previousSchool: d.previousSchool.trim(),
+  admittedClass: d.admittedClass.trim(),
+  admittedOn: d.admittedOn || null,
   religion: d.religion || null,
   address: d.address.trim(),
   phone: d.phone.trim(),
@@ -228,6 +243,71 @@ export function StudentFields({
           </SelectField>
         </div>
       )}
+      <p className="font-heading border-t pt-4 text-sm font-semibold sm:col-span-2">
+        {t('admissionSupplementTitle')}
+      </p>
+      <div className="grid content-start gap-2">
+        <Label htmlFor={f('familyStatus')}>{t('familyStatus')}</Label>
+        <Input
+          {...v.fieldProps('familyStatus')}
+          className={TOUCH_INPUT}
+          maxLength={40}
+          value={draft.familyStatus}
+          onChange={(e) => onChange({ ...draft, familyStatus: e.target.value })}
+        />
+        <FieldError id={f('familyStatus')} issue={v.issue('familyStatus')} />
+      </div>
+      <div className="grid content-start gap-2">
+        <Label htmlFor={f('childOrder')}>{t('childOrder')}</Label>
+        <Input
+          {...v.fieldProps('childOrder')}
+          className={TOUCH_INPUT}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={30}
+          value={draft.childOrder}
+          onChange={(e) => onChange({ ...draft, childOrder: e.target.value })}
+        />
+        <FieldError id={f('childOrder')} issue={v.issue('childOrder')} />
+      </div>
+      <div className="grid content-start gap-2 sm:col-span-2">
+        <Label htmlFor={f('previousSchool')}>{t('previousSchool')}</Label>
+        <Input
+          {...v.fieldProps('previousSchool')}
+          className={TOUCH_INPUT}
+          maxLength={120}
+          value={draft.previousSchool}
+          onChange={(e) => onChange({ ...draft, previousSchool: e.target.value })}
+        />
+        <FieldError id={f('previousSchool')} issue={v.issue('previousSchool')} />
+      </div>
+      <div className="grid content-start gap-2">
+        <Label htmlFor={f('admittedClass')}>{t('admittedClass')}</Label>
+        <Input
+          {...v.fieldProps('admittedClass')}
+          className={TOUCH_INPUT}
+          maxLength={40}
+          value={draft.admittedClass}
+          onChange={(e) => onChange({ ...draft, admittedClass: e.target.value })}
+        />
+        <FieldError id={f('admittedClass')} issue={v.issue('admittedClass')} />
+      </div>
+      <div className="grid content-start gap-2">
+        <Label htmlFor={f('admittedOn')}>{t('admittedOn')}</Label>
+        <DatePicker
+          {...v.fieldProps('admittedOn')}
+          className={TOUCH_INPUT}
+          value={draft.admittedOn}
+          onChange={(date) => {
+            onChange({ ...draft, admittedOn: date });
+            v.touch('admittedOn');
+          }}
+          clearable
+          yearRange={{ from: thisYear - 40, to: thisYear + 1 }}
+        />
+        <FieldError id={f('admittedOn')} issue={v.issue('admittedOn')} />
+      </div>
       <p className="font-heading border-t pt-4 text-sm font-semibold sm:col-span-2">{t('contactTitle')}</p>
       <div className="grid content-start gap-2">
         <Label htmlFor={f('phone')}>{t('phone')}</Label>

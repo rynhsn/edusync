@@ -699,6 +699,7 @@ export async function admissionRoutes(instance: FastifyInstance) {
               nisn: a.nisn,
               gender: a.gender,
               birthDate: a.birthDate,
+              previousSchool: a.previousSchool,
             })
             .returning({ id: student.id });
           const [g] = await tx

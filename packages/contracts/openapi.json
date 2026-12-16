@@ -48141,6 +48141,30 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "familyStatus": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "childOrder": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "previousSchool": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "admittedClass": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "admittedOn": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
                           "nik": {
                             "nullable": true,
                             "description": "NIK utuh; null bila tidak punya izin kelola atau belum diisi",
@@ -48228,6 +48252,11 @@
                         },
                         "required": [
                           "birthPlace",
+                          "familyStatus",
+                          "childOrder",
+                          "previousSchool",
+                          "admittedClass",
+                          "admittedOn",
                           "nik",
                           "nikMasked",
                           "religion",
@@ -48394,6 +48423,40 @@
                     "type": "string",
                     "maxLength": 80
                   },
+                  "familyStatus": {
+                    "description": "Status dalam keluarga, teks bebas (mis. \"Anak kandung\").",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "childOrder": {
+                    "default": null,
+                    "description": "Anak ke- (1-30).",
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "previousSchool": {
+                    "description": "Sekolah asal.",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "admittedClass": {
+                    "description": "Diterima di kelas (mis. \"VII\").",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "admittedOn": {
+                    "default": null,
+                    "description": "Diterima pada tanggal (TTTT-BB-HH).",
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
                   "nik": {
                     "default": null,
                     "nullable": true,
@@ -48484,6 +48547,30 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "familyStatus": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "childOrder": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "previousSchool": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "admittedClass": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "admittedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
                     "nik": {
                       "nullable": true,
                       "description": "NIK utuh; null bila tidak punya izin kelola atau belum diisi",
@@ -48571,6 +48658,11 @@
                   },
                   "required": [
                     "birthPlace",
+                    "familyStatus",
+                    "childOrder",
+                    "previousSchool",
+                    "admittedClass",
+                    "admittedOn",
                     "nik",
                     "nikMasked",
                     "religion",
@@ -48765,6 +48857,30 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "familyStatus": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "childOrder": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "previousSchool": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "admittedClass": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "admittedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
                     "nik": {
                       "nullable": true,
                       "description": "NIK utuh; null bila tidak punya izin kelola atau belum diisi",
@@ -48852,6 +48968,11 @@
                   },
                   "required": [
                     "birthPlace",
+                    "familyStatus",
+                    "childOrder",
+                    "previousSchool",
+                    "admittedClass",
+                    "admittedOn",
                     "nik",
                     "nikMasked",
                     "religion",
@@ -49030,6 +49151,40 @@
                     "type": "string",
                     "maxLength": 80
                   },
+                  "familyStatus": {
+                    "description": "Status dalam keluarga, teks bebas (mis. \"Anak kandung\").",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "childOrder": {
+                    "default": null,
+                    "description": "Anak ke- (1-30).",
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "previousSchool": {
+                    "description": "Sekolah asal.",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "admittedClass": {
+                    "description": "Diterima di kelas (mis. \"VII\").",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "admittedOn": {
+                    "default": null,
+                    "description": "Diterima pada tanggal (TTTT-BB-HH).",
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
                   "nik": {
                     "default": null,
                     "nullable": true,
@@ -49123,6 +49278,30 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "familyStatus": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "childOrder": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "previousSchool": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "admittedClass": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "admittedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
                     "nik": {
                       "nullable": true,
                       "description": "NIK utuh; null bila tidak punya izin kelola atau belum diisi",
@@ -49210,6 +49389,11 @@
                   },
                   "required": [
                     "birthPlace",
+                    "familyStatus",
+                    "childOrder",
+                    "previousSchool",
+                    "admittedClass",
+                    "admittedOn",
                     "nik",
                     "nikMasked",
                     "religion",
@@ -49586,6 +49770,30 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "familyStatus": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "childOrder": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "previousSchool": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "admittedClass": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "admittedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
                     "nik": {
                       "nullable": true,
                       "description": "NIK utuh; null bila tidak punya izin kelola atau belum diisi",
@@ -49673,6 +49881,11 @@
                   },
                   "required": [
                     "birthPlace",
+                    "familyStatus",
+                    "childOrder",
+                    "previousSchool",
+                    "admittedClass",
+                    "admittedOn",
                     "nik",
                     "nikMasked",
                     "religion",
@@ -50297,6 +50510,40 @@
                     "type": "string",
                     "maxLength": 80
                   },
+                  "familyStatus": {
+                    "description": "Status dalam keluarga, teks bebas (mis. \"Anak kandung\").",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "childOrder": {
+                    "default": null,
+                    "description": "Anak ke- (1-30).",
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "previousSchool": {
+                    "description": "Sekolah asal.",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "admittedClass": {
+                    "description": "Diterima di kelas (mis. \"VII\").",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "admittedOn": {
+                    "default": null,
+                    "description": "Diterima pada tanggal (TTTT-BB-HH).",
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
                   "nik": {
                     "default": null,
                     "nullable": true,
@@ -50557,6 +50804,30 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "familyStatus": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "childOrder": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "previousSchool": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "admittedClass": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "admittedOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
                         "nik": {
                           "nullable": true,
                           "description": "NIK utuh; null bila tidak punya izin kelola atau belum diisi",
@@ -50644,6 +50915,11 @@
                       },
                       "required": [
                         "birthPlace",
+                        "familyStatus",
+                        "childOrder",
+                        "previousSchool",
+                        "admittedClass",
+                        "admittedOn",
                         "nik",
                         "nikMasked",
                         "religion",
@@ -101425,6 +101701,490 @@
                     "place",
                     "columns",
                     "groups",
+                    "students"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report-cards/supplement": {
+      "get": {
+        "summary": "Pelengkap rapor satu kelas",
+        "tags": [
+          "Report cards"
+        ],
+        "description": "Izin: `report_card:read` + hak lihat kelas (sama dengan rapor sementara); modul `grades`. Bahan cetak Pelengkap Rapor: identitas sekolah (nama resmi, NPSN, jenjang, alamat, kontak), identitas tiap murid daftar rapor semester itu (data diri, data penerimaan, ayah/ibu/wali dari wali murid tertaut; wali utama didahulukan bila satu relasi tercatat dua kali), dan mutasi masuk/keluar murid (urut tanggal). `authority` = kementerian pembina jenjang (`kemendikdasmen`/`kemenag`), null bila jenjang sekolah belum dipetakan. `place` = kota pengaturan rapor. `principal` = kepala sekolah dokumen. Semester/kelas tidak sah atau beda tahun ajaran: 400 `invalid_reference`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "semesterId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "classId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "header",
+            "name": "x-school-id",
+            "required": true,
+            "description": "Sekolah yang sedang dipakai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "school": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "npsn": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "levelName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "levelKey": {
+                          "nullable": true,
+                          "description": "Kunci jenjang (`ref_education_profile.key`, mis. `smp`)",
+                          "type": "string"
+                        },
+                        "authority": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "kemendikdasmen",
+                            "kemenag"
+                          ]
+                        },
+                        "street": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "village": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "district": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "province": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "postalCode": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "phone": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "email": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "website": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "npsn",
+                        "levelName",
+                        "levelKey",
+                        "authority",
+                        "street",
+                        "village",
+                        "district",
+                        "city",
+                        "province",
+                        "postalCode",
+                        "phone",
+                        "email",
+                        "website"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "place": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "principal": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "nip": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "nip"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "students": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "nis": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "nisn": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "birthPlace": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "birthDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "gender": {
+                            "type": "string",
+                            "enum": [
+                              "L",
+                              "P"
+                            ]
+                          },
+                          "religion": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "familyStatus": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "childOrder": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "address": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "phone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "previousSchool": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "admittedClass": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "admittedOn": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "father": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "address": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "phone": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "occupation": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "address",
+                              "phone",
+                              "occupation"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "mother": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "address": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "phone": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "occupation": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "address",
+                              "phone",
+                              "occupation"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "guardian": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "address": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "phone": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "occupation": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "address",
+                              "phone",
+                              "occupation"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "transfers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "direction": {
+                                  "type": "string",
+                                  "enum": [
+                                    "in",
+                                    "out"
+                                  ]
+                                },
+                                "effectiveOn": {
+                                  "type": "string"
+                                },
+                                "className": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "reasonNote": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "counterpartSchoolName": {
+                                  "nullable": true,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "direction",
+                                "effectiveOn",
+                                "className",
+                                "reason",
+                                "reasonNote",
+                                "counterpartSchoolName"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "nis",
+                          "nisn",
+                          "birthPlace",
+                          "birthDate",
+                          "gender",
+                          "religion",
+                          "familyStatus",
+                          "childOrder",
+                          "address",
+                          "phone",
+                          "previousSchool",
+                          "admittedClass",
+                          "admittedOn",
+                          "father",
+                          "mother",
+                          "guardian",
+                          "transfers"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "school",
+                    "place",
+                    "principal",
                     "students"
                   ],
                   "additionalProperties": false
@@ -188619,6 +189379,30 @@
                             "format": "date",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                           },
+                          "familyStatus": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "childOrder": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "previousSchool": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "admittedClass": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "admittedOn": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
                           "religion": {
                             "nullable": true,
                             "type": "string",
@@ -188729,6 +189513,11 @@
                           "gender",
                           "birthPlace",
                           "birthDate",
+                          "familyStatus",
+                          "childOrder",
+                          "previousSchool",
+                          "admittedClass",
+                          "admittedOn",
                           "religion",
                           "address",
                           "phone",
@@ -188828,7 +189617,7 @@
         "tags": [
           "People"
         ],
-        "description": "Izin: `student:manage`. Maksimal 1000 baris. Dengan `dryRun: true` hanya memeriksa dan melaporkan kesalahan per baris. Tanpa `dryRun`, murid baru disimpan hanya bila semua baris valid. Kelas (`className`) dicocokkan dengan nama kelas pada tahun ajaran aktif; NIS dan NISN harus unik di file dan di sekolah. Data diri opsional: `nik` (16 digit), `birthPlace`, `religion` (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu, Lainnya, atau padanan Inggris), `address`, `phone`, `email`. Dua wali per baris (`g1*` wali utama, `g2*`): hubungan Ayah/Ibu/Wali/Lainnya (kosong: wali 1 ayah, wali 2 ibu); nama wajib bila ada isian lain pada blok itu. Blok wali juga menerima `g1Nik`/`g2Nik` (16 digit), `g1Address`, `g1Occupation`. NIK murid harus unik di file dan di sekolah. Wali dipakai ulang bila NIK, atau telepon (setelah dinormalkan), sama dengan wali yang sudah ada di sekolah atau yang dibuat lebih awal di file yang sama; selain itu wali baru dibuat.",
+        "description": "Izin: `student:manage`. Maksimal 1000 baris. Dengan `dryRun: true` hanya memeriksa dan melaporkan kesalahan per baris. Tanpa `dryRun`, murid baru disimpan hanya bila semua baris valid. Kelas (`className`) dicocokkan dengan nama kelas pada tahun ajaran aktif; NIS dan NISN harus unik di file dan di sekolah. Data diri opsional: `nik` (16 digit), `birthPlace`, `familyStatus`, `childOrder` (1-30), `previousSchool`, `admittedClass`, `admittedOn` (TTTT-BB-HH), `religion` (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu, Lainnya, atau padanan Inggris), `address`, `phone`, `email`. Dua wali per baris (`g1*` wali utama, `g2*`): hubungan Ayah/Ibu/Wali/Lainnya (kosong: wali 1 ayah, wali 2 ibu); nama wajib bila ada isian lain pada blok itu. Blok wali juga menerima `g1Nik`/`g2Nik` (16 digit), `g1Address`, `g1Occupation`. NIK murid harus unik di file dan di sekolah. Wali dipakai ulang bila NIK, atau telepon (setelah dinormalkan), sama dengan wali yang sudah ada di sekolah atau yang dibuat lebih awal di file yang sama; selain itu wali baru dibuat.",
         "requestBody": {
           "required": true,
           "content": {
@@ -188883,6 +189672,31 @@
                           "maxLength": 200
                         },
                         "birthDate": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 30
+                        },
+                        "familyStatus": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "childOrder": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 10
+                        },
+                        "previousSchool": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "admittedClass": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "admittedOn": {
                           "default": "",
                           "type": "string",
                           "maxLength": 30

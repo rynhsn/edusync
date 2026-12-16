@@ -122,6 +122,7 @@ export type DownloadChoice = {
   report: boolean;
   school: Set<string> | null;
   interim: boolean;
+  supplement: boolean;
   ledger: boolean;
   date: string;
 };
@@ -154,6 +155,7 @@ export function DownloadDialog({
   const [school, setSchool] = useState(false);
   const [ledger, setLedger] = useState(false);
   const [interim, setInterim] = useState(false);
+  const [supplement, setSupplement] = useState(false);
   const [date, setDate] = useState(today);
   const interimMissing = useInterimMissing(open && interim);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -188,13 +190,21 @@ export function DownloadDialog({
       set: setInterim,
       show: true,
     },
+    {
+      id: 'dl-supplement',
+      label: t('kindSupplement'),
+      hint: t('kindSupplementHint'),
+      checked: supplement,
+      set: setSupplement,
+      show: true,
+    },
     { id: 'dl-ledger', label: t('ledger'), checked: ledger, set: setLedger, show: classWide },
   ].filter((k) => k.show);
   const wantSchool = school && subjects.length > 0;
   const wantLedger = ledger && classWide;
-  const nothing = !report && !wantSchool && !interim && !wantLedger;
+  const nothing = !report && !wantSchool && !interim && !supplement && !wantLedger;
   const interimBlocked = interim && interimMissing !== false;
-  const wantDate = report || wantSchool || (interim && interimMissing === false);
+  const wantDate = report || wantSchool || supplement || (interim && interimMissing === false);
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -245,6 +255,7 @@ export function DownloadDialog({
                 report,
                 school: wantSchool ? picked : null,
                 interim,
+                supplement,
                 ledger: wantLedger,
                 date: date || today(),
               })

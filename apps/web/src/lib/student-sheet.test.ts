@@ -76,10 +76,25 @@ describe('parseStudentSheet', () => {
     );
     for (const col of STUDENT_TEXT_COLUMNS) expect(sheet.getColumn(col).numFmt).toBe('@');
 
-    sheet.addRow(['Ani', '007', '', '3201010101010001', 'P', 'Bandung', '2013-05-04', 'Islam', 'Jl. A']);
-    sheet.getRow(2).getCell(10).value = '0812345';
-    sheet.getRow(2).getCell(13).value = 'Pak Budi';
-    sheet.getRow(2).getCell(15).value = '081211112222';
+    sheet.addRow([
+      'Ani',
+      '007',
+      '',
+      '3201010101010001',
+      'P',
+      'Bandung',
+      '2013-05-04',
+      '',
+      '',
+      '',
+      '',
+      '',
+      'Islam',
+      'Jl. A',
+    ]);
+    sheet.getRow(2).getCell(15).value = '0812345';
+    sheet.getRow(2).getCell(18).value = 'Pak Budi';
+    sheet.getRow(2).getCell(20).value = '081211112222';
     const res = await parseStudentSheet((await wb.xlsx.writeBuffer()) as ArrayBuffer);
     expect(res.rows[0]).toMatchObject({
       nis: '007',
@@ -140,8 +155,8 @@ describe('parseStudentSheet', () => {
     expect(sheet.getRow(1).values).toEqual(
       expect.arrayContaining(['Wali 1 NIK', 'Wali 1 Alamat', 'Wali 2 Pekerjaan']),
     );
-    expect(sheet.getRow(1).getCell(17).value).toBe('Wali 1 NIK');
-    expect(sheet.getRow(1).getCell(24).value).toBe('Wali 2 NIK');
+    expect(sheet.getRow(1).getCell(22).value).toBe('Wali 1 NIK');
+    expect(sheet.getRow(1).getCell(29).value).toBe('Wali 2 NIK');
   });
 
   it('kolom wajib hilang dilaporkan, berkas tanpa data dilaporkan', async () => {

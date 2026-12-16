@@ -105,6 +105,11 @@ export interface StudentValues {
   nik: string;
   birthPlace: string;
   birthDate: string;
+  familyStatus: string;
+  childOrder: string;
+  previousSchool: string;
+  admittedClass: string;
+  admittedOn: string;
   phone: string;
   email: string;
   address: string;
@@ -119,6 +124,11 @@ export const STUDENT_ORDER: StudentField[] = [
   'nik',
   'birthPlace',
   'birthDate',
+  'familyStatus',
+  'childOrder',
+  'previousSchool',
+  'admittedClass',
+  'admittedOn',
   'phone',
   'email',
   'address',
@@ -144,6 +154,11 @@ export function validateStudent(v: StudentValues, today: string = todayIso()): F
             ? { code: 'dateFuture' }
             : undefined,
     ],
+    ['familyStatus', longerThan(v.familyStatus, 40)],
+    ['childOrder', intInRange(v.childOrder, 1, 30, { required: false })],
+    ['previousSchool', longerThan(v.previousSchool, 120)],
+    ['admittedClass', longerThan(v.admittedClass, 40)],
+    ['admittedOn', v.admittedOn === '' || isRealDate(v.admittedOn) ? undefined : { code: 'dateInvalid' }],
     [
       'phone',
       phone.length > 30

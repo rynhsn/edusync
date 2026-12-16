@@ -674,6 +674,38 @@ describe('daftar rapor kelas', () => {
   });
 });
 
+describe('pelengkap rapor', () => {
+  it('identitas murid dan data penerimaan; hak akses sama dengan rapor sementara', async () => {
+    const db = app.platformDb;
+    await db
+      .update(student)
+      .set({
+        familyStatus: 'Anak kandung',
+        childOrder: 2,
+        previousSchool: 'SD Contoh',
+        admittedClass: 'VII',
+        admittedOn: '2025-07-14',
+      })
+      .where(eq(student.id, ids.ani));
+    const url = `/v1/report-cards/supplement?semesterId=${ids.semester}&classId=${ids.class7A}`;
+    const res = await call('GET', url, waliCookie);
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.students.map((s: { name: string }) => s.name)).toEqual(['Alumni', 'Ani', 'Budi', 'Citra']);
+    expect(body.students[1]).toMatchObject({
+      familyStatus: 'Anak kandung',
+      childOrder: 2,
+      previousSchool: 'SD Contoh',
+      admittedClass: 'VII',
+      admittedOn: '2025-07-14',
+      father: null,
+      transfers: [],
+    });
+    expect(body.school.name).toBeTruthy();
+    expect((await call('GET', url, lainCookie)).statusCode).toBe(403);
+  });
+});
+
 describe('kesiapan rapor', () => {
   it('mapel dinilai, pengampu tanpa penilaian, dan hak akses', async () => {
     const db = app.platformDb;

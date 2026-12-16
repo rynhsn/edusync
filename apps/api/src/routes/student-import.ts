@@ -39,6 +39,11 @@ const rowSchema = z.object({
   gender: text(30),
   birthPlace: text(200),
   birthDate: text(30),
+  familyStatus: text(100),
+  childOrder: text(10),
+  previousSchool: text(300),
+  admittedClass: text(100),
+  admittedOn: text(30),
   religion: text(40),
   address: text(600),
   phone: text(40),
@@ -160,6 +165,11 @@ const studentOut = z.object({
   gender: z.enum(['L', 'P']),
   birthPlace: z.string().nullable(),
   birthDate: z.iso.date().nullable(),
+  familyStatus: z.string().nullable(),
+  childOrder: z.number().int().nullable(),
+  previousSchool: z.string().nullable(),
+  admittedClass: z.string().nullable(),
+  admittedOn: z.iso.date().nullable(),
   religion: z.enum(RELIGIONS).nullable(),
   address: z.string().nullable(),
   phone: z.string().nullable(),
@@ -282,6 +292,11 @@ export async function studentImportRoutes(instance: FastifyInstance) {
             gender: s.gender,
             birthPlace: s.birthPlace,
             birthDate: s.birthDate,
+            familyStatus: s.familyStatus,
+            childOrder: s.childOrder,
+            previousSchool: s.previousSchool,
+            admittedClass: s.admittedClass,
+            admittedOn: s.admittedOn,
             religion: s.religion,
             address: s.address,
             phone: s.phone,
@@ -311,7 +326,7 @@ export async function studentImportRoutes(instance: FastifyInstance) {
           `Izin: \`student:manage\`. Maksimal ${MAX_ROWS} baris. Dengan \`dryRun: true\` hanya memeriksa dan melaporkan ` +
           'kesalahan per baris. Tanpa `dryRun`, murid baru disimpan hanya bila semua baris valid. Kelas (`className`) ' +
           'dicocokkan dengan nama kelas pada tahun ajaran aktif; NIS dan NISN harus unik di file dan di sekolah. ' +
-          'Data diri opsional: `nik` (16 digit), `birthPlace`, `religion` (Islam, Kristen, Katolik, Hindu, Buddha, ' +
+          'Data diri opsional: `nik` (16 digit), `birthPlace`, `familyStatus`, `childOrder` (1-30), `previousSchool`, `admittedClass`, `admittedOn` (TTTT-BB-HH), `religion` (Islam, Kristen, Katolik, Hindu, Buddha, ' +
           'Konghucu, Lainnya, atau padanan Inggris), `address`, `phone`, `email`. Dua wali per baris ' +
           '(`g1*` wali utama, `g2*`): hubungan Ayah/Ibu/Wali/Lainnya (kosong: wali 1 ayah, wali 2 ibu); nama wajib ' +
           'bila ada isian lain pada blok itu. Blok wali juga menerima `g1Nik`/`g2Nik` (16 digit), `g1Address`, ' +
@@ -428,6 +443,11 @@ export async function studentImportRoutes(instance: FastifyInstance) {
           gender: 'L' | 'P';
           birthPlace: string | null;
           birthDate: string | null;
+          familyStatus: string | null;
+          childOrder: number | null;
+          previousSchool: string | null;
+          admittedClass: string | null;
+          admittedOn: string | null;
           religion: Religion | null;
           address: string | null;
           phone: string | null;
@@ -446,6 +466,11 @@ export async function studentImportRoutes(instance: FastifyInstance) {
           const gender = GENDERS[r.gender.trim().toLowerCase()];
           const birthPlace = r.birthPlace.trim();
           const birthDate = r.birthDate.trim();
+          const familyStatus = r.familyStatus.trim();
+          const childOrderText = r.childOrder.trim();
+          const previousSchool = r.previousSchool.trim();
+          const admittedClass = r.admittedClass.trim();
+          const admittedOn = r.admittedOn.trim();
           const religionText = r.religion.trim();
           const address = r.address.trim();
           const email = r.email.trim().toLowerCase();
@@ -478,6 +503,14 @@ export async function studentImportRoutes(instance: FastifyInstance) {
           if (birthPlace.length > 80) fail('birthPlace', 'Tempat lahir maksimal 80 karakter.');
           if (birthDate && !validDate(birthDate))
             fail('birthDate', 'Tanggal lahir harus berformat TTTT-BB-HH.');
+          if (familyStatus.length > 40) fail('familyStatus', 'Status dalam keluarga maksimal 40 karakter.');
+          const childOrder = childOrderText ? Number(childOrderText) : null;
+          if (childOrder !== null && !(Number.isInteger(childOrder) && childOrder >= 1 && childOrder <= 30))
+            fail('childOrder', 'Anak ke- harus bilangan bulat 1 sampai 30.');
+          if (previousSchool.length > 120) fail('previousSchool', 'Sekolah asal maksimal 120 karakter.');
+          if (admittedClass.length > 40) fail('admittedClass', 'Diterima di kelas maksimal 40 karakter.');
+          if (admittedOn && !validDate(admittedOn))
+            fail('admittedOn', 'Tanggal diterima harus berformat TTTT-BB-HH.');
           const religion = religionText ? RELIGION_LABELS[religionText.toLowerCase()] : undefined;
           if (religionText && !religion)
             fail('religion', 'Agama harus Islam, Kristen, Katolik, Hindu, Buddha, Konghucu, atau Lainnya.');
@@ -549,6 +582,11 @@ export async function studentImportRoutes(instance: FastifyInstance) {
               gender,
               birthPlace: birthPlace || null,
               birthDate: birthDate || null,
+              familyStatus: familyStatus || null,
+              childOrder,
+              previousSchool: previousSchool || null,
+              admittedClass: admittedClass || null,
+              admittedOn: admittedOn || null,
               religion: religion ?? null,
               address: address || null,
               phone,
@@ -574,6 +612,11 @@ export async function studentImportRoutes(instance: FastifyInstance) {
               gender: p.gender,
               birthPlace: p.birthPlace,
               birthDate: p.birthDate,
+              familyStatus: p.familyStatus,
+              childOrder: p.childOrder,
+              previousSchool: p.previousSchool,
+              admittedClass: p.admittedClass,
+              admittedOn: p.admittedOn,
               religion: p.religion,
               address: p.address,
               phone: p.phone,

@@ -19,6 +19,11 @@ const ok: StudentValues = {
   nik: '3201234567890001',
   birthPlace: 'Bandung',
   birthDate: '2012-05-20',
+  familyStatus: 'Anak kandung',
+  childOrder: '2',
+  previousSchool: 'SD Negeri 1',
+  admittedClass: 'VII',
+  admittedOn: '2024-07-15',
   phone: '081234567890',
   email: 'siti@contoh.sch.id',
   address: 'Jl. Merdeka 1',
@@ -30,6 +35,11 @@ const blank: StudentValues = {
   nik: '',
   birthPlace: '',
   birthDate: '',
+  familyStatus: '',
+  childOrder: '',
+  previousSchool: '',
+  admittedClass: '',
+  admittedOn: '',
   phone: '',
   email: '',
   address: '',
@@ -94,6 +104,23 @@ describe('validateStudent', () => {
     expect(validateStudent({ ...blank, phone: `0${'8'.repeat(31)}` }, TODAY).phone).toEqual({
       code: 'tooLong',
       max: 30,
+    });
+  });
+
+  it('data pelengkap rapor: batas panjang, Anak ke- 1-30, tanggal nyata', () => {
+    expect(validateStudent({ ...blank, childOrder: '0' }, TODAY).childOrder).toEqual({
+      code: 'range',
+      min: 1,
+      max: 30,
+    });
+    expect(validateStudent({ ...blank, childOrder: '31' }, TODAY).childOrder).toBeDefined();
+    expect(validateStudent({ ...blank, childOrder: '30' }, TODAY).childOrder).toBeUndefined();
+    expect(validateStudent({ ...blank, familyStatus: 'x'.repeat(41) }, TODAY).familyStatus).toBeDefined();
+    expect(
+      validateStudent({ ...blank, previousSchool: 'x'.repeat(121) }, TODAY).previousSchool,
+    ).toBeDefined();
+    expect(validateStudent({ ...blank, admittedOn: '2024-02-31' }, TODAY).admittedOn).toEqual({
+      code: 'dateInvalid',
     });
   });
 

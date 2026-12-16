@@ -530,6 +530,30 @@ describe('impor siswa', () => {
     expect((await call('GET', '/v1/students?q=Siswa', opCookie)).json().total).toBe(3);
   });
 
+  it('data pelengkap rapor: impor, buat murid, dan tolak Anak ke- di luar 1-30', async () => {
+    const supp = {
+      familyStatus: 'Anak kandung',
+      childOrder: '2',
+      previousSchool: 'SD Negeri 1',
+      admittedClass: 'VII',
+      admittedOn: '2024-07-15',
+    };
+    const res = await importRows(opCookie, [r(2, { name: 'Pelengkap Satu', nis: '9701', ...supp })], false);
+    expect(res.json()).toMatchObject({ imported: 1, errors: [] });
+    const [row] = (await call('GET', '/v1/students/export?q=Pelengkap', opCookie)).json().items;
+    expect(row).toMatchObject({ ...supp, childOrder: 2 });
+
+    const bad = await importRows(opCookie, [r(3, { nis: '9702', childOrder: '0' })], true);
+    expect(bad.json().errors[0]).toMatchObject({ row: 3, field: 'childOrder' });
+
+    const body = { name: 'Pelengkap Dua', nis: '9703', gender: 'P', ...supp, childOrder: 3 };
+    const created = await call('POST', '/v1/students', opCookie, body);
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({ ...supp, childOrder: 3 });
+    const rejected = await call('POST', '/v1/students', opCookie, { ...body, nis: '9704', childOrder: 0 });
+    expect(rejected.statusCode).toBe(400);
+  });
+
   it('data diri dan dua wali; wali dipakai ulang untuk kakak-adik; ekspor mengembalikan wali', async () => {
     const full = (row: number, over: Record<string, string> = {}) =>
       r(row, {

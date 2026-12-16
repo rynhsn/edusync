@@ -1051,6 +1051,13 @@
       "when": 1800340000000,
       "tag": "0149_report_attendance_manual",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1800341000000,
+      "tag": "0150_student_admission_fields",
+      "breakpoints": true
     }
   ]
 }

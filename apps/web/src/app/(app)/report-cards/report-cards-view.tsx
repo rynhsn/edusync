@@ -61,7 +61,12 @@ import { cn } from '@/lib/utils';
 import { downloadInterim } from './interim-download';
 import { NarrativesPanel } from './narratives-panel';
 import { NotesDialog } from './notes-dialog';
-import { downloadClassReportCardsPdf, downloadReportCardPdf, exportLedgerExcel } from './pdf/download';
+import {
+  downloadClassReportCardsPdf,
+  downloadReportCardPdf,
+  downloadSupplementPdf,
+  exportLedgerExcel,
+} from './pdf/download';
 import { pickSubjects, slugify } from './pdf/format';
 import { loadPrintSetup } from './pdf/print';
 import type { ReportCardDoc } from './pdf/types';
@@ -361,10 +366,31 @@ export function ReportCardsView() {
     try {
       if (choice.report || choice.school) await downloadPdfs(choice, student);
       if (choice.interim) await downloadInterimFor(choice.date, student);
+      if (choice.supplement) await downloadSupplement(choice.date, student);
       if (choice.ledger) await downloadLedger();
     } finally {
       setBusy(false);
       setDownloadFor(null);
+    }
+  }
+
+  async function downloadSupplement(date: string, student: Target | null) {
+    try {
+      const data = unwrap(
+        await api.GET('/v1/report-cards/supplement', {
+          params: { ...header, query: { semesterId, classId } },
+        }),
+      );
+      const { settings, kop } = await loadPrintSetup(queryClient, school.schoolId);
+      await downloadSupplementPdf(
+        student ? { ...data, students: data.students.filter((x) => x.id === student.studentId) } : data,
+        { kop, layout: settings.reportLayout },
+        date,
+        `pelengkap-rapor-${slugify(student?.name ?? className)}.pdf`,
+      );
+      toast.success(t('supplementDone'));
+    } catch (e) {
+      toast.error(e instanceof ApiError ? te(errorKey(e)) : t('pdfError'));
     }
   }
 

@@ -58,6 +58,7 @@ import { interimTemplateSchema } from '../report-interim-template';
 import { assertStudentsReportNotFinal } from '../report-lock-lib';
 import { reportReadiness } from '../report-readiness-lib';
 import { withResponses } from '../report-response-lib';
+import { buildSupplement } from '../report-supplement-lib';
 import { audit, guarded, schoolHeader } from './helpers';
 
 const tag = ['Report cards'];
@@ -636,6 +637,115 @@ export async function reportCardRoutes(instance: FastifyInstance) {
           homeroomTeacher: c.homeroomTeacher,
           ...(await buildInterim(tx, c, tpl)),
         };
+      });
+    },
+  );
+
+  app.get(
+    '/v1/report-cards/supplement',
+    {
+      onRequest: readGate,
+      schema: {
+        tags: tag,
+        summary: 'Pelengkap rapor satu kelas',
+        description:
+          'Izin: `report_card:read` + hak lihat kelas (sama dengan rapor sementara); modul `grades`. Bahan cetak Pelengkap Rapor: ' +
+          'identitas sekolah (nama resmi, NPSN, jenjang, alamat, kontak), identitas tiap murid daftar rapor semester itu (data diri, ' +
+          'data penerimaan, ayah/ibu/wali dari wali murid tertaut; wali utama didahulukan bila satu relasi tercatat dua kali), dan ' +
+          'mutasi masuk/keluar murid (urut tanggal). `authority` = kementerian pembina jenjang (`kemendikdasmen`/`kemenag`), null ' +
+          'bila jenjang sekolah belum dipetakan. `place` = kota pengaturan rapor. `principal` = kepala sekolah dokumen. ' +
+          'Semester/kelas tidak sah atau beda tahun ajaran: 400 `invalid_reference`.',
+        headers: schoolHeader,
+        querystring: listQuery,
+        response: {
+          200: z.object({
+            school: z.object({
+              name: z.string(),
+              npsn: z.string().nullable(),
+              levelName: z.string().nullable(),
+              levelKey: z
+                .string()
+                .nullable()
+                .describe('Kunci jenjang (`ref_education_profile.key`, mis. `smp`)'),
+              authority: z.enum(['kemendikdasmen', 'kemenag']).nullable(),
+              street: z.string().nullable(),
+              village: z.string().nullable(),
+              district: z.string().nullable(),
+              city: z.string().nullable(),
+              province: z.string().nullable(),
+              postalCode: z.string().nullable(),
+              phone: z.string().nullable(),
+              email: z.string().nullable(),
+              website: z.string().nullable(),
+            }),
+            place: z.string().nullable(),
+            principal: z.object({ name: z.string(), nip: z.string().nullable() }).nullable(),
+            students: z.array(
+              z.object({
+                id: z.uuid(),
+                name: z.string(),
+                nis: z.string().nullable(),
+                nisn: z.string().nullable(),
+                birthPlace: z.string().nullable(),
+                birthDate: z.string().nullable(),
+                gender: z.enum(['L', 'P']),
+                religion: z.string().nullable(),
+                familyStatus: z.string().nullable(),
+                childOrder: z.number().int().nullable(),
+                address: z.string().nullable(),
+                phone: z.string().nullable(),
+                previousSchool: z.string().nullable(),
+                admittedClass: z.string().nullable(),
+                admittedOn: z.string().nullable(),
+                father: z
+                  .object({
+                    name: z.string(),
+                    address: z.string().nullable(),
+                    phone: z.string().nullable(),
+                    occupation: z.string().nullable(),
+                  })
+                  .nullable(),
+                mother: z
+                  .object({
+                    name: z.string(),
+                    address: z.string().nullable(),
+                    phone: z.string().nullable(),
+                    occupation: z.string().nullable(),
+                  })
+                  .nullable(),
+                guardian: z
+                  .object({
+                    name: z.string(),
+                    address: z.string().nullable(),
+                    phone: z.string().nullable(),
+                    occupation: z.string().nullable(),
+                  })
+                  .nullable(),
+                transfers: z.array(
+                  z.object({
+                    direction: z.enum(['in', 'out']),
+                    effectiveOn: z.string(),
+                    className: z.string().nullable(),
+                    reason: z.string(),
+                    reasonNote: z.string().nullable(),
+                    counterpartSchoolName: z.string().nullable(),
+                  }),
+                ),
+              }),
+            ),
+          }),
+          400: errorSchema,
+          ...guarded,
+        },
+      },
+    },
+    async (request) => {
+      const ctx = request.ctx as TenantContext;
+      const { semesterId, classId } = request.query;
+      return tenant(request, async (tx) => {
+        const { sem, cls } = await requireSemesterClass(tx, semesterId, classId);
+        if (!(await canViewClass(tx, ctx, cls.homeroomTeacherId))) throw notAllowed();
+        return buildSupplement(tx, ctx.schoolId, cls, sem);
       });
     },
   );
