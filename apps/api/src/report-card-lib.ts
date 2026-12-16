@@ -128,8 +128,11 @@ export const DEFAULT_REPORT_SETTINGS: ReportSettings = {
   reportLayout: DEFAULT_REPORT_LAYOUT,
 };
 
-const withInterimLayout = (t: InterimTemplate | null): InterimTemplate | null =>
-  t && { ...t, layout: resolveInterimLayout(t.layout, t.layout ? undefined : t.signatures) };
+/** `fallback` = tata letak bawaan platform untuk sekolah yang templatnya belum menyimpan `layout`. */
+const withInterimLayout = (t: InterimTemplate | null, fallback: unknown): InterimTemplate | null => {
+  const stored = t?.layout ?? fallback;
+  return t && { ...t, layout: resolveInterimLayout(stored, stored ? undefined : t.signatures) };
+};
 
 export async function loadReportSettings(tx: Tx): Promise<ReportSettings> {
   const [s] = await tx.select().from(reportSetting);
@@ -150,7 +153,10 @@ export async function loadReportSettings(tx: Tx): Promise<ReportSettings> {
     narrativeMaxItems: s.narrativeMaxItems,
     narrativeHighTemplate: s.narrativeHighTemplate,
     narrativeLowTemplate: s.narrativeLowTemplate,
-    interimTemplate: withInterimLayout(interimTemplateSchema.safeParse(s.interimTemplate).data ?? null),
+    interimTemplate: withInterimLayout(
+      interimTemplateSchema.safeParse(s.interimTemplate).data ?? null,
+      s.interimLayout,
+    ),
     reportLayout: resolveReportLayout(s.reportLayout),
   };
 }

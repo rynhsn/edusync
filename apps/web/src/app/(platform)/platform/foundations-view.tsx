@@ -33,6 +33,7 @@ import { errorKey } from '@/lib/errors';
 import { formatCalendarDate } from '@/lib/format-date';
 import { FoundationDetail } from './foundation-detail';
 import { type Foundation, QueryError, ReasonDialog, SUB_KEY, SUB_TONE, useMoney } from './platform-kit';
+import { SchoolTemplateCard } from './school-template';
 import { StaffOnboarding } from './staff-onboarding';
 
 const FILTERS = ['all', 'active', 'past_due', 'suspended', 'canceled', 'none'] as const;
@@ -146,6 +147,8 @@ export function FoundationsView() {
       <PageHeader icon={Building2} tone="teal" title={t('dashTitle')} description={t('dashSubtitle')} />
 
       <StaffOnboarding />
+
+      <SchoolTemplateCard />
 
       {overview.isError && <QueryError error={overview.error} onRetry={() => overview.refetch()} />}
       <StatGrid className="lg:grid-cols-3">
