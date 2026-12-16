@@ -15,10 +15,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { useSubjectGroups } from '@/lib/use-subject-groups';
-import { InterimFields, today, useInterimMissing } from './interim-download';
+import { InterimMissingAlert, today, useInterimMissing } from './interim-download';
 
 const NO_GROUP = '';
 
@@ -116,12 +117,13 @@ export function SubjectGroupPicker({
   );
 }
 
-/** Pilihan unduhan: `school` = mapel rapor sekolah, `interim` = tanggal rapor sementara (null = tidak diunduh). */
+/** Pilihan unduhan: `school` = mapel rapor sekolah (null = tidak diunduh), `date` = tanggal cetak semua jenis rapor. */
 export type DownloadChoice = {
   report: boolean;
   school: Set<string> | null;
-  interim: string | null;
+  interim: boolean;
   ledger: boolean;
+  date: string;
 };
 
 /**
@@ -152,7 +154,7 @@ export function DownloadDialog({
   const [school, setSchool] = useState(false);
   const [ledger, setLedger] = useState(false);
   const [interim, setInterim] = useState(false);
-  const [interimDate, setInterimDate] = useState(today);
+  const [date, setDate] = useState(today);
   const interimMissing = useInterimMissing(open && interim);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const saved = useSchoolReportSubjects(open);
@@ -192,6 +194,7 @@ export function DownloadDialog({
   const wantLedger = ledger && classWide;
   const nothing = !report && !wantSchool && !interim && !wantLedger;
   const interimBlocked = interim && interimMissing !== false;
+  const wantDate = report || wantSchool || (interim && interimMissing === false);
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -222,8 +225,12 @@ export function DownloadDialog({
             </p>
           </div>
         )}
-        {interim && interimMissing !== undefined && (
-          <InterimFields missing={interimMissing} date={interimDate} onDate={setInterimDate} />
+        {interim && interimMissing && <InterimMissingAlert />}
+        {wantDate && (
+          <div className="grid gap-2">
+            <Label htmlFor="dl-date">{t('interimDate')}</Label>
+            <Input id="dl-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </div>
         )}
         <DialogFooter>
           <Button
@@ -237,8 +244,9 @@ export function DownloadDialog({
               onDownload({
                 report,
                 school: wantSchool ? picked : null,
-                interim: interim ? interimDate || today() : null,
+                interim,
                 ledger: wantLedger,
+                date: date || today(),
               })
             }
           >

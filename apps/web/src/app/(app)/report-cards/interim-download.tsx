@@ -5,8 +5,6 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useSchool } from '@/components/app-shell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { api, schoolHeader, unwrap } from '@/lib/api';
 import { downloadInterimPdf } from './pdf/download';
 import { slugify } from './pdf/format';
@@ -29,46 +27,30 @@ export function useInterimMissing(enabled: boolean): boolean | undefined {
   return settings.data ? settings.data.interimTemplate === null : undefined;
 }
 
-/** Isian rapor sementara di dialog Unduh: tanggal, atau peringatan bila templat belum diatur. */
-export function InterimFields({
-  missing,
-  date,
-  onDate,
-}: {
-  missing: boolean;
-  date: string;
-  onDate: (date: string) => void;
-}) {
+/** Peringatan di dialog Unduh bila templat rapor sementara belum diatur. */
+export function InterimMissingAlert() {
   const t = useTranslations('reportCards');
   const { can } = useSchool();
-  if (missing) {
-    return (
-      <Alert>
-        <AlertDescription>
-          {t('interimMissing')}{' '}
-          {can('report_card:manage') && (
-            <Link
-              href="/report-cards/settings?tab=interim"
-              className="text-primary font-medium underline underline-offset-2"
-            >
-              {t('interimMissingLink')}
-            </Link>
-          )}
-        </AlertDescription>
-      </Alert>
-    );
-  }
   return (
-    <div className="grid gap-2">
-      <Label htmlFor="interim-date">{t('interimDate')}</Label>
-      <Input id="interim-date" type="date" value={date} onChange={(e) => onDate(e.target.value)} />
-    </div>
+    <Alert>
+      <AlertDescription>
+        {t('interimMissing')}{' '}
+        {can('report_card:manage') && (
+          <Link
+            href="/report-cards/settings?tab=interim"
+            className="text-primary font-medium underline underline-offset-2"
+          >
+            {t('interimMissingLink')}
+          </Link>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }
 
 /**
  * Cetak rapor sementara satu kelas, atau satu murid bila `student` diisi. Kolom dan judul mengikuti templat di
- * pengaturan rapor; di sini hanya tanggal.
+ * pengaturan rapor; tanggal dari dialog Unduh.
  */
 export async function downloadInterim(
   queryClient: QueryClient,

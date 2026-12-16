@@ -4962,7 +4962,7 @@
     "schoolReportSaved": "School report subjects saved",
     "kindInterim": "Interim report (PDF)",
     "kindInterimHint": "Mid-semester scores following the template in Report card settings, one page per student.",
-    "interimDate": "Report date",
+    "interimDate": "Print date",
     "interimDone": "Interim report downloaded.",
     "interimMissing": "The interim report template is not set up yet. Set its score columns and titles in Report card settings first.",
     "interimMissingLink": "Open Report card settings",

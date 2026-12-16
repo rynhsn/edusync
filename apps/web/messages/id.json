@@ -4962,7 +4962,7 @@
     "schoolReportSaved": "Mapel rapor sekolah disimpan",
     "kindInterim": "Rapor sementara (PDF)",
     "kindInterimHint": "Nilai tengah semester sesuai templat di Pengaturan rapor, satu halaman per murid.",
-    "interimDate": "Tanggal rapor",
+    "interimDate": "Tanggal cetak",
     "interimDone": "Rapor sementara diunduh.",
     "interimMissing": "Templat rapor sementara belum diatur. Atur kolom nilai dan judulnya di Pengaturan rapor lebih dulu.",
     "interimMissingLink": "Buka Pengaturan rapor",

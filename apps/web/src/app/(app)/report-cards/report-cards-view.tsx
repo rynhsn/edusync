@@ -315,7 +315,8 @@ export function ReportCardsView() {
       const worker = async () => {
         while (next < ids.length) {
           const i = next++;
-          docs[i] = await fetchDoc(ids[i] as string);
+          // Tanggal cetak pilihan pengguna menggantikan tanggal dokumen dibuat di baris tempat-tanggal.
+          docs[i] = { ...(await fetchDoc(ids[i] as string)), generatedAt: choice.date };
           setProgress({ done: ++done, total: ids.length });
         }
       };
@@ -359,7 +360,7 @@ export function ReportCardsView() {
     setBusy(true);
     try {
       if (choice.report || choice.school) await downloadPdfs(choice, student);
-      if (choice.interim) await downloadInterimFor(choice.interim, student);
+      if (choice.interim) await downloadInterimFor(choice.date, student);
       if (choice.ledger) await downloadLedger();
     } finally {
       setBusy(false);
