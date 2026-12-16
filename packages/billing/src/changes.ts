@@ -40,6 +40,7 @@ import { enqueue, QUEUES } from '@edusync/jobs';
 import { DomainError } from './errors';
 import { createRenewalInvoice } from './lifecycle';
 import type { PaymentProvider } from './provider';
+import { seedSchoolFromTemplate } from './school-template';
 import { assertEducationProfiles, assertNpsnsFree, requireNpsn, slugStatus } from './service';
 
 /** Pecahan sisa periode berjalan (0..1) untuk hitung prorata. */
@@ -627,6 +628,7 @@ export async function activateNewUnit(
       })
       .returning();
     await seedSchoolRoles(tx, s!.id);
+    await seedSchoolFromTemplate(tx, s!.id);
     const [m] = await tx.insert(member).values({ userId: owner.id, schoolId: s!.id }).returning();
     await assignRoles(tx, m!.id, s!.id, ['school_admin']);
     if (unit.modules.length > 0) {

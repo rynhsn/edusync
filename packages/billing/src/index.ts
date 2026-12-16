@@ -7,6 +7,7 @@ export * from './lifecycle';
 export * from './notices';
 export * from './provider';
 export * from './school-auto-billing';
+export * from './school-template';
 export * from './service';
 export * from './settings';
 export * from './smtp-settings';

@@ -19,6 +19,7 @@ import { errorKey } from '@/lib/errors';
 import { formatCalendarDate } from '@/lib/format-date';
 import { useStaff } from '../platform-shell';
 import { type Foundation, QueryError, SUB_KEY, SUB_TONE, useMoney } from './platform-kit';
+import { MakeTemplateButton } from './school-template';
 
 const INVOICE_TONE: Record<string, Tone> = {
   open: 'amber',
@@ -190,6 +191,7 @@ export function FoundationDetail({
                           {s.suspendedReason === 'billing' && ` · ${t('byBilling')}`}
                           {s.suspendedReason === 'staff' && ` · ${t('byStaff')}`}
                         </ToneBadge>
+                        {role === 'admin' && <MakeTemplateButton schoolId={s.id} schoolName={s.name} />}
                         {role === 'admin' && (
                           <Button
                             size="sm"

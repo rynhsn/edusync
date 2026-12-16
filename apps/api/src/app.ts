@@ -89,6 +89,7 @@ import { platformCouponRoutes } from './routes/platform-coupons';
 import { platformMessagingRoutes } from './routes/platform-messaging';
 import { platformPaymentRoutes } from './routes/platform-payments';
 import { platformReferenceRoutes } from './routes/platform-reference';
+import { platformSchoolTemplateRoutes } from './routes/platform-school-template';
 import { platformSiteRoutes } from './routes/platform-site';
 import { platformSmtpRoutes } from './routes/platform-smtp';
 import { platformStaffRoutes } from './routes/platform-staff';
@@ -298,6 +299,7 @@ export async function buildApp(env: Env, deps: { dns?: DomainDns } = {}) {
   await app.register(platformPaymentRoutes, { env });
   await app.register(platformSmtpRoutes, { env });
   await app.register(platformSiteRoutes);
+  await app.register(platformSchoolTemplateRoutes);
   await app.register(platformStaffRoutes, { env });
   await app.register(platformSupportRoutes, { env });
   await app.register(supportRoutes, { env });

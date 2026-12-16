@@ -45,6 +45,7 @@ import { couponLine, evaluateCoupon, recordRedemption, releaseCoupon } from './c
 import { DomainError } from './errors';
 import { addMonths, applyRenewal } from './lifecycle';
 import type { PaymentEvent, PaymentProvider } from './provider';
+import { seedSchoolFromTemplate } from './school-template';
 
 export type PaymentOutcome =
   | 'activated'
@@ -411,6 +412,7 @@ export async function activateRegistration(
       })
       .returning();
     await seedSchoolRoles(tx, s!.id);
+    await seedSchoolFromTemplate(tx, s!.id);
     const [m] = await tx.insert(member).values({ userId: owner.id, schoolId: s!.id }).returning();
     await assignRoles(tx, m!.id, s!.id, ['school_admin']);
     if (unit.modules.length > 0) {

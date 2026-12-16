@@ -7009,6 +7009,232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/school-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Template bawaan sekolah baru
+         * @description Staf platform. Format dokumen (tata letak rapor, rapor sementara, kop bersama) yang disalin ke sekolah yang mendaftar berikutnya. `template` null = memakai bawaan kode Edusync.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description null = sekolah baru memakai bawaan kode Edusync */
+                            template: {
+                                /** @description Sekolah asal salinan format */
+                                sourceSchoolId: string;
+                                /** @description Nama sekolah asal saat salinan diambil */
+                                sourceSchoolName: string;
+                                /** @description ISO 8601; waktu salinan diambil */
+                                updatedAt: string;
+                                /** @description Id staf yang mengaturnya */
+                                updatedBy: string | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Jadikan format sebuah sekolah sebagai template bawaan
+         * @description Staf platform (admin). Menyalin hanya format: tata letak rapor dan rapor sementara serta gaya kop bersama. Nama, logo, alamat, penanda tangan, baris kop buatan, tabel isian, dan data tidak ikut disalin. Salinan diambil sekarang; perubahan sekolah itu sesudahnya tidak mengubah template. Hanya berlaku untuk sekolah yang dibuat sesudahnya. Sekolah tidak ada: 404. Dicatat di audit log.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        schoolId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description null = sekolah baru memakai bawaan kode Edusync */
+                            template: {
+                                /** @description Sekolah asal salinan format */
+                                sourceSchoolId: string;
+                                /** @description Nama sekolah asal saat salinan diambil */
+                                sourceSchoolName: string;
+                                /** @description ISO 8601; waktu salinan diambil */
+                                updatedAt: string;
+                                /** @description Id staf yang mengaturnya */
+                                updatedBy: string | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /**
+         * Kembalikan template bawaan ke bawaan kode Edusync
+         * @description Staf platform (admin). Sekolah yang dibuat sesudahnya mulai dari bawaan kode; sekolah yang sudah ada tidak berubah. Dicatat di audit log.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description null = sekolah baru memakai bawaan kode Edusync */
+                            template: {
+                                /** @description Sekolah asal salinan format */
+                                sourceSchoolId: string;
+                                /** @description Nama sekolah asal saat salinan diambil */
+                                sourceSchoolName: string;
+                                /** @description ISO 8601; waktu salinan diambil */
+                                updatedAt: string;
+                                /** @description Id staf yang mengaturnya */
+                                updatedBy: string | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/staff": {
         parameters: {
             query?: never;
