@@ -20,9 +20,17 @@ import {
   teacher,
   user,
 } from '@edusync/db';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app';
 import { loadEnv } from './env';
+
+// Data uji memakai periode PKL bertanggal tetap (mis. berakhir 2026-12-01). Tautan pembimbing industri hanya bisa
+// mengisi sampai 14 hari sesudah periode berakhir, jadi "hari ini" dikunci ke tanggal di dalam semua periode itu.
+// Tanpa ini, tes ini mulai gagal dengan 403 link_read_only sejak pertengahan Desember 2026.
+vi.mock('./attendance-lib', async (orig) => {
+  const actual = await orig<typeof import('./attendance-lib')>();
+  return { ...actual, todayInJakarta: () => '2026-12-12' };
+});
 
 try {
   process.loadEnvFile(new URL('../../../.env', import.meta.url));

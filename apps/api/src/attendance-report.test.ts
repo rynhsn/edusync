@@ -191,7 +191,11 @@ beforeAll(async () => {
   await daily(ids.budi, D2, 'sick');
   await daily(ids.ani, D3, 'present');
   await daily(ids.citra, D1, 'present');
-  const lesson = (studentId: string, date: string, status: 'present' | 'late' | 'excused' | 'sick' | 'absent') =>
+  const lesson = (
+    studentId: string,
+    date: string,
+    status: 'present' | 'late' | 'excused' | 'sick' | 'absent',
+  ) =>
     db
       .insert(lessonAttendance)
       .values({ schoolId, scheduleEntryId: ids.entryA1, studentId, date, status, recordedBy: 'uji' });
@@ -261,7 +265,11 @@ describe('laporan absensi', () => {
       lessons: { absent: 2 },
       skipped: 1,
     });
-    expect(body.summary).toMatchObject({ students: 2, skipped: 2, lessons: { present: 1, late: 1, absent: 3 } });
+    expect(body.summary).toMatchObject({
+      students: 2,
+      skipped: 2,
+      lessons: { present: 1, late: 1, absent: 3 },
+    });
     expect(body.summary.days).toMatchObject({ present: 3, late: 1, sick: 1, notRecorded: 1 });
   });
 
